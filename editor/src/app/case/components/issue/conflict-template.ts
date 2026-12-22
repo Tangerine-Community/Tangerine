@@ -1,4 +1,5 @@
 import {Conflict} from "../../classes/conflict.class";
+import { escapeHtml } from "../../../shared/html-escape";
 
 export function conflictTemplate(diffOutput, noShowB) {
   return `
@@ -39,13 +40,13 @@ export function conflictTemplate(diffOutput, noShowB) {
       ${diffOutput.map(change => `
       <tr>
         <td class="label">
-          <b>${change.name}</b>
+          <b>${escapeHtml(change.name)}</b>
         </td>
         <td class="value">
-          ${change.newValue ? change.newValue : change.value}
+          ${escapeHtml(change.newValue ? change.newValue : change.value)}
         </td>
         <td class="value ${noShowB ? 'noShowB' : ''}">
-          ${change.oldValue}
+          ${escapeHtml(change.oldValue)}
         </td>
       </tr>
       `).join('')}

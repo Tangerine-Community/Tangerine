@@ -1,3 +1,4 @@
+import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { UserService } from './../../../core/auth/_services/user.service';
 import { Issue, IssueEventType } from '../../classes/issue.class';
 import { TangyFormsPlayerComponent } from './../../../tangy-forms/tangy-forms-player/tangy-forms-player.component';
@@ -12,6 +13,7 @@ import { EventFormDefinition } from '../../classes/event-form-definition.class';
 import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-issue-form',
   templateUrl: './issue-form.component.html',
   styleUrls: ['./issue-form.component.css']
@@ -48,7 +50,7 @@ export class IssueFormComponent implements OnInit {
   }
 
   async ngOnInit() {
-    const issueFormLoadingProcess = this.pm.start('issueFormLoadingProcess', 'Loading form...')
+    const issueFormLoadingProcess = this.pm.start('issueFormLoadingProcess', _TRANSLATE('Loading form...'))
     setTimeout(() => this.hostElementRef.nativeElement.classList.add('hide-spinner'), 3000)
     this.route.params.subscribe(async params => {
       window['caseService'] = this.caseService
@@ -85,7 +87,7 @@ export class IssueFormComponent implements OnInit {
       const unlockFormResponse = !params.eventId
       await this.formPlayer.render(unlockFormResponse)
       this.formPlayer.$afterResubmit.subscribe(async () => {
-        const issueSaveProcess = this.pm.start('issue-save', 'Saving proposal...')
+        const issueSaveProcess = this.pm.start('issue-save', _TRANSLATE('Saving proposal...'))
         setTimeout(async () => {
           const userId = await this.userService.getCurrentUser()
           // @TODO Look up the user's name.

@@ -24,8 +24,8 @@ export class UserDatabase {
   }
 
   async get(id) {
-    const token = localStorage.getItem('token');
-    return (<any>await axios.get(`/group-responses/read/${this.groupId}/${id}`, { headers: { authorization: token }})).data
+    // Same-origin: the httpOnly session cookie is sent automatically, no Authorization header needed.
+    return (<any>await axios.get(`/group-responses/read/${this.groupId}/${id}`)).data
   }
 
   async put(doc) {
@@ -33,9 +33,8 @@ export class UserDatabase {
   }
 
   async post(doc) {
-    const token = localStorage.getItem('token');
     if (this.attachHistoryToDocs === undefined) {
-      const appConfig = (<any>await axios.get('./assets/app-config.json', { headers: { authorization: token }})).data
+      const appConfig = (<any>await axios.get('./assets/app-config.json')).data
       this.attachHistoryToDocs = appConfig['attachHistoryToDocs']
         ? true
         : false
@@ -59,18 +58,11 @@ export class UserDatabase {
           ? { history: await this._calculateHistory(newDoc) }
           : { }
       }
-    },
-    {
-      headers: {
-        authorization: token
-      }
-    }
-    )).data;
+    })).data;
   }
 
   async remove(doc) {
     // This is not implemented...
-    const token = localStorage.getItem('token');
     return await axios.delete(`/api/${this.groupId}`, doc)
   }
 

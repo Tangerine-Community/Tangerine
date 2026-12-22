@@ -1,6 +1,8 @@
+import { isArchived, markArchived, clearArchived } from '../../shared/_services/is-archived';
 import { environment } from './../../../environments/environment';
 import { FormInfo, FormTemplate } from 'src/app/tangy-forms/classes/form-info.class';
 import { TangyFormResponseModel } from 'tangy-form/tangy-form-response-model.js';
+import { fillAltTemplate } from '../../../../../shared/html/fill-alt-template';
 import { Subject } from 'rxjs';
 import { TangyFormsInfoService } from 'src/app/tangy-forms/tangy-forms-info-service';
 import { Component, ViewChild, ElementRef, Input } from '@angular/core';
@@ -9,15 +11,19 @@ import { TangyFormService } from '../tangy-form.service';
 import {ProcessMonitorService} from "../../shared/_services/process-monitor.service";
 import { AuthenticationService } from 'src/app/core/auth/_services/authentication.service';
 import { CaseService } from 'src/app/case/services/case.service';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true), milliseconds))
 
 @Component({
+  standalone: false,
   selector: 'app-tangy-forms-player',
   templateUrl: './tangy-forms-player.component.html',
   styleUrls: ['./tangy-forms-player.component.css']
 })
 export class TangyFormsPlayerComponent {
+  // Templates read the archive state through the same helper (either flag = archived).
+  readonly isArchived = isArchived
 
   // Use one of three to do different things.
   // 1. Use this to have the component load the response for you. 
@@ -60,7 +66,8 @@ export class TangyFormsPlayerComponent {
     private tangyFormService: TangyFormService,
     private processMonitorService: ProcessMonitorService,
     authenticationService: AuthenticationService,
-    caseService: CaseService
+    caseService: CaseService,
+    private appDialog: AppDialogService
   ) {
     this.groupId = window.location.pathname.split('/')[2]
 
@@ -89,12 +96,12 @@ export class TangyFormsPlayerComponent {
 
   async render(unlock=false, disabledComponents={}) {
     // Get form ingredients.
-    const formResponse = this.response
-      ? new TangyFormResponseModel(this.response)
+    const rawResponse = this.response
+      ? this.response
       : this.formResponseId
-        ? new TangyFormResponseModel(await this.tangyFormService.getResponse(this.formResponseId))
+        ? await this.tangyFormService.getResponse(this.formResponseId)
         : ''
-    const response = formResponse
+    const formResponse = rawResponse ? new TangyFormResponseModel(rawResponse) : ''
     this.formId = this.formId
       ? this.formId
       : formResponse['form']['id']
@@ -102,7 +109,7 @@ export class TangyFormsPlayerComponent {
     this.formTemplatesInContext = this.formInfo.templates ? this.formInfo.templates.filter(template => template.appContext === environment.appContext) : []
     if (this.templateId) {
       let  templateMarkup =  await this.tangyFormsInfoService.getFormTemplateMarkup(this.formId, this.templateId)
-      eval(`this.container.nativeElement.innerHTML = \`${templateMarkup}\``)
+      fillAltTemplate(this, templateMarkup, rawResponse, TangyFormResponseModel)
     } else {
       let formVersionId
       if (window.location.hostname === 'localhost') {
@@ -118,10 +125,7 @@ export class TangyFormsPlayerComponent {
         // We are resuming a Form Response with the version set. Use that.
         formVersionId = formResponse["formVersionId"]
       } else if (!formResponse["formVersionId"]) {
-        // We are resuming a Form Response that has never heard of form versions. Use the FIRST form version listed.
-        // This is useful for projects that did not start with using Form Versions. To get started, create two Form Versions
-        // where the first form version is for Form Responses before Form Versions, and the second version is the new version
-        // for all new form responses.
+        // Resuming a response that predates form versions: use the first form version listed.
         formVersionId = this.formInfo.formVersions[0].id 
       }
       let  formHtml =  await this.tangyFormService.getFormMarkup(this.formId, formVersionId)
@@ -149,7 +153,7 @@ export class TangyFormsPlayerComponent {
       }
       formEl.addEventListener('before-submit', async (event) => {
         if (this.preventSubmit) event.preventDefault()
-        this.process = this.processMonitorService.start('saving-a-tangy-form', 'Updating a form response.')
+        this.process = this.processMonitorService.start('saving-a-tangy-form', _TRANSLATE('Updating a form response.'))
         if (this.preventSubmit) {
           while (this.throttledSaveFiring === true) {
             await sleep(1000)
@@ -245,18 +249,18 @@ export class TangyFormsPlayerComponent {
   }
 
   async archive() {
-    const archiveConfirm = confirm(_TRANSLATE('Archive this form response?'));
+    const archiveConfirm = await this.appDialog.confirm(_TRANSLATE('Archive this form response?'));
     if (archiveConfirm) {
-      if (this.response.archived) {
-        alert("Already archived.")
+      if (isArchived(this.response)) {
+        await this.appDialog.alert(_TRANSLATE('Already archived.'))
       } else {
-        this.response.archived = true
+        markArchived(this.response)
         try {
           await this.throttledSaveResponse(this.response)
         } catch (e) {
-          alert("An error occurred while archiving the form.")
+          await this.appDialog.alert(_TRANSLATE('An error occurred while archiving the form.'))
         }
-        if (this.response.archived) {
+        if (isArchived(this.response)) {
           await this.caseService.archiveEventForm(this.metadata.eventId, this.metadata.eventFormId)
         }
       }
@@ -264,18 +268,18 @@ export class TangyFormsPlayerComponent {
   }
 
   async unarchive() {
-    const archiveConfirm = confirm(_TRANSLATE('Unarchive this form response?'));
+    const archiveConfirm = await this.appDialog.confirm(_TRANSLATE('Unarchive this form response?'));
     if (archiveConfirm) {
-      if (!this.response.archived) {
-        alert("Already unarchived.")
+      if (!isArchived(this.response)) {
+        await this.appDialog.alert(_TRANSLATE('Already unarchived.'))
       } else {
-        this.response.archived = false
+        clearArchived(this.response)
         try {
           await this.throttledSaveResponse(this.response)
         } catch (e) {
-          alert("An error occurred while unarchiving the form.")
+          await this.appDialog.alert(_TRANSLATE('An error occurred while unarchiving the form.'))
         }
-        if (!this.response.archived) {
+        if (!isArchived(this.response)) {
           await this.caseService.unarchiveEventForm(this.metadata.eventId, this.metadata.eventFormId)
         }
       }

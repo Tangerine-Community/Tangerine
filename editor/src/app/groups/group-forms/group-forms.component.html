@@ -1,15 +1,24 @@
-<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'forms'"></app-breadcrumb>
+
+<!-- forms.json is a shared file: only the group's primary editor may add / reorder / archive.
+     While another author (or my own other tab) holds it, warn that changes won't be saved. -->
+<div class="group-lock-banner" *ngIf="groupLockedBy">
+  <i class="material-icons">lock</i>
+  <span *ngIf="!groupLockedBySelf">{{ groupLockedBy }} {{ 'is editing forms in this group right now. You cannot add, reorder, or archive forms until they finish — your changes will not be saved.'|translate }}</span>
+  <span *ngIf="groupLockedBySelf">{{ 'You already have this group open in another tab or window. Save and close it there before adding, reordering, or archiving forms here — your changes will not be saved otherwise.'|translate }}</span>
+</div>
+
 <paper-dialog #copyFormOverlay>
   <h2>{{'Copy form to'|translate}}:</h2>
   <p>
     <app-copy-form [formId]="copyFormId" [sourceGroupId]="groupId" (done)="closeCopyFormDialog()"></app-copy-form>
   </p>
   <div class="buttons">
-    <paper-button dialog-confirm autofocus>cancel</paper-button>
+    <paper-button dialog-confirm autofocus>{{'cancel'|translate}}</paper-button>
   </div>
 </paper-dialog>
 
-<paper-fab 
+<paper-fab
   mat-raised-button
   icon="add"
   color="accent"
@@ -20,202 +29,117 @@
 </paper-fab>
 
 <h2 class="tangy-foreground-secondary">{{'Active Forms'|translate}}</h2>
-<mat-list class="drag-list" cdkDropList (cdkDropListDropped)="dropActive($event)">
-  <mat-list-item class="drag-item" *ngFor="let form of activeForms; let index=index" cdkDrag
+<div class="drag-list" cdkDropList (cdkDropListDropped)="dropActive($event)">
+  <div class="form-row" *ngFor="let form of activeForms; let index=index" cdkDrag
     [cdkDragDisabled]="!canManageForms">
-    <mat-list class="tangy-full-width" *cdkDragPreview>
-      <mat-list-item>
-        <span>{{index+1}}</span>
-        <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-        <span [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
-        <span class="tangy-spacer-drag"></span>
-        <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">edit</i>
-          </a>
-        </span>
-        <span>
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">print</i>
-          </a>
-        </span>
-        <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">flip_to_front</i>
-          </a>
-        </span>
-        <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">delete</i>
-          </a>
-        </span>
-        <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">archive</i>
-          </a>
-        </span>
-      </mat-list-item>
-    </mat-list>
-    <span>{{index+1}}</span>
-    <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-    <span class="tangy-spacer" [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
+    <div class="form-row" *cdkDragPreview>
+      <span class="form-index">{{index+1}}</span>
+      <span class="form-title" [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
+    </div>
+    <span class="form-index">{{index+1}}</span>
+    <span class="form-title" [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
+    <span class="form-editing-chip" *ngIf="editingBy(form.id)"
+          [title]="('Being edited by'|translate) + ' ' + editingBy(form.id)">
+      <i class="material-icons">lock</i>{{ ('Being edited by'|translate) + ' ' + editingBy(form.id) }}
+    </span>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-      <a mat-icon-button routerLink="edit/{{form.id}}">
-        <i class="material-icons mat-32 tangy-location-list-icon">edit</i>
-      </a>
-    </span>
-    <span>
-      <mat-select #printActiveForm>
-        <mat-option style="width:160px;">
-          <a mat-icon-button target="_new" [href]="form.printUrl">{{'Print Content'|translate}}</a>
-        </mat-option>
-        <mat-option style="width:160px; ">
-          <a mat-icon-button target="_new"
-            [href]="groupUrl+'#/groups/'+groupId+'/printFormAsTable/'+form.id">{{'Print Metadata'|translate}}</a>
-        </mat-option>
-        <mat-option style="width:160px; ">
-          <a mat-icon-button target="_new"
-             [href]="groupUrl+'#/groups/'+groupId+'/printStimuliScreen/'+form.id">{{'Print Form Stimuli'|translate}}</a>
-        </mat-option>
-<!--        <mat-option style="width:160px; ">-->
-<!--          <a mat-icon-button target="_new"-->
-<!--            [href]="groupUrl+'#/groups/'+groupId+'/printFormBackup/'+form.id">{{'Print Form Backup'|translate}}</a>-->
-<!--        </mat-option>-->
-      </mat-select>
-    </span>
-    <span>
-      <a mat-icon-button (click)="printActiveForm.open()">
+    <span class="form-actions">
+      <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+        <a mat-icon-button routerLink="edit/{{form.id}}" title="{{'Edit'|translate}}">
+          <i class="material-icons mat-32 tangy-location-list-icon">edit</i>
+        </a>
+      </span>
+
+      <a mat-icon-button [matMenuTriggerFor]="printActiveMenu" title="{{'Print'|translate}}">
         <i class="material-icons mat-32 tangy-location-list-icon">print</i>
       </a>
-    </span>
+      <mat-menu #printActiveMenu="matMenu">
+        <a mat-menu-item target="_new" [href]="form.printUrl">{{'Print Content'|translate}}</a>
+        <a mat-menu-item target="_new"
+          [href]="groupUrl+'#/groups/'+groupId+'/printFormAsTable/'+form.id">{{'Print Metadata'|translate}}</a>
+        <a mat-menu-item target="_new"
+          [href]="groupUrl+'#/groups/'+groupId+'/printStimuliScreen/'+form.id">{{'Print Form Stimuli'|translate}}</a>
+      </mat-menu>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-      <a mat-icon-button (click)="onCopyFormClick(form.id)">
-        <i class="material-icons mat-32 tangy-location-list-icon">flip_to_front</i>
-      </a>
-    </span>
+      <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+        <a mat-icon-button (click)="onCopyFormClick(form.id)" title="{{'Copy form to'|translate}}">
+          <i class="material-icons mat-32 tangy-location-list-icon">flip_to_front</i>
+        </a>
+      </span>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-      <button mat-icon-button
-        [disabled]="form.id === 'user-profile' || form.id === 'reports'"
-        (click)="deleteForm(groupId, form.id)"
-      >
-        <i 
-          [class.disabled-button]="form.id === 'user-profile' || form.id === 'reports'"
-          class="material-icons mat-32 tangy-location-list-icon"
-        >
-          delete
-        </i>
-      </button>
-    </span>
+      <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+        <button mat-icon-button
+          [disabled]="!canDelete(form.id)"
+          (click)="deleteForm(groupId, form.id)" title="{{'Delete'|translate}}">
+          <i [class.disabled-button]="!canDelete(form.id)"
+            class="material-icons mat-32 tangy-location-list-icon">delete</i>
+        </button>
+      </span>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-      <button mat-icon-button
-        [disabled]="form.id === 'user-profile' || form.id === 'reports'"
-        (click)="onArchiveFormClick(groupId, form.id)"
-      >
-        <i [class.disabled-button]="form.id === 'user-profile' || form.id === 'reports'"
-          class="material-icons mat-32 tangy-location-list-icon">archive</i>
-      </button>
+      <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+        <button mat-icon-button
+          [disabled]="form.id === 'user-profile' || form.id === 'reports'"
+          (click)="onArchiveFormClick(groupId, form.id)" title="{{'Archive'|translate}}">
+          <i [class.disabled-button]="form.id === 'user-profile' || form.id === 'reports'"
+            class="material-icons mat-32 tangy-location-list-icon">archive</i>
+        </button>
+      </span>
     </span>
-    <mat-divider></mat-divider>
-  </mat-list-item>
-</mat-list>
+  </div>
+</div>
+
 <h2 class="tangy-foreground-secondary">{{'Archived Forms'|translate}}</h2>
-<mat-list class="drag-list" cdkDropList (cdkDropListDropped)="dropArchived($event)">
-  <mat-list-item class="drag-item" *ngFor="let form of archivedForms; let index=index" cdkDrag>
-    <mat-list class="tangy-full-width" *cdkDragPreview>
-      <mat-list-item>
-        <span>{{index+1}}</span>
-        <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-        <span [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
-        <span class="tangy-spacer-drag"></span>
-        <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">edit</i>
-          </a>
-        </span>
-        <span>
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">print</i>
-          </a>
-        </span>
-        <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">flip_to_front</i>
-          </a>
-        </span>
-        <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">delete</i>
-          </a>
-        </span>
-        <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-          <a mat-icon-button>
-            <i class="material-icons mat-32 tangy-location-list-icon">archive</i>
-          </a>
-        </span>
-      </mat-list-item>
-    </mat-list>
-    <span>{{index+1}}</span>
-    <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-    <span class="tangy-spacer" [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
+<div class="drag-list" cdkDropList (cdkDropListDropped)="dropArchived($event)">
+  <div class="form-row" *ngFor="let form of archivedForms; let index=index" cdkDrag>
+    <div class="form-row" *cdkDragPreview>
+      <span class="form-index">{{index+1}}</span>
+      <span class="form-title" [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
+    </div>
+    <span class="form-index">{{index+1}}</span>
+    <span class="form-title" [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-      <a mat-icon-button
-        [routerLink]="'/tangy-form-editor/'+groupId+'/'+form.id">
-        <i class="material-icons mat-32 tangy-location-list-icon">edit</i>
-      </a>
-    </span>
+    <span class="form-actions">
+      <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+        <a mat-icon-button
+          [routerLink]="'/tangy-form-editor/'+groupId+'/'+form.id" title="{{'Edit'|translate}}">
+          <i class="material-icons mat-32 tangy-location-list-icon">edit</i>
+        </a>
+      </span>
 
-    <span>
-      <mat-select #printInActiveForm>
-        <mat-option style="width:160px;">
-          <a mat-icon-button target="_new" [href]="form.printUrl">{{'Print Content'|translate}}</a>
-        </mat-option>
-        <mat-option style="width:160px; ">
-          <a mat-icon-button target="_new"
-            [href]="groupUrl+'#/groups/'+groupId+'/printFormAsTable/'+form.id">{{'Print Metadata'|translate}}</a>
-        </mat-option>
-        <mat-option style="width:160px; ">
-          <a mat-icon-button target="_new"
-             [href]="groupUrl+'#/groups/'+groupId+'/printStimuliScreen/'+form.id">{{'Print Form Stimuli'|translate}}</a>
-        </mat-option>
-<!--        <mat-option style="width:160px; ">-->
-<!--          <a mat-icon-button target="_new"-->
-<!--            [href]="groupUrl+'#/groups/'+groupId+'/printFormBackup/'+form.id">{{'Print Form Backup'|translate}}</a>-->
-<!--        </mat-option>-->
-      </mat-select>
-    </span>
-    <span>
-      <a mat-icon-button (click)="printInActiveForm.open()">
+      <a mat-icon-button [matMenuTriggerFor]="printArchivedMenu" title="{{'Print'|translate}}">
         <i class="material-icons mat-32 tangy-location-list-icon">print</i>
       </a>
-    </span>
+      <mat-menu #printArchivedMenu="matMenu">
+        <a mat-menu-item target="_new" [href]="form.printUrl">{{'Print Content'|translate}}</a>
+        <a mat-menu-item target="_new"
+          [href]="groupUrl+'#/groups/'+groupId+'/printFormAsTable/'+form.id">{{'Print Metadata'|translate}}</a>
+        <a mat-menu-item target="_new"
+          [href]="groupUrl+'#/groups/'+groupId+'/printStimuliScreen/'+form.id">{{'Print Form Stimuli'|translate}}</a>
+      </mat-menu>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-      <a mat-icon-button (click)="onCopyFormClick(form.id)">
-        <i class="material-icons mat-32 tangy-location-list-icon">flip_to_front</i>
-      </a>
-    </span>
+      <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+        <a mat-icon-button (click)="onCopyFormClick(form.id)" title="{{'Copy form to'|translate}}">
+          <i class="material-icons mat-32 tangy-location-list-icon">flip_to_front</i>
+        </a>
+      </span>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-      <button mat-icon-button
-        [disabled]="form.id === 'user-profile' || form.id === 'reports'"
-        (click)="deleteForm(groupId, form.id)">
-        <i [class.disabled-button]="form.id === 'user-profile' || form.id === 'reports'"
-          class="material-icons mat-32 tangy-location-list-icon">delete</i>
-      </button>
-    </span>
+      <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+        <button mat-icon-button
+          [disabled]="!canDelete(form.id)"
+          (click)="deleteForm(groupId, form.id)" title="{{'Delete'|translate}}">
+          <i [class.disabled-button]="!canDelete(form.id)"
+            class="material-icons mat-32 tangy-location-list-icon">delete</i>
+        </button>
+      </span>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
-      <button mat-icon-button
-        [disabled]="form.id === 'user-profile' || form.id === 'reports'"
-        (click)="onUnArchiveFormClick(groupId, form.id)">
-        <i [class.disabled-button]="form.id === 'user-profile' || form.id === 'reports'"
-          class="material-icons mat-32 tangy-location-list-icon">unarchive</i>
-      </button>
+      <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+        <button mat-icon-button
+          [disabled]="form.id === 'user-profile' || form.id === 'reports'"
+          (click)="onUnArchiveFormClick(groupId, form.id)" title="{{'Unarchive'|translate}}">
+          <i [class.disabled-button]="form.id === 'user-profile' || form.id === 'reports'"
+            class="material-icons mat-32 tangy-location-list-icon">unarchive</i>
+        </button>
+      </span>
     </span>
-  </mat-list-item>
-</mat-list>
+  </div>
+</div>

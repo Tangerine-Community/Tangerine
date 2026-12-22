@@ -1,3 +1,5 @@
+import { _TRANSLATE } from '../../../shared/_services/translation-marker';
+import { escapeHtml } from "../../../shared/html-escape";
 
 export class InputChange {
   name:string
@@ -42,13 +44,13 @@ export function diffTemplate(diff:Array<InputChange>) {
         ${diff.map(change => `
         <tr>
           <td class="label">
-            <b>${change.a.label ? change.a.label : change.name}</b>
+            <b>${escapeHtml(change.a.label ? change.a.label : change.name)}</b>
           </td>
           <td class="value">
-            ${valueTemplate(change.a)}
+            ${cell(valueTemplate(change.a))}
           </td>
           <td class="value">
-            ${valueTemplate(change.b)}
+            ${cell(valueTemplate(change.b))}
           </td>
         </tr>
         `).join('')}
@@ -56,12 +58,12 @@ export function diffTemplate(diff:Array<InputChange>) {
     `
   } catch (e) {
     console.error(e)
-    html = `Unable to render diff`
+    html = _TRANSLATE('Unable to render diff')
   }
   return html
 }
 
-function valueTemplate(input) {
+function valueTemplate(input): any {
   try {
     if (!input) {
       return 'Variable not found'
@@ -84,7 +86,7 @@ function valueTemplate(input) {
       input.tagName === 'TANGY-SIGNATURE' || 
       input.tagName === 'TANGY-PHOTO-CAPTURE'
     ) {
-      return '<img src="' + input.value + '" />'
+      return new TrustedImage('<img src="' + escapeHtml(input.value) + '" />')
     } else if (
       input.tagName === 'TANGY-TIMED' || 
       input.tagName === 'TANGY-LOCATION' ||
@@ -96,6 +98,17 @@ function valueTemplate(input) {
     }
   } catch (error) {
     console.error(error)
-    return 'Unable to display value'
+    return _TRANSLATE('Unable to display value')
   }
+}
+
+// valueTemplate returns plain text, except the signature/photo image, which it builds pre-escaped
+// as a TrustedImage. Only this module can construct one, so tablet data cannot imitate it.
+class TrustedImage {
+  constructor(readonly html: string) {}
+}
+
+function cell(value: any): string {
+  if (value instanceof TrustedImage) return value.html
+  return escapeHtml(value !== null && typeof value === 'object' ? JSON.stringify(value) : value)
 }

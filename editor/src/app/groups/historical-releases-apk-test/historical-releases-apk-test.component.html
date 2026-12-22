@@ -1,8 +1,8 @@
 <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
 <div class="table-container">
   <mat-form-field>
-    <mat-label>Filter</mat-label>
-    <input matInput (keyup)="applyFilter($event)" placeholder="Ex. Dec 7, 3.10-beta" #input>
+    <mat-label>{{ 'Filter' | translate }}</mat-label>
+    <input matInput (keyup)="applyFilter($event)" [placeholder]="'Ex. Dec 7, 3.10-beta' | translate" #input>
   </mat-form-field>
   <table mat-table [dataSource]="groupsData" class="mat-elevation-z8">
     <ng-container matColumnDef="build">

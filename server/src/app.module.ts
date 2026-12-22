@@ -1,5 +1,5 @@
-import { SyncCustomModule } from './modules/sync-custom/sync-custom.module';
-import {HttpModule, Module} from '@nestjs/common';
+import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { CoreModule } from './core/core.module';
@@ -11,7 +11,9 @@ import { SyncModule } from './modules/sync/sync.module';
     CoreModule,
     SharedModule,
     SyncModule,
-    SyncCustomModule,
+    // SyncCustomModule is deliberately not mounted: it wrote any body into the group database with the
+    // admin credential, with no author gate, trust-stamp rule or doc-id check. Do not re-mount without
+    // fixing those first.
     HttpModule
   ],
   controllers: [AppController],

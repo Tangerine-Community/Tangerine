@@ -9,6 +9,7 @@ import { GroupsService } from '../services/groups.service';
 import { TangerineFormsService } from '../services/tangerine-forms.service';
 
 @Component({
+  standalone: false,
   selector: 'app-download-statistical-file',
   templateUrl: './download-statistical-file.component.html',
   styleUrls: ['./download-statistical-file.component.css']
@@ -70,7 +71,7 @@ export class DownloadStatisticalFileComponent implements OnInit {
     const domFromFromHTML = Array.from(document.createRange().createContextualFragment(formHtml).querySelectorAll('template'))
     const structure = domFromFromHTML.flatMap(e=>{
       return Array.from(e.content.children).map(el=>{
-        let obj ={ name: el.getAttribute('name'), label: el.getAttribute('label'??'' ), type: el.getAttribute('type'?? undefined )}
+        let obj ={ name: el.getAttribute('name'), label: el.getAttribute('label') ?? '', type: el.getAttribute('type') ?? undefined }
         if(el.tagName==='TANGY-RADIO-BUTTONS'|| el.tagName==='TANGY-SELECT'||el.tagName==='TANGY-CHECKBOXES'||el.tagName==='TANGY-TIMED'||el.tagName==='TANGY-UNTIMED'){
           obj['options'] = [...Array.from(el.children).map(c=>({value:c.getAttribute('value'), label:c['label']}))]
         }

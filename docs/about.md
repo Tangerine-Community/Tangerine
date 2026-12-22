@@ -6,8 +6,10 @@ Tangerine was first developed to capture student responses in in oral early grad
 
 Using Tangerine improves data quality and the efficiency of data collection and analysis by simplifying the preparation and implementation of field work, reducing measurement and data entry errors, and eliminating manual data entry from paper forms.
 
-Tangerine was developed in 2011 by RTI International with its own internal research funds and made available to the public through a GNU General Public License. RTI redesigned Tangerine and developed a new codebase using latest technologies in 2018 with funding support from Google.org. As an open-source software platform Tangerine's source code is available for anyone who wishes to install and use Tangerine on their own web server. Tangerine's source code and related documentation is available on Github, a commonly used repository for open-source software. To learn more and have a look under the hood, check out Tangerine's Code Repositories on Github.
+Tangerine was first released in 2011 under the GNU General Public License. A new codebase was built in 2018 with funding support from Google.org. As an open-source software platform Tangerine's source code is available for anyone who wishes to install and use Tangerine on their own web server. Tangerine's source code and related documentation is available on Github, a commonly used repository for open-source software. To learn more and have a look under the hood, check out Tangerine's Code Repositories on Github.
 
+
+Tangerine® and the Tangerine logo are registered trademarks of Research Triangle Institute in the United States and other countries, used under exclusive license by Tangerine Central, LLC.
 
 ## Get in touch
 

@@ -6,8 +6,10 @@ import { Subscription } from 'rxjs';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { CaseManagementEditorService } from '../case-management-editor.service';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-create-case-definition-structure',
   templateUrl: './create-case-definition-structure.component.html',
   styleUrls: ['./create-case-definition-structure.component.css']
@@ -42,7 +44,8 @@ export class CreateCaseDefinitionStructureComponent implements OnInit, OnDestroy
     private groupsService: GroupsService,
     private tangerineFormsService:TangerineFormsService,
     private caseService: CaseManagementEditorService,
-    private errorHandler: TangyErrorHandler) { }
+    private errorHandler: TangyErrorHandler,
+    private appDialog: AppDialogService) { }
 
   async ngOnInit() {
     this.groupId = this.route.snapshot.paramMap.get('groupId');
@@ -91,7 +94,7 @@ export class CreateCaseDefinitionStructureComponent implements OnInit, OnDestroy
 
   async deleteCaseStructure() {
     try {
-      const shouldDelete = confirm(`Delete Case Structure: ${this.caseForm.name}?`);
+      const shouldDelete = await this.appDialog.confirm(`${_TRANSLATE('Delete Case Structure:')} ${this.caseForm.name}?`);
       if (shouldDelete) {
         this.caseDefinitions = await this.groupsService.getCaseDefinitions(this.groupId);
         this.caseDefinitions = this.caseDefinitions.filter(e => e['id'] !== this.caseId);

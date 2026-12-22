@@ -1,58 +1,62 @@
-<mat-card class="tangy-card-content-container">
-  <div class="subtest-report-header">
-    <h1>{{'Task Report'|translate}}</h1>
-    <p>{{'Choose a task report from one of the following selections:'|translate}}</p>
-<div #curriculumSelectDiv id="curriculumSelectDiv" >
-  <mat-button-toggle-group name="curriculumSelect" aria-label="Select Curr" (change)="onCurriculumSelect($event)">
-    <mat-button-toggle *ngFor="let curriculum of curriculi" value="{{curriculum.name}}">{{curriculum.label}}</mat-button-toggle>
-  </mat-button-toggle-group>
-</div>
-  </div>
+<div class="rp-body">
+  <mat-card class="tangy-card-content-container rp-card" *ngIf="ready">
+    <!-- Page header — mirrors the main-page subheader (page label + small date). -->
+    <div class="rc-subheader">
+      <span class="rc-sub-page">{{'Task Report'|translate}}</span>
+      <span class="rc-sub-spacer"></span>
+      <span class="rc-sub-date"><i class="material-icons">calendar_today</i>{{ today }}</span>
+    </div>
 
-    <div class="subtask-report" *ngIf="totals.length > 0">
-      <h2 title="Task Report">{{'SubTask Report'|translate}}: {{curriculumName}}</h2>
-    </div>
-    <div class="reportContainer">
-      <div class="stats" *ngIf="totals.length > 0">
-        <table mat-table [dataSource]="dataSourceTotals" class="mat-elevation-z8" >
-          <ng-container matColumnDef="itemName">
-            <th mat-header-cell *matHeaderCellDef title="itemName"> {{'Subtask'|translate}} </th>
-            <td mat-cell *matCellDef="let element"> {{element["itemName"]}} </td>
-          </ng-container>
-          <ng-container matColumnDef="average">
-            <th mat-header-cell *matHeaderCellDef title="itemId"> {{'Average'|translate}} </th>
-            <td mat-cell *matCellDef="let element"> {{tNumber(element["average"])}}% </td>
-          </ng-container>
-          <ng-container matColumnDef="studentsAssessed">
-            <th mat-header-cell *matHeaderCellDef title="itemId"> {{'Students Assessed'|translate}} </th>
-            <td mat-cell *matCellDef="let element"> {{tNumber(element["studentsAssessed"])}} / {{tNumber(element["classSize"])}} </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columnsToDisplay"></tr>
-          <tr mat-row *matRowDef="let element; columns: columnsToDisplay;" [ngClass]="element.colorClass"></tr>
-        </table>
+    <!-- Colour filter — tap a band to show only that band's row in each grouping. -->
+    <div class="rc-controls">
+      <div class="rc-legend" *ngIf="report?.bandLegend">
+        <button class="rc-legend-chip rc-legend-chip--all" [class.rc-legend-chip--active]="selectedBand === null"
+          (click)="selectedBand = null">{{'All'|translate}}</button>
+        <button *ngFor="let b of report.bandLegend" class="rc-legend-chip rc-legend-chip--dot"
+          [class.rc-legend-chip--active]="selectedBand === b.percentile"
+          (click)="toggleBandFilter(b.percentile)" [title]="b.status" [attr.aria-label]="b.status">
+          <span class="rc-legend-dot" [ngClass]="'rc-bar--' + b.colorClass"></span>
+        </button>
       </div>
     </div>
-    <div class="subtask-report" *ngIf="groupings?.length > 0">
-      <h2 title="Grouping Report">{{'Grouping Report'|translate}}</h2>
-    </div>
-    <div class="reportContainer">
-      <div class="stats" *ngIf="groupings?.length > 0">
-        <table mat-table [dataSource]="dataSourceReportCard" class="mat-elevation-z8" >
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef title="name"> {{'Name'|translate}} </th>
-            <td mat-cell *matCellDef="let element"> {{element["name"]}} </td>
-          </ng-container>
-          <ng-container matColumnDef="results">
-            <th mat-header-cell *matHeaderCellDef title="itemId"> {{'Average'|translate}} </th>
-            <td mat-cell *matCellDef="let element"> {{tNumber(element.result.scorePercentageCorrect)}}% </td>
-          </ng-container>
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef title="status"> {{'Status'|translate}} </th>
-            <td mat-cell *matCellDef="let element"> {{element.status|translate}} </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columnsToDisplayGrouping"></tr>
-          <tr mat-row *matRowDef="let element; columns: columnsToDisplayGrouping;" [ngClass]="element.colorClass"></tr>
-        </table>
+
+    <!-- One section per subject: header, overview, subtask averages, grouping. -->
+    <div *ngFor="let subject of report?.subjects" class="rc-subjectblock">
+      <div class="rc-subjectblock__head">{{subject.label}}</div>
+
+      <!-- Per-subtask averages as report-card tiles. -->
+      <div class="rc-subject" *ngIf="subject.subtaskAverages?.length">
+        <div class="rc-subject__head">
+          <span class="rc-subject__name">{{'Subtask Averages'|translate}}</span>
+        </div>
+        <div class="rc-grid">
+          <div class="rc-card" *ngFor="let t of subject.subtaskAverages">
+            <div class="rc-card__score" *ngIf="t.average !== null">{{tNumber(t.average)}}%</div>
+            <div class="rc-card__score" *ngIf="t.average === null">—</div>
+            <div class="rc-card__title" [title]="t.itemName">{{t.itemName}}</div>
+            <div class="rc-card__count">{{tNumber(t.studentsAssessed)}}/{{tNumber(t.classSize)}}</div>
+            <div class="rc-card__bar" [ngClass]="'rc-bar--' + t.averageColorClass"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student grouping — students banded by their overall average. -->
+      <div class="rc-subject">
+        <div class="rc-subject__head">
+          <span class="rc-subject__name">{{'Student Grouping'|translate}}</span>
+        </div>
+        <div *ngFor="let band of subject.bands" class="rc-band"
+          [class.rc-band--hidden]="selectedBand !== null && band.percentile !== selectedBand">
+          <div class="rc-band__row" *ngIf="band.students.length">
+            <div *ngFor="let st of band.students" class="rc-scard" [ngClass]="'rc-scard--' + band.colorClass">
+              <div class="rc-scard__bar" [ngClass]="'rc-bar--' + band.colorClass"></div>
+              <div class="rc-scard__name" [title]="st.name">{{st.name}}</div>
+              <div class="rc-scard__score">{{tNumber(st.display)}}</div>
+              <div class="rc-scard__status">{{band.status}}</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-</mat-card>
+  </mat-card>
+</div>

@@ -3,3 +3,21 @@ mat-card {
   background: white;
   cursor: pointer;
 }
+
+.group-presence-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 15px 0;
+  padding: 10px 14px;
+  background: #fff4ec;
+  border: 1px solid #f3c9a3;
+  border-left: 4px solid #F26F10;
+  border-radius: 4px;
+  color: #8a4212;
+  font-size: 14px;
+}
+.group-presence-banner .material-icons {
+  font-size: 20px;
+  color: #F26F10;
+}

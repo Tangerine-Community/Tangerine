@@ -1,31 +1,64 @@
 <div class="tangy-content-top-margin">
 <mat-card class="form-settings" id="form-settings">
-  <!--<mat-card-title>-->
-    <!--<h2 mat-card-title-text>Settings for {{data.title}} </h2>-->
-  <!--</mat-card-title>-->
-  <!--<mat-card-content>-->
-
-    <!--<mat-tab-group>-->
-      <!--<mat-tab label="Feedback">-->
-        <!--<mat-dialog-content>-->
   <mat-card-header>
     <mat-card-title>{{'Feedback Editor'|translate}}</mat-card-title>
   </mat-card-header>
   <mat-card-content>
     <div>
-        <button mat-raised-button class="add-feedback-button" (click) = "showAddFeedbackForm()" *ngIf="!showFeedbackForm">Add Feedback</button>
+        <!-- Form-level settings. Coach only: they decide how many of the matching messages a
+             coach actually discusses at the end of a visit, and which ones jump the queue
+             regardless. Teach has no visit and no shortlist, so it never sees this. -->
+        <div id="feedback-settings" *ngIf="isCoach && !showFeedbackForm">
+          <h3>{{'What the coach is shown'|translate}}</h3>
+          <p class="settings-hint">
+            {{ 'Every message whose condition matches is a candidate. These settings decide which of them make the shortlist at the end of a visit.' | translate }}
+          </p>
+          <div class="settings-limits">
+            <!-- mat-label, not placeholder: Material only floats a real <mat-label>, so a
+                 placeholder-only field reads as an unlabelled box the moment it has a value. -->
+            <mat-form-field>
+              <mat-label>{{ 'Messages in total' | translate }}</mat-label>
+              <input matInput type="number" min="1" required
+                     [ngModel]="limits.total" (ngModelChange)="setLimit('total', $event)">
+            </mat-form-field>
+            <mat-form-field *ngFor="let option of tagOptions">
+              <mat-label>{{ 'At most,' | translate }} {{option.title|translate}}</mat-label>
+              <input matInput type="number" min="0"
+                     [ngModel]="limits[option.id]" (ngModelChange)="setLimit(option.id, $event)">
+            </mat-form-field>
+          </div>
+          <p class="settings-hint">
+            {{ 'Messages in total is required: saving sets the form\'s summary to hold exactly that many message boxes. Leave a kind\'s box empty for no cap on that kind.' | translate }}
+          </p>
+          <div class="settings-rules">
+            <mat-checkbox *ngFor="let rule of ruleOptions"
+                          [checked]="ruleEnabled(rule.id)"
+                          (change)="setRule(rule.id, $event.checked)">
+              {{rule.title|translate}}
+            </mat-checkbox>
+          </div>
+          <p class="settings-hint">
+            {{ 'A history rule that matches shows its message even if the caps are full. The tip floor works differently: it holds one of the total slots for a tip rather than adding one. The settled-praise hold works the other way round again' | translate }} &mdash; {{ 'it sends a message to the back of the queue, so it appears only if a slot is still free.' | translate }}
+          </p>
+          <button mat-raised-button color="primary" (click)="saveSettings()">{{ 'Save settings' | translate }}</button>
+          <span class="settings-saved" *ngIf="settingsSaved && !settingsError">{{ 'Saved.' | translate }}</span>
+          <p class="settings-error" role="alert" *ngIf="settingsError">{{settingsError}}</p>
+          <p>&nbsp;</p>
+        </div>
+
+        <button mat-raised-button class="add-feedback-button" (click) = "showAddFeedbackForm()" *ngIf="!showFeedbackForm">{{ 'Add Feedback' | translate }}</button>
         <div id="feedback-listing" *ngIf = "showFeedbackListing" >
-          <h3>Tasks/Subtasks with Feedback</h3>
+          <h3>{{ 'Tasks/Subtasks with Feedback' | translate }}</h3>
           <table mat-table [dataSource]="dataSource" class="mat-elevation-z8">
 
             <!-- operations Column -->
             <ng-container matColumnDef="operations">
-              <th mat-header-cell *matHeaderCellDef> Actions </th>
+              <th mat-header-cell *matHeaderCellDef> {{ 'Actions' | translate }} </th>
               <td mat-cell *matCellDef="let element">
-                <button mat-icon-button color="primary">
-                  <mat-icon aria-label="Edit"(click)="editFeedback(element.groupName, element.formId, element.formItem, element.percentile)">edit</mat-icon>
+                <button mat-icon-button color="primary" (click)="editFeedback(element.id)">
+                  <mat-icon aria-label="Edit">edit</mat-icon>
                 </button>
-                <button mat-icon-button color="warn" (click)="deleteFeedback(element.groupName, element.formId, element.formItem, element.percentile)">
+                <button mat-icon-button color="warn" (click)="deleteFeedback(element.id)">
                   <mat-icon aria-label="Delete">delete_forever</mat-icon>
                 </button>
               </td>
@@ -33,24 +66,27 @@
 
             <!-- formItemName Column -->
             <ng-container matColumnDef="formItemName">
-              <th mat-header-cell *matHeaderCellDef> Subtask </th>
+              <th mat-header-cell *matHeaderCellDef> {{ 'Subtask' | translate }} </th>
               <td mat-cell *matCellDef="let element"> {{element.formItemName}} </td>
             </ng-container>
 
             <!-- percentile Column -->
             <ng-container matColumnDef="percentile">
-              <th mat-header-cell *matHeaderCellDef> Percentile </th>
+              <th mat-header-cell *matHeaderCellDef> {{ 'Percentile' | translate }} </th>
               <td mat-cell *matCellDef="let element"> {{element.percentileTitle}} </td>
+            </ng-container>
+
+            <!-- tag Column -->
+            <ng-container matColumnDef="tag">
+              <th mat-header-cell *matHeaderCellDef> {{ 'Kind' | translate }} </th>
+              <td mat-cell *matCellDef="let element"> {{tagTitle(element)}} </td>
             </ng-container>
 
             <!-- example Column -->
             <ng-container matColumnDef="example">
-              <th mat-header-cell *matHeaderCellDef> Feedback </th>
+              <th mat-header-cell *matHeaderCellDef> {{ 'Feedback' | translate }} </th>
               <td mat-cell *matCellDef="let element">
-                <strong>Example:</strong> {{element.exampleTruncated}}
-                <br><strong>Skill:</strong> {{element.skill}}
-                <br><strong>Assignment:</strong> {{element.assignment}}
-                <br><strong>Message:</strong> {{element.messageTruncated}}
+                {{element.messageTruncated}}
               </td>
             </ng-container>
 
@@ -62,39 +98,80 @@
         </div>
 
         <div class="feedback-form" *ngIf="showFeedbackForm">
-            <mat-form-field>
-              <mat-select placeholder="Subtask"  (selectionChange)="changeFormItem($event.value)" [(value)]="formItem">
+            <!-- What this item is for. A subtask can carry one of each kind, so the kind is
+                 chosen before the score range: it decides which ranges are still free. -->
+            <div class="feedback-tags">
+              <mat-radio-group [value]="tag" (change)="changeTag($event.value)">
+                <mat-radio-button *ngFor="let option of tagOptions" [value]="option.id">
+                  {{option.title|translate}}
+                </mat-radio-button>
+              </mat-radio-group>
+              <mat-form-field *ngIf="tag === 'other'">
+                <mat-label>{{ 'Name this kind (e.g. Kuandika)' | translate }}</mat-label>
+                <input matInput [(ngModel)]="tagLabel">
+              </mat-form-field>
+            </div>
+            <!-- A coach group keys its messages by TOPIC, not by a subtask of the form: one topic
+                 carries a praise and its tip, and the teacher record draws a line per topic. That
+                 is free text, so it gets a field of its own; the list offers back what this form
+                 already uses, because two spellings of one topic are two topics. -->
+            <mat-form-field *ngIf="isCoach">
+              <mat-label>{{ 'Topic' | translate }}</mat-label>
+              <input matInput [(ngModel)]="formItem" (change)="changeFormItem(formItem)"
+                     list="coach-known-topics" autocomplete="off">
+              <mat-hint>{{ 'A short key shared by a praise and its tip, e.g. grouping' | translate }}</mat-hint>
+            </mat-form-field>
+            <datalist id="coach-known-topics" *ngIf="isCoach">
+              <option *ngFor="let topic of knownTopics" [value]="topic"></option>
+            </datalist>
+            <mat-form-field *ngIf="!isCoach">
+              <mat-select [placeholder]="'Subtask' | translate"  (selectionChange)="changeFormItem($event.value)" [(value)]="formItem">
                 <mat-option *ngFor="let item of formItems" value="{{item.id}}">
                   {{item.title}}
                 </mat-option>
               </mat-select>
             </mat-form-field>
           <mat-form-field>
-              <mat-select placeholder="Percentile" [(value)]="percentile">
+              <mat-select [placeholder]="(isCoach ? 'Score range (optional)' : 'Percentile') | translate" [(value)]="percentile">
                 <mat-option *ngFor="let option of percentileOptions" value="{{option.id}}">
                   {{option.title}}
                 </mat-option>
               </mat-select>
             </mat-form-field>
-          <div *ngIf="percentileOptions.length === 0" style="color:red;">Please choose another Subtask.</div>
+          <div *ngIf="allInUse" style="color:#B4560F;">
+            {{ 'This subtask already has one message of this kind for' | translate }} <strong>{{ 'all ranges' | translate }}</strong>{{ '. Delete it first if you want to write different feedback per score range.' | translate }}
+          </div>
+          <div *ngIf="percentileOptions.length === 0 && !allInUse" style="color:red;">{{ 'Every score range for this Subtask already has feedback of this kind. Please choose another Subtask or another kind.' | translate }}</div>
+            <!-- The trigger, written the same way skip logic already is. Coach only: a Teach
+                 message fires on the score band above, and offering a second trigger there would
+                 be two answers to one question. -->
+            <mat-form-field *ngIf="isCoach">
+              <mat-label>{{ 'Condition' | translate }}</mat-label>
+              <textarea matInput [placeholder]="'getValue(\'q1\') === \'yes\' && getValue(\'q2\') === \'rarely\'' | translate"
+                        [(ngModel)]="condition">{{condition}}</textarea>
+            </mat-form-field>
+            <div *ngIf="isCoach" class="settings-hint">
+              {{ 'Leave the condition empty to fire on the score range instead. Available:' | translate }}
+              <code>getValue</code>, <code>isChecked</code>, <code>notChecked</code>, <code>hasValue</code>.
+            </div>
             <mat-form-field>
-              <textarea matInput placeholder="Feedback example" [(ngModel)]="example">{{example}}</textarea>
+              <mat-label>{{ 'Feedback message' | translate }}</mat-label>
+              <textarea matInput [(ngModel)]="message">{{message}}</textarea>
+            </mat-form-field>
+            <!-- Teacher-facing, and optional. Scoped by the score range chosen above, so a
+                 banded nudge answers for that range and an "all ranges" one answers for any
+                 score - including a child with no score yet. -->
+            <mat-form-field>
+              <mat-label>{{ 'Teacher nudge (optional)' | translate }}</mat-label>
+              <textarea matInput [placeholder]="'What to do instead of testing again' | translate" [(ngModel)]="nudge">{{nudge}}</textarea>
             </mat-form-field>
             <mat-form-field>
-              <input matInput placeholder="Skill" [(ngModel)]="skill" value = "{{skill}}">
-            </mat-form-field>
-            <mat-form-field>
-              <input matInput placeholder="Assignment" [(ngModel)]="assignment" value = "{{assignment}}">
-            </mat-form-field>
-            <mat-form-field>
-              <textarea matInput placeholder="Feedback message" [(ngModel)]="message">{{message}}</textarea>
-            </mat-form-field>
-            <mat-form-field>
-              <textarea matInput placeholder="Custom JS Code" [(ngModel)]="customJSCode">{{customJSCode}}</textarea>
+              <mat-label>{{ 'Custom JS Code' | translate }}</mat-label>
+              <textarea matInput [(ngModel)]="customJSCode">{{customJSCode}}</textarea>
             </mat-form-field>
           <div style="display: flex; justify-content: flex-end">
             <div mat-dialog-actions>
-              <button mat-button (click)="onNoClick()">Cancel</button>  <button mat-raised-button color="primary" (click)="save()">Save feedback</button>
+              <button mat-button (click)="onNoClick()">{{ 'Cancel' | translate }}</button>  <button mat-raised-button color="primary" (click)="save()">{{ 'Save feedback' | translate }}</button>
             </div>
             <p>&nbsp;</p>
           </div>
@@ -102,11 +179,5 @@
         </div>
     </div>
   </mat-card-content>
-        <!--</mat-dialog-content>-->
-      <!--</mat-tab>-->
-      <!--<mat-tab label="Form Item Grouping">-->
-        <!--<div>Grouping of tangy-form-items</div>-->
-      <!--</mat-tab>-->
-    <!--</mat-tab-group>-->
 </mat-card>
 </div>

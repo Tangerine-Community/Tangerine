@@ -13,6 +13,7 @@ import { SharedModule } from '../shared/shared.module';
 import { CaseManagementService } from './_services/case-management.service';
 import { CaseManagementRoutingModule } from './case-management-routing.module';
 import { FormListComponent } from './form-list/form-list.component';
+import { FormRecordsComponent } from './form-records/form-records.component';
 import { SchoolsVisitedComponent } from './schools-visited/schools-visited.component';
 import { CaseDetailsComponent } from './case-details/case-details.component';
 import { ObservationsByLocationComponent } from './observations-by-location/observations-by-location.component';
@@ -31,7 +32,7 @@ import { ObservationsByLocationComponent } from './observations-by-location/obse
     MatSelectModule,
     SharedModule
   ],
-  declarations: [FormListComponent, SchoolsVisitedComponent,
+  declarations: [FormListComponent, FormRecordsComponent, SchoolsVisitedComponent,
     CaseDetailsComponent, ObservationsByLocationComponent],
   providers: [CaseManagementService]
 })

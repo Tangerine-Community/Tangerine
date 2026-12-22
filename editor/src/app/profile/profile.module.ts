@@ -1,3 +1,4 @@
+import { TranslateModule } from '@ngx-translate/core';
 import { NgModule }      from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { FormsModule }   from '@angular/forms';
@@ -19,6 +20,7 @@ import {UtilsModule} from "../utils/utils.module";
 
 @NgModule({
     imports: [
+    TranslateModule,
         BrowserModule,
         FormsModule,
         ProfileRoutingModule,

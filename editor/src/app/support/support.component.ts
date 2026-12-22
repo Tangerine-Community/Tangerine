@@ -6,6 +6,7 @@ import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
 @Component({
+  standalone: false,
   selector: 'app-support',
   templateUrl: './support.component.html',
   styleUrls: ['./support.component.css']

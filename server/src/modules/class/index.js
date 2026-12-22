@@ -1,4 +1,5 @@
 const clog = require('tangy-log').clog
+const { writeFormsList } = require('../../forms/forms-list.js')
 const fs = require('fs-extra')
 
 async function flattenFormResponse (data) {
@@ -31,6 +32,17 @@ async function flattenFormResponse (data) {
           flatFormResponse[`sr_${key}`] = value;
         }
 });
+      // Always expose the student-registration doc id as sr_student_id (not sr_id, which would clash
+      // with the response's own `id` column), regardless of the studentRegistrationFields allowlist.
+      const srStudentId = formResponse.metadata.studentRegistrationDoc.id;
+      if (srStudentId !== undefined && srStudentId !== null && srStudentId !== '') {
+        flatFormResponse['sr_student_id'] = srStudentId;
+      }
+      // Likewise always expose the class id (sr_classId), independent of the allowlist.
+      const srClassId = formResponse.metadata.studentRegistrationDoc.classId;
+      if (srClassId !== undefined && srClassId !== null && srClassId !== '') {
+        flatFormResponse['sr_classId'] = srClassId;
+      }
     }
     return {flatFormResponse, formResponse}
   } catch (err) {
@@ -49,9 +61,18 @@ module.exports = {
         clog("Setting homeUrl to dashboard and uploadUnlockedFormReponses to true.")
         appConfig.homeUrl =  "dashboard"
         appConfig.uploadUnlockedFormReponses =  true
+        // The eval log ships with this flag, its forms-sp*.json sync entry and student-log/form.html.
+        // Merge with the default first so existing values win; assigning a fresh object would erase them.
+        appConfig.teachProperties = Object.assign({
+          evalLog: true,
+          useAttendanceFeature: true,
+          useBehaviorFeature: true,
+          useScoresFeature: true,
+          editableAttendanceDate: true
+        }, appConfig.teachProperties)
         // copy the class forms
         try {
-          await fs.copy('/tangerine/server/src/modules/class/', `/tangerine/client/content/groups/${groupName}`)
+          await fs.copy('/tangerine/server/src/modules/class/', `/tangerine/groups/${groupName}/client`)
           clog("Copied class module forms.")
         } catch (err) {
           console.error(err)
@@ -60,7 +81,7 @@ module.exports = {
         const classJSON = JSON.parse(await fs.readFile(`/tangerine/server/src/modules/class/${formsName}`))
         const groupJSON = JSON.parse(await fs.readFile(`/tangerine/client/content/groups/${groupName}/forms.json`))
         const newGroupJSON = groupJSON.concat(classJSON);
-        await fs.writeFile(`/tangerine/client/content/groups/${groupName}/forms.json`, JSON.stringify(newGroupJSON), 'utf8')
+        writeFormsList(`/tangerine/client/content/groups/${groupName}/forms.json`, newGroupJSON)
         resolve(data)
       })
     },

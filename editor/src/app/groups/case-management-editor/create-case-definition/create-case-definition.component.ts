@@ -7,6 +7,7 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { CaseManagementEditorService } from '../case-management-editor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-create-case-definition',
   templateUrl: './create-case-definition.component.html',
   styleUrls: ['./create-case-definition.component.css']
@@ -33,8 +34,10 @@ export class CreateCaseDefinitionComponent implements OnInit {
     const caseObject = { id, name: this.caseName };
     const caseDefinitionsPayload = { ...caseObject, src };
     const caseDefinitions = await this.groupsService.getCaseDefinitions(this.groupId) || [];
+    let written = false;
     try {
       await this.groupsService.saveFileToGroupDirectory(this.groupId, [...caseDefinitions, caseDefinitionsPayload], caseDefinitionFilePath);
+      written = true;
       // create definition file
       await this.groupsService.saveFileToGroupDirectory(this.groupId, { ...caseObject, eventDefinitions: [], revision: '' }, src);
 
@@ -64,6 +67,12 @@ export class CreateCaseDefinitionComponent implements OnInit {
       this.caseService.sendMessage('reloadTree');
       this.errorHandler.handleError(_TRANSLATE('Case Saved Successfully.'));
     } catch (error) {
+      if (written) {
+        // case-definitions.json already lists the case; show the tree as it now is.
+        this.caseService.sendMessage('reloadTree');
+        this.errorHandler.handleError(_TRANSLATE('The case was partly saved: it is listed, but some of its files were not written. Check it before trying again.'));
+        return;
+      }
       this.errorHandler.handleError(_TRANSLATE('Could not Save Case.'));
     }
   }

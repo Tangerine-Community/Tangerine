@@ -1,0 +1,36 @@
+{
+  "id": "roster",
+  "version": null,
+  "type": "system",
+  "runtime": "hooks",
+  "requires": {
+    "core": "*"
+  },
+  "provides": [
+    "roster"
+  ],
+  "uses": [],
+  "permissions": {
+    "group": [
+      "can_view_roster",
+      "can_import_roster"
+    ],
+    "sitewide": []
+  },
+  "permission": "can_view_roster",
+  "ui": "ui/index.html",
+  "sections": [
+    {
+      "slot": "data",
+      "group": "Modules",
+      "label": "Roster",
+      "link": "/editor-modules/{groupId}/roster/index.html",
+      "permission": "can_view_roster"
+    }
+  ],
+  "description": "Import schools, students, teachers, classes and assignments from spreadsheets, with a preview before anything is saved. Handles period close and a new school year.",
+  "name": "Roster",
+  "needs": "Users need the can_import_roster permission.",
+  "where": "Data and Configure menus > Roster",
+  "help": "roster"
+}

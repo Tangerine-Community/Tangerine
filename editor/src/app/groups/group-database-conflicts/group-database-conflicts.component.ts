@@ -3,9 +3,9 @@ import { Breadcrumb } from 'src/app/shared/_components/breadcrumb/breadcrumb.com
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import {GroupsService} from "../services/groups.service";
 import {AuthenticationService} from "../../core/auth/_services/authentication.service";
-import {HttpClient} from "@angular/common/http";
 
 @Component({
+  standalone: false,
   selector: 'app-group-database-conflicts',
   templateUrl: './group-database-conflicts.component.html',
   styleUrls: ['./group-database-conflicts.component.css']
@@ -18,7 +18,6 @@ export class GroupDatabaseConflictsComponent implements OnInit {
   group;
 
   constructor(
-    private http: HttpClient,
     private groupsService: GroupsService,
     private authenticationService: AuthenticationService
   ) {}
@@ -34,26 +33,16 @@ export class GroupDatabaseConflictsComponent implements OnInit {
 
     const canAdministerCouchdbServer = await this.authenticationService.doesUserHaveAPermission(this.group._id, 'can_administer_couchdb_server');
     if (canAdministerCouchdbServer) {
-        const username = localStorage.getItem('user_id');
-        try {
-          const data = await this.http.post('/nest/group/start-session', {group: this.group._id, username: username, type: 'admin'}, {observe: 'response'}).toPromise();
-          if (data.status === 201) {
-            const dbUrlWithCredentials = data.body["dbUrlWithCredentials"]
-            this.container.nativeElement.innerHTML = `
-      <couchdb-conflict-manager dbUrl="${dbUrlWithCredentials}" username="${username}"></couchdb-conflict-manager>
-    `
-          } else {
-            // return false;
-          }
-        } catch (error) {
-          console.log(error);
-          let errorMessage = error.error? error.error : JSON.stringify(error)
-          this.container.nativeElement.innerHTML = `<p>Unable to display database conflicts. Error: ${errorMessage}`
-        }
-      
+      // No CouchDB credential reaches the browser: the component uses the permission-gated
+      // `/api/<groupId>/couch/<groupId>` route, authorized by the httpOnly session cookie.
+      const element: any = document.createElement('couchdb-conflict-manager')
+      element.dbUrl = `${window.location.origin}/api/${this.group._id}/couch/${this.group._id}`
+      // Display only: the server stamps attribution from the session identity.
+      element.username = localStorage.getItem('user_id')
+      this.container.nativeElement.innerHTML = ''
+      this.container.nativeElement.appendChild(element)
     }
-    
-    
+
   }
 
 }

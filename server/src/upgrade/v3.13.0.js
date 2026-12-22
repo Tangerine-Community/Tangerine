@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const groupsList = require('/tangerine/server/src/groups-list.js')
+const { writeFormsList } = require('../forms/forms-list.js')
 
 const util = require('util');
 const exec = util.promisify(require('child_process').exec)
@@ -67,7 +68,7 @@ async function go() {
         return form
       })
       if (hasFormIssues) {
-        await fs.writeJson(`/tangerine/client/content/groups/${groupId}/forms.json`, forms)
+        writeFormsList(`/tangerine/client/content/groups/${groupId}/forms.json`, forms)
       }
     } catch (e) {
       console.log(`Error trying to fix forms.json for ${groupId}`)

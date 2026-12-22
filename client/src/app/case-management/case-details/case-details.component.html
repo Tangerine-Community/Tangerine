@@ -1,5 +1,6 @@
+<!-- reportsOnly (from ?view=reports) hides the Observations tab, leaving just the report. -->
 <mat-tab-group>
-  <mat-tab label="{{'Observations'|translate}}">
+  <mat-tab label="{{'Observations'|translate}}" *ngIf="!reportsOnly">
     <br>
     <mat-card class="tangy-card-content-container">
       <app-observations-by-location></app-observations-by-location>

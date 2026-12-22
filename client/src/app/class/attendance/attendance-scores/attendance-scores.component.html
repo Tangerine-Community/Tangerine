@@ -1,39 +1,56 @@
-<mat-card>
-  <div class="selectedClassLabel">{{'Scores'|translate}}<br/>
-        {{getClassTitle(selectedClass)}} : {{curriculum?.label}}
-    <div *ngIf="ignoreCurriculumsForTracking">
-      <mat-form-field>
-        <mat-label>{{'Change Subject'|translate}}</mat-label>
-        <mat-select [(value)]="curriculumId" placeholder="Select SubTask">
-          <mat-option>{{'----'|translate}}</mat-option>
-          <mat-option *ngFor="let item of currArray;" value="{{item.id}}"
-                      (click)="changeCurriculum(item.name)">{{item.label}}</mat-option>
-        </mat-select>
-      </mat-form-field>
+<app-class-header [activeView]="'scores'"
+                  (wizardStateChanged)="wizardActive = $event"
+                  (classChanged)="onSelectionChanged()"
+                  (curriculumChanged)="onSelectionChanged()">
+</app-class-header>
+
+<div class="cm-home" *ngIf="!wizardActive">
+  <section class="cm-panel">
+
+    <div class="ch-hint">
+      <i class="material-icons">info_outline</i>
+      <span>{{'Select a unit tab then enter scores for each student'|translate}}</span>
     </div>
-  </div>
-  <div class="tableHintLabel">
-    <mat-label>{{'Select a unit to enter scoring'|translate}}</mat-label>
-  </div>  <div>
-    <mat-tab-group>
-      <mat-tab *ngFor="let unit of units; index as unitIndex" label="{{unit}}">
-        <table class="dashboard-table">
+
+    <!-- Unit tabs -->
+    <div class="sc-tabs" *ngIf="units?.length">
+      <button *ngFor="let unit of units; index as i"
+              class="sc-tab" [class.sc-tab--active]="i === activeUnitIndex"
+              (click)="activeUnitIndex = i">{{unit}}</button>
+    </div>
+
+    <div class="sc-table-host">
+      <table class="sc-table">
+        <thead>
           <tr>
-            <th>{{'Student'|translate}}</th>
-            <th>{{'Score'|translate}}</th>
+            <th class="sc-th-student">{{'Student'|translate}}</th>
+            <th class="sc-th-score">{{'Score'|translate}}</th>
           </tr>
-          <tr *ngFor="let student of scoreList">
-            <td (click)="$event ? selectStudentName(student) : null" class="student-name"> {{student["student_name"]}} {{student["student_surname"]}} </td>
-            <td style="text-align: center">
-              <mat-form-field class="scoreInput">
-                <input id="scoreCtrl_{{unitIndex}}" name="scoreCtrl" matInput type="number" min="0" max="100" [(ngModel)]="student['score_'+unitIndex]"
-                                                  (change)="updateScore(student, unitIndex.toString())"/>
-              </mat-form-field>
+        </thead>
+        <tbody>
+          <tr *ngFor="let student of filteredScoreList">
+            <td class="sc-td-student" (click)="selectStudentName(student)">
+              <div class="sc-student-info">
+                <span class="sc-student-avatar">
+                  <i class="material-icons">person</i>
+                </span>
+                <span class="sc-student-name">{{student["student_name"]}} {{student["student_surname"]}}</span>
+              </div>
+            </td>
+            <td class="sc-td-score">
+              <input class="sc-input" name="scoreCtrl_{{activeUnitIndex}}"
+                     type="number" min="0" max="100"
+                     [(ngModel)]="student['score_'+activeUnitIndex]"
+                     (change)="updateScore(student, activeUnitIndex.toString())"/>
             </td>
           </tr>
-        </table>
-      </mat-tab>
-    </mat-tab-group>
-    <span><p class="mat-h3" *ngIf="scoreList?.length === 0">{{'No Students currently registered.'|translate}}</p></span>
-  </div>
-</mat-card>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cm-empty" *ngIf="filteredScoreList?.length === 0">
+      <i class="material-icons">people_outline</i>
+      <span>{{'No Students currently registered.'|translate}}</span>
+    </div>
+  </section>
+</div>

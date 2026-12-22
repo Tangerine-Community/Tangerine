@@ -80,3 +80,17 @@ th.mat-header-cell:first-of-type {
   height: 100%;
    overflow: revert;
 }
+
+/* The kind picker sits above the scope pickers because it decides which score ranges
+   are still free for this subtask. */
+.feedback-tags { margin-bottom: 8px; }
+.feedback-tags mat-radio-button { margin-right: 16px; }
+
+/* Form-level settings, shown above the listing for a coach group. */
+#feedback-settings .settings-limits { display: flex; flex-wrap: wrap; gap: 16px; }
+#feedback-settings .settings-limits mat-form-field { width: 180px; }
+#feedback-settings .settings-rules { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; }
+.settings-hint { color: #6D6E71; font-size: 12px; margin: 4px 0 12px; }
+.settings-saved { color: #6D6E71; font-size: 12px; margin-left: 12px; }
+/* Burnt Orange: the brand's accent that still clears WCAG AA (5.1:1) as small text on white. */
+.settings-error { color: #CC5500; font-size: 13px; margin: 8px 0 0; }

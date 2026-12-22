@@ -4,6 +4,7 @@ import { CaseService } from '../../services/case.service'
 import { Router } from '@angular/router';
 
 @Component({
+  standalone: false,
   selector: 'app-case-breadcrumb',
   templateUrl: './case-breadcrumb.component.html',
   styleUrls: ['./case-breadcrumb.component.css']

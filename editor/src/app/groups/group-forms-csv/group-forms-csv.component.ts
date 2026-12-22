@@ -12,6 +12,7 @@ import { ServerConfigService } from 'src/app/shared/_services/server-config.serv
 
 
 @Component({
+  standalone: false,
   selector: 'app-group-forms-csv',
   templateUrl: './group-forms-csv.component.html',
   styleUrls: ['./group-forms-csv.component.css']

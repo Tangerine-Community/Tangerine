@@ -9,9 +9,12 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@happy-dom/server-rendering": "^2.13.0",
     "@polymer/polymer": "^3.4.1",
+    "happy-dom": "^21.0.4",
     "tangy-form": "^4.24.0"
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "ws": "^8.23.0"
+  }
 }

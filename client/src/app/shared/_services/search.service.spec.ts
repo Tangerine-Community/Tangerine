@@ -123,14 +123,14 @@ describe('SearchService', () => {
   }));
 
   it('should be created', () => {
-    const service: SearchService = TestBed.get(SearchService);
+    const service: SearchService = TestBed.inject(SearchService);
     expect(service).toBeTruthy();
   });
 
   /* @TODO Needs refactoring around creating a user account.
    *
   fit('should index and be searchable', async (done) => {
-    const searchService: SearchService = TestBed.get(SearchService);
+    const searchService: SearchService = TestBed.inject(SearchService);
     searchService.subscribedToLoggedInUser$.subscribe(async () => {
       let userDb = new PouchDB('test-user')
       searchService.didIndex$.subscribe(async () => {

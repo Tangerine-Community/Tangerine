@@ -1,4 +1,5 @@
 {
+  "overwriteKeys": ["uploadToken"],
   "syncProtocol": "1",
   "columnsOnVisitsTab": [],
   "securityQuestionText": "What is your year of birth?",

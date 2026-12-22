@@ -1,20 +1,6 @@
 .hideme {
   display:none;
 }
-.subtest {
-  border-spacing: 0;
-  border-collapse: collapse;
-  border-color: grey;
-  display: block;
-}
-.subtest th {
-  padding: 6px 13px;
-  border: 1px solid #dfe2e5;
-}
-.subtest td {
-  padding: 6px 13px;
-  border: 1px solid #dfe2e5;
-}
 
 .subtest-report-header mat-select {
   width:300px;
@@ -46,6 +32,242 @@ mat-select {
   font-size:18px;
 }
 
-#curriculumSelectPara {
-  display:none
+/* Report navigation: sticky secondary top bar mirroring the landing-page header; body sits in a centered card. */
+:host {
+  --rp-blue: #1E4F96;
+  --rp-navy: #002E5F;
+  --rp-orange: #F26F10;
+  --rp-gray: #6D6E71;
+  --rp-border: #E8E8E8;
+  --rp-bg: #F1EFE8;
 }
+.rp-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #fff;
+  border-bottom: 1px solid var(--rp-border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
+}
+/* Centre the nav on the same 900px column as the report card. */
+.rp-nav {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.rp-nav-hub {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 0 40px; /* room for the left/right scroll arrows */
+}
+.rp-nav-hub::-webkit-scrollbar { display: none; }
+.rp-nav-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 18px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rp-gray);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color .15s ease, border-color .15s ease;
+}
+.rp-nav-btn .material-icons { font-size: 18px; line-height: 1; }
+.rp-nav-btn:hover { color: var(--rp-blue); }
+.rp-nav-btn--active { color: var(--rp-blue); border-bottom-color: var(--rp-orange); }
+/* Subject picker icon stays grey (not orange) even when the tab is active. */
+.rp-nav-btn--subject .material-icons { color: var(--rp-gray); }
+
+/* Left / right scroll affordances — shown only when the row overflows. */
+.rp-nav-arrow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--rp-navy);
+}
+.rp-nav-arrow .material-icons { font-size: 26px; }
+.rp-nav-arrow--left {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(to right, #fff 55%, rgba(255, 255, 255, 0));
+}
+.rp-nav-arrow--right {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to left, #fff 55%, rgba(255, 255, 255, 0));
+}
+.rp-nav-arrow--hidden { display: none; }
+
+/* Secondary in-card nav row (e.g. the subject picker under the student bar) */
+.rp-subnav {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--rp-border);
+  margin-bottom: 16px;
+}
+.rp-subnav::-webkit-scrollbar { display: none; }
+.rp-subnav--hidden { display: none; }
+
+/* Centered report card */
+.rp-body {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+.rp-card {
+  width: 100%;
+  max-width: 900px;
+}
+
+/* Report-card view: one block per subject, a grid of score tiles (5 per row) with a percentile-coded bar. */
+
+/* Page header — mirrors the main-page .ch-subheader (page label + small date). */
+.rc-subheader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--rp-border);
+}
+.rc-sub-page {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rp-navy);
+}
+.rc-sub-spacer { flex: 1 1 auto; }
+.rc-sub-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rp-gray);
+}
+.rc-sub-date .material-icons { font-size: 14px; }
+
+.rc-empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--rp-gray);
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.rc-subject {
+  padding: 8px 4px 18px;
+  border-bottom: 1px solid var(--rp-border);
+}
+.rc-subject:last-child { border-bottom: none; }
+
+/* Subject name + average sit next to each other on the left. */
+.rc-subject__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+.rc-subject__name {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--rp-navy);
+}
+.rc-subject__avg {
+  flex: 0 0 auto;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #333;
+  padding: 3px 10px;
+  border-radius: 14px;
+  border-left: 6px solid transparent;
+  background: #f2f2f2;
+  white-space: nowrap;
+}
+
+/* Tile grid — ~5 per row on desktop, collapsing to fewer columns as the screen
+   narrows (auto-fill wraps rather than squeezing 5 rigid columns). */
+.rc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 2px 4px 4px;
+}
+
+.rc-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px 0;
+  background: #fff;
+  border: 1px solid var(--rp-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+}
+.rc-card--empty { opacity: .55; }
+.rc-card__score {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--rp-navy);
+  line-height: 1.1;
+  min-height: 22px;
+  text-align: center;
+}
+.rc-card__title {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;
+  color: var(--rp-gray);
+  margin-top: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+/* Thin percentile-coded bar under each tile */
+.rc-card__bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 0 0 8px 8px;
+  margin-top: 8px;
+  background: #e0e0e0;
+}
+
+/* Percentile colours (tile bar + subject-average pill accent) */
+.rc-bar--concerning { background: #F25A5A; }
+.rc-bar--poor       { background: #D48011; }
+.rc-bar--mediocre   { background: #F5E089; }
+.rc-bar--good       { background: #BDEE2B; }
+.rc-bar--great      { background: #4DCB97; }
+.rc-bar--none       { background: #e0e0e0; }
+
+.rc-avg--concerning { border-left-color: #F25A5A; }
+.rc-avg--poor       { border-left-color: #D48011; }
+.rc-avg--mediocre   { border-left-color: #F5E089; }
+.rc-avg--good       { border-left-color: #BDEE2B; }
+.rc-avg--great      { border-left-color: #4DCB97; }
+.rc-avg--none       { border-left-color: transparent; color: var(--rp-gray); }

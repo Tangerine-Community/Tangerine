@@ -23,7 +23,7 @@ You need to customize those lines of code and add them to the on-open of the for
 ```
 var newStyle = document.createElement('style');
 newStyle.appendChild(document.createTextNode(
-`@font-face {font-family: nuer; src: url('assets/media/nuer.woff) format('woff');}`));
+`@font-face {font-family: nuer; src: url('assets/media/nuer.woff') format('woff');}`));
 document.head.appendChild(newStyle);
 ```
 

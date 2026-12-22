@@ -4,8 +4,10 @@ import { Breadcrumb } from 'src/app/shared/_components/breadcrumb/breadcrumb.com
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { TangyErrorHandler } from '../../shared/_services/tangy-error-handler.service';
 import { GroupsService, LocationList } from '../services/groups.service';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-group-location-lists',
   templateUrl: './group-location-lists.component.html',
   styleUrls: ['./group-location-lists.component.css']
@@ -29,7 +31,8 @@ export class GroupLocationListsComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private groupsService: GroupsService,
-    private errorHandler: TangyErrorHandler
+    private errorHandler: TangyErrorHandler,
+    private appDialog: AppDialogService
   ) { }
 
   async ngOnInit() {
@@ -49,7 +52,7 @@ export class GroupLocationListsComponent implements OnInit {
 
       this.locationListsLength = data.length;
     } catch (error) {
-      this.errorHandler.handleError('Failed to load Location List information for this group.');
+      this.errorHandler.handleError(_TRANSLATE('Failed to load Location List information for this group.'));
     }
   }
 
@@ -70,10 +73,10 @@ export class GroupLocationListsComponent implements OnInit {
     if (locationId == "location-list") {
       var confirmationText = _TRANSLATE(`WARNING: Clearing the default location list will impact deploy devices. Are you sure you want to clear the default location list?`)
     } else {
-      var confirmationText =  _TRANSLATE(`Are you sure you want to delete the location list: ${locationName}?`)
+      var confirmationText =  `${_TRANSLATE('Are you sure you want to delete the location list:')} ${locationName}?`
     }
 
-    const confirmation = confirm(confirmationText)
+    const confirmation = await this.appDialog.confirm(confirmationText)
     if (confirmation) {
       const locationList = new LocationList({id: locationId}) 
       await this.groupsService.deleteLocationList(this.groupId, locationList);

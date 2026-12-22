@@ -5,24 +5,28 @@
   <title>Tangerine</title>
   <base href="/">
   <script>
-    // HACK(keanulee): The Redux package assumes `process` exists - mock it here before
-    // the module is loaded.
-    /*
-    window.process = {
-      env: {
-        NODE_ENV: 'production'
-      }
-    };
-    */
-    var isChrome = /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator.vendor);
+    // Robust Chromium detection. The old check required navigator.vendor === 'Google Inc.'
+    // AND 'Chrome' in the user-agent, which misfired on perfectly valid Chromium browsers
+    // (managed/enterprise Chrome, Edge/Brave/Arc, and some embedded webviews) where one of
+    // those signals is absent. We now accept any Chromium engine via Client Hints
+    // (userAgentData.brands), the window.chrome object, or a broad UA match, and only warn
+    // when the browser is genuinely not Chromium.
+    var ua = navigator.userAgent || '';
+    var uaData = navigator.userAgentData;
+    var isChromium =
+      (uaData && Array.isArray(uaData.brands) && uaData.brands.some(function (b) { return /Chromium|Google Chrome|Microsoft Edge/i.test(b.brand); })) ||
+      (!!window.chrome) ||
+      /Chrom(e|ium)|CriOS|EdgA?\/|OPR\/|Brave/i.test(ua);
     function getChromeVersion () {
-        var raw = navigator.userAgent.match(/Chrom(e|ium)\/([0-9]+)\./);
+        var raw = ua.match(/Chrom(e|ium)\/([0-9]+)\./);
         return raw ? parseInt(raw[2], 10) : false;
     }
-    if (!isChrome) {
-      alert('Tangerine requires Chrome Web Browser. Please open Google Chrome and try again.')
+    if (!isChromium) {
+      alert('Tangerine requires a Chromium-based browser such as Google Chrome. Please open Google Chrome and try again.')
     }
-    if (isChrome && (!getChromeVersion() || getChromeVersion() < 70)) {
+    // Only warn about an outdated version when we can actually read a Chrome version number
+    // (avoids a false "please update" on Chromium browsers that do not expose it, e.g. iOS).
+    if (isChromium && getChromeVersion() && getChromeVersion() < 70) {
       alert('Your Chrome browser needs to be updated. Before using Tangerine, open the Google Play store and update Google Chrome app.')
     }
   </script>
@@ -30,7 +34,7 @@
   <script src="../cordova.js" onload="javascript:window.isCordovaApp = true;"></script>
   <script src="./libs/bcrypt.min.js"></script>
   <script src="./libs/SQLitePlugin.js"></script>
-  <script src="./libs/plotly-latest.min.js"></script>
+  <script src="./libs/echarts.min.js"></script>
   <script src="./libs/opencv.js"></script>
   <script src="./app/core/sync-records/peers/memorystream-standalone.js"></script>
   <script src="./app/core/sync-records/peers/pouchdb.replication-stream.min.js"></script>
@@ -41,21 +45,38 @@
   <link rel="stylesheet" type="text/css" href="./assets/custom-styles.css">
 </head>
 <body id="client">
-  <app-root>
-    <span style="position: absolute; top: 0px; left: 0px; margin: auto; font-size: 3em;"> <svg id="splash" style="width: 45px; margin:  9px 15px 0px 16px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 83.41 83.43">
+  <!-- Start screen: the fruit spins while the app loads, slows to a stop once Angular has
+       started (window.tangerineSplashDone, called from main.ts), shows the wordmark and the
+       tagline, then fades into the app. Outside the app root element so Angular starting does not wipe it. -->
+  <div id="tangerine-splash" role="status" aria-label="Loading Tangerine">
+    <style>
+      #tangerine-splash { position: fixed; inset: 0; z-index: 2147483647; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; background: #fff; font-family: Roboto, 'Helvetica Neue', sans-serif;
+        transition: opacity .4s ease; }
+      /* The fruit is a fixed 120px with its centre at mid-screen, so it lies exactly on Android's own
+         splash icon (cordova/res/screen/android/splash-fruit.png, 120dp) and the hand-off does not jump.
+         The stack hangs from 60px above the middle; the wordmark and tagline follow below. */
+      #tangerine-splash .splash-stack { position: absolute; top: calc(50% - 60px); left: 50%; transform: translateX(-50%);
+        display: flex; flex-direction: column; align-items: center; }
+      /* Same box as logo.png (967 x 632): the fruit sits over the logo's own fruit area (41.26% wide). */
+      #tangerine-splash .splash-logo { position: relative; width: calc(120px / 0.4126); aspect-ratio: 967 / 632; }
+      #tangerine-splash .splash-fruit { position: absolute; left: 22.54%; top: 0; width: 120px;
+        animation: tangerine-spin 1.2s linear infinite; }
+      /* Only the wordmark part of logo.png shows; the spinning fruit covers the top. */
+      #tangerine-splash .splash-wordmark { position: absolute; inset: 0; width: 100%; clip-path: inset(66% 0 0 0);
+        opacity: 0; transition: opacity .6s ease; }
+      #tangerine-splash .splash-tagline { margin: 16px 0 0; color: #6D6E71; font-size: 1.1em; opacity: 0;
+        transition: opacity .6s ease .2s; }
+      #tangerine-splash.splash-stopped .splash-wordmark,
+      #tangerine-splash.splash-stopped .splash-tagline { opacity: 1; }
+      @keyframes tangerine-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { #tangerine-splash .splash-fruit { animation: none; } }
+    </style>
+    <div class="splash-stack">
+    <div class="splash-logo">
+      <svg class="splash-fruit" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 83.41 83.43" aria-hidden="true">
     <defs>
       <style>
-        @keyframes rotating {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-        #splash {
-          animation: rotating 2s linear infinite;
-        }
         .cls-1 {
           fill: #fcb814;
         }
@@ -113,8 +134,45 @@
         class="cls-6" />
       </g>
     </g>
-    </svg>Loading...</span>
-  </app-root>
+      </svg>
+      <img class="splash-wordmark" src="./logo.png" alt="Tangerine®">
+    </div>
+    <p class="splash-tagline">Actionable insights, anywhere.</p>
+    </div>
+  </div>
+  <script>
+    window.tangerineSplashDone = function () {
+      var splash = document.getElementById('tangerine-splash');
+      if (!splash || splash.dataset.done) return;
+      splash.dataset.done = '1';
+      var fruit = splash.querySelector('.splash-fruit');
+      var t = getComputedStyle(fruit).transform;
+      var angle = 0;
+      if (t && t !== 'none') {
+        var m = new DOMMatrix(t);
+        angle = Math.atan2(m.b, m.a) * 180 / Math.PI;
+        if (angle < 0) angle += 360;
+      }
+      function reveal() {
+        splash.classList.add('splash-stopped');
+        setTimeout(function () {
+          splash.style.opacity = '0';
+          setTimeout(function () { splash.remove(); }, 400);
+        }, 2500);
+      }
+      fruit.style.animation = 'none';
+      if (!fruit.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { reveal(); return; }
+      // Coast from the current angle to the next upright turn, starting at the spin speed
+      // (300deg/s) and easing to a stop, so the fruit ends in the logo's own orientation.
+      var end = angle > 240 ? 720 : 360;
+      var distance = end - angle;
+      var spin = fruit.animate(
+        [{ transform: 'rotate(' + angle + 'deg)' }, { transform: 'rotate(' + end + 'deg)' }],
+        { duration: distance / 300 * 1000, easing: 'cubic-bezier(0.25, 0.25, 0.3, 1)', fill: 'forwards' });
+      spin.onfinish = reveal;
+    };
+  </script>
+  <app-root></app-root>
 </body>
 <script type="module" src="./assets/custom-scripts.js" defer></script>
 <script type="module" src="./assets/alternative-scripts.js" defer></script>

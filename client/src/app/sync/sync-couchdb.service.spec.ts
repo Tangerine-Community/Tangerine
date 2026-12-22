@@ -350,10 +350,10 @@ describe('SyncCouchdbService', () => {
     const mockLocalDb = new PouchDB(MOCK_LOCAL_DB_CONNECT_STRING)
     await mockLocalDb.destroy()
     // Get fresh injected instances.
-    httpClient = TestBed.get(HttpClient);
-    httpTestingController = TestBed.get(HttpTestingController);
-    userService = TestBed.get(UserService);
-    syncCouchdbService = TestBed.get(SyncCouchdbService)
+    httpClient = TestBed.inject(HttpClient);
+    httpTestingController = TestBed.inject(HttpTestingController);
+    userService = TestBed.inject(UserService);
+    syncCouchdbService = TestBed.inject(SyncCouchdbService)
     // In case there was an error, make sure all db's are destroyed.
     // await destroyDatabases();
 

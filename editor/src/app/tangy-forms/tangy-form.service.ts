@@ -50,9 +50,9 @@ export class TangyFormService {
   }
 
   async getResponsesByFormId(formId:string, limit:number = 99999999, skip:number = 0) {
-    return <Array<any>>await this.httpClient.get(`/api/${this.groupId}/responsesByFormId/${formId}/${limit}/${skip}`).toPromise()
+    return <Array<any>>await this.httpClient.get(`/group-responses/byFormId/${this.groupId}/${encodeURIComponent(formId)}?limit=${limit}&skip=${skip}`).toPromise()
     /*
-    return Array<TangyFormResponseModel>(<Array<any>>await this.httpClient.get(`/api/${groupId}/responsesByFormId/${formId}/${limit}/${skip}`).toPromise())
+    return Array<TangyFormResponseModel>(<Array<any>>await this.httpClient.get(`/group-responses/byFormId/${groupId}/${encodeURIComponent(formId)}?limit=${limit}&skip=${skip}`).toPromise())
       .map((doc) => new TangyFormResponseModel(doc))
     */
   }
@@ -69,10 +69,13 @@ export class TangyFormService {
     return formMarkup
   }
 
+  /**
+   * Revision history reads go through `/api/<groupId>/couch/<db>` (session cookie auth, this group's
+   * databases only), not `/db/<groupId>`, which prompts for a CouchDB credential.
+   */
   async getDocRevHistory(docId) {
     const groupId = window.location.pathname.split('/')[2]
-    const token = localStorage.getItem('token');
-    const docWithRevs = (<any>await axios.get(`/db/${groupId}/${docId}?revs_info=true`)).data
+    const docWithRevs = (<any>await axios.get(`/api/${groupId}/couch/${groupId}/${docId}?revs_info=true`)).data
     const revisions = docWithRevs._revs_info
     let comparisons = []
     if (revisions) {
@@ -84,9 +87,9 @@ export class TangyFormService {
         const revId = revision.rev
         const nextRevision = availableRevisions[index+1]
         if (nextRevision) {
-          const currentDoc = (<any>await axios.get(`/db/${groupId}/${docId}?rev=${revId}`)).data
+          const currentDoc = (<any>await axios.get(`/api/${groupId}/couch/${groupId}/${docId}?rev=${revId}`)).data
           const nextRev = nextRevision.rev
-          const nextDoc = (<any>await axios.get(`/db/${groupId}/${docId}?rev=${nextRev}`)).data
+          const nextDoc = (<any>await axios.get(`/api/${groupId}/couch/${groupId}/${docId}?rev=${nextRev}`)).data
           const comparison = jsonpatch.compare(nextDoc, currentDoc).filter(mod => mod.path.substr(0,8) !== '/history')
           const comparisonDoc = {
             lastRev: nextRev,

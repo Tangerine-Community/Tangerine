@@ -1,0 +1,58 @@
+.release-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #FFF3E0;
+  border-left: 4px solid #F68B1F;
+  padding: 10px 12px;
+  margin: 8px 0 12px;
+  font-size: 14px;
+  color: #000000;
+}
+
+.setting {
+  margin-bottom: 12px;
+}
+
+.setting .hint {
+  margin: 4px 0 0;
+}
+
+.indent {
+  margin-left: 32px;
+}
+
+.select {
+  min-width: 240px;
+}
+
+.select.small {
+  min-width: 140px;
+}
+
+.wide {
+  width: 100%;
+  max-width: 520px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.threshold-label {
+  min-width: 100px;
+  font-weight: 600;
+}
+
+h3 {
+  margin: 14px 0 4px;
+  font-size: 16px;
+}
+
+h3:first-child {
+  margin-top: 0;
+}

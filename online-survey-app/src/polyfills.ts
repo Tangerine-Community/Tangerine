@@ -55,12 +55,18 @@
 /***************************************************************************************************
  * Zone JS is required by default for Angular itself.
  */
-import 'zone.js/dist/zone';  // Included with Angular CLI.
+import 'zone.js';  // Included with Angular CLI.
 
 
 /***************************************************************************************************
  * APPLICATION IMPORTS
  */
+// Angular 17+ esbuild builder does NOT polyfill Node globals. Redux and other deps
+// reference `global`/`process` -> "process is not defined". Must live directly in
+// polyfills.ts (the entry): a separate module gets tree-shaken (sideEffects:false).
+(window as any).global = (window as any).global || window;
+(window as any).process = (window as any).process || { env: { NODE_ENV: 'production' }, browser: true, nextTick: (cb: () => void) => setTimeout(cb, 0) };
+
 import '@webcomponents/webcomponentsjs/webcomponents-loader.js';
 import * as Redux from 'redux';
 (window as any).Redux = Redux;
@@ -76,6 +82,7 @@ import 'tangy-form/input/tangy-checkboxes.js'
 import 'tangy-form/input/tangy-checkboxes-dynamic.js'
 import 'tangy-form/input/tangy-radio-buttons.js'
 import 'tangy-form/input/tangy-select.js'
+import 'tangy-form/input/tangy-rank.js'
 import 'tangy-form/input/tangy-location.js'
 import 'tangy-form/input/tangy-gps.js'
 import 'tangy-form/input/tangy-acasi.js';
@@ -91,6 +98,7 @@ import 'tangy-form/input/tangy-radio-blocks.js';
 import 'tangy-form/input/tangy-video-capture.js';
 import 'tangy-form/input/tangy-prompt-box.js';
 import 'tangy-form/input/tangy-audio-recording.js';
+import 'tangy-form/input/tangy-audio-recording-nlp.js';
 import 'tangy-form/input/tangy-audio-playback.js';
 
 import 'translation-web-component/t-select.js'

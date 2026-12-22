@@ -8,6 +8,7 @@ import { TangyFormService } from 'src/app/tangy-forms/tangy-form.service';
 import { DeviceService } from 'src/app/device/services/device.service';
 
 @Component({
+  standalone: false,
   selector: 'app-new-issue',
   templateUrl: './new-issue.component.html',
   styleUrls: ['./new-issue.component.css']

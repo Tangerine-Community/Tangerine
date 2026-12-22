@@ -1,33 +1,54 @@
-mat-card {
-  width: 300px;
-  margin: 30px auto;
+:host {
+  display: block;
 }
+
+mat-card {
+  width: 100%;
+  max-width: 380px;
+  margin: 48px auto;
+  padding: 28px 26px 22px;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .10);
+  box-sizing: border-box;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+#logo {
+  display: block;
+  width: 55%;
+  max-width: 180px;
+  margin: 0 auto 18px;
+}
+
 .mat-title {
   color: var(--primary-color);
   font-size: 1.5em;
   font-weight: 400;
   font-family: Roboto, 'Helvetica Nue', sans-serif;
 }
-#logo {
-  margin-bottom: 15px;
-}
-mat-placeholder i {
+
+mat-label i {
   margin-right: 0.075em;
 }
 
-input.mat-input-element {
-  margin-top: 1em;
+.mat-form-field,
+::ng-deep .mat-mdc-form-field {
+  width: 100%;
 }
 
-.mat-placeholder-required.mat-form-field-required-marker.ng-tns-c6-2
-  .mat-form-field-invalid
-  .mat-form-field-placeholder.mat-accent,
-.mat-form-field-invalid
-  .mat-form-field-placeholder
-  .mat-form-field-required-marker {
-  position: relative;
-  bottom: 1em !important;
-}
-.mat-form-field {
+button {
   width: 100%;
+  margin-top: 8px;
+  border-radius: 8px !important;
+}
+
+#err {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  color: var(--error-color, red);
 }

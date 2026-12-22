@@ -5,6 +5,7 @@ import {_TRANSLATE} from "../../../shared/translation-marker";
 import {Case} from "../../classes/case.class";
 
 @Component({
+  standalone: false,
   selector: 'app-case-breadcrumb',
   templateUrl: './case-breadcrumb.component.html',
   styleUrls: ['./case-breadcrumb.component.css']

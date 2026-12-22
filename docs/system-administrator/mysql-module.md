@@ -1,5 +1,8 @@
 # MySQL Module (Legacy)
 
+!!! warning "Legacy, not maintained"
+    The MySQL module is legacy and is not maintained. Use the [MySQL-JS module](./mysql-js.md) instead.
+
 <b>On newer versions of Tangerine Please use MySQL-JS module instead </b>
 
 ## Enabling MySQL module
@@ -15,7 +18,7 @@ Ensure the variables from the `MySQL` section in config.defaults.sh are in your 
 Ensure the `T_MYSQL_PASSWORD` variable is set to a sufficiently secure string. Failure to properly secure this password will __without a doubt__ result in ransomware bots hacking your database.
 
 ### Step 3
-Add the mysql module to `T_MODULES_ENABLED` in `config.sh`. 
+Add the mysql module to `T_MODULES` in `config.sh`. 
 
 For example:
 ```

@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { AuthenticationService } from 'src/app/core/auth/_services/authentication.service';
 import { Breadcrumb } from 'src/app/shared/_components/breadcrumb/breadcrumb.component';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { GroupsService } from '../services/groups.service';
@@ -8,6 +9,7 @@ import { DatePipe } from '@angular/common';
 import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-csv-data-set-detail',
   templateUrl: './csv-data-set-detail.component.html',
   styleUrls: ['./csv-data-set-detail.component.css']
@@ -30,14 +32,15 @@ export class CsvDataSetDetailComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private formService: TangerineFormsService,
     private processMonitor: ProcessMonitorService,
-    private groupsService: GroupsService
+    private groupsService: GroupsService,
+    public authenticationService: AuthenticationService
   ) { 
     this.datasetId = this.route.snapshot.paramMap.get('dataSetId')
     this.groupId = this.route.snapshot.paramMap.get('groupId')
   }
 
   async ngOnInit(){
-    const process = this.processMonitor.start('csv-data-set-detail', 'Loading details...')
+    const process = this.processMonitor.start('csv-data-set-detail', _TRANSLATE('Loading details...'))
     await this.getDatasetDetail()
     this.processMonitor.stop(process.id)
   }
@@ -51,7 +54,7 @@ export class CsvDataSetDetailComponent implements OnInit, OnDestroy {
     this.stateUnavailable = !datasetDetail.stateExists
     const datePipe = new DatePipe('en-US')
     if (!this.title) {
-      this.title = `Spreadsheets requested on ${datePipe.transform(datasetDetail.dateCreated, 'medium')}`
+      this.title = `${_TRANSLATE('Spreadsheets requested on')} ${datePipe.transform(datasetDetail.dateCreated, 'medium')}`
       this.breadcrumbs = [
         ...this.breadcrumbs,
         <Breadcrumb>{
@@ -79,7 +82,10 @@ export class CsvDataSetDetailComponent implements OnInit, OnDestroy {
   }
 
   download(url) {
-    window.location = url
+    // A plain navigation carries only the session cookie: check the session first (see guardDownload).
+    if (this.authenticationService.guardDownload(new Event('click'))) {
+      window.location = url
+    }
   }
 
 }

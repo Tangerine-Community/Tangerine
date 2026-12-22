@@ -4,7 +4,7 @@ import { Component, AfterContentInit, ChangeDetectorRef, OnDestroy } from '@angu
 import { ActivatedRoute } from '@angular/router';
 import { CaseService } from '../../services/case.service'
 import { CaseEventDefinition } from '../../classes/case-event-definition.class';
-import * as moment from 'moment';
+import moment from 'moment';
 import { CaseEvent } from '../../classes/case-event.class';
 import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.service';
 import { _TRANSLATE } from 'src/app/shared/translation-marker';
@@ -17,6 +17,7 @@ class CaseEventInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-case',
   templateUrl: './case.component.html',
   styleUrls: ['./case.component.css'],

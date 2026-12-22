@@ -5,6 +5,7 @@ import { AuthenticationService } from './core/auth/_services/authentication.serv
 import { Router } from '@angular/router';
 
 @Component({
+  standalone: false,
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
@@ -42,6 +43,8 @@ export class AppComponent implements OnInit{
       const appConfig = await this.appConfigService.getAppConfig();
       this.appName = appConfig.appName;
       this.languageDirection = appConfig.languageDirection;
+      // An RTL survey renders right to left, and the recording badge moves to the right with it.
+      document.documentElement.dir = this.languageDirection === 'rtl' ? 'rtl' : 'ltr';
       if (appConfig.helpLink) {
         this.hasHelpLink = true;
         this.helpLink = appConfig.helpLink;

@@ -13,6 +13,7 @@ const readFile = util.promisify(fs.readFile);
 const writeFile = util.promisify(fs.writeFile);
 const appendFile = util.promisify(fs.appendFile);
 const CSV = require('comma-separated-values')
+const { csvSafe } = require('../../util/csv-safe.js')
 const dbDefaults = require('../../db-defaults.js')
 
 const params = {
@@ -77,7 +78,7 @@ async function batch() {
           }
         })]
       })
-      const output = `\n${rows.map(row => new CSV([row]).encode()).join('\n')}`
+      const output = `\n${rows.map(row => new CSV([row.map(csvSafe)]).encode()).join('\n')}`
       await appendFile(state.outputPath, output)
       state.skip = state.skip + state.batchSize
     } catch(err) {

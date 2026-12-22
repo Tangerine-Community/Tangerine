@@ -2,7 +2,7 @@ const DB = require('../../db.js')
 const log = require('tangy-log').log
 const clog = require('tangy-log').clog
 const fs = require('fs-extra');
-const groupsList = require('/tangerine/server/src/groups-list.js')
+const groupsList = require('../../groups-list.js')
 const util = require('util');
 const exec = util.promisify(require('child_process').exec)
 const { spawn } = require('child_process');
@@ -177,7 +177,7 @@ module.exports = {
 
 async function removeGroupForMySQL(groupId) {
   const mysqlDbName = groupId.replace(/-/g,'')
-  await exec(`mysql -u ${process.env.T_MYSQL_USER} -h mysql -p"${process.env.T_MYSQL_PASSWORD}" -e "DROP DATABASE ${mysqlDbName};"`)
+  await require('../../reporting/mysql-admin.js').dropDatabase(mysqlDbName)
   const pathToStateFile = `/mysql-module-state/${groupId}.ini`
   await fs.unlink(pathToStateFile)
   console.log(`Removed state file and database for ${groupId}`)
@@ -188,7 +188,7 @@ async function initializeGroupForMySQL(groupId) {
   const mysqlDbName = groupId.replace(/-/g,'')
   console.log(`Creating mysql db ${mysqlDbName}`)
   try {
-    await exec(`mysql -u ${process.env.T_MYSQL_USER} -h mysql -p"${process.env.T_MYSQL_PASSWORD}" -e "CREATE DATABASE ${mysqlDbName};"`)
+    await require('../../reporting/mysql-admin.js').createDatabase(mysqlDbName)
   } catch (e) {
     console.log(`Error creating mysql db ${mysqlDbName}`)
     console.log(e)

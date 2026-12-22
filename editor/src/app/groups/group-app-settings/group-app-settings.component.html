@@ -1,0 +1,131 @@
+<div *ngIf="ready" class="settings-page">
+  <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'app-settings'"></app-breadcrumb>
+  <p class="release-note"><mwc-icon>info</mwc-icon>{{'Changes reach tablets only after a release (Deploy, Releases) and an app update on each tablet.'|translate}}</p>
+
+  <div class="card-grid">
+  <mat-card class="mat-elevation-z3 card area-language">
+    <mat-card-header>
+      <mat-card-title class="card-title"><mwc-icon>translate</mwc-icon>{{'Language'|translate}}</mat-card-title>
+    </mat-card-header>
+    <div class="card-body">
+      <div class="setting">
+        <mat-form-field appearance="outline" class="select">
+          <mat-label>{{'Language of the app'|translate}}</mat-label>
+          <mat-select [(ngModel)]="settings.languageCode">
+            <mat-option *ngFor="let l of languages" [value]="l.languageCode">{{ l.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <p class="hint">{{'The language a tablet starts in. Right-to-left languages such as Arabic switch the layout on their own.'|translate}}</p>
+      </div>
+    </div>
+  </mat-card>
+
+  <mat-card class="mat-elevation-z3 card area-tablet">
+    <mat-card-header>
+      <mat-card-title class="card-title"><mwc-icon>tablet_android</mwc-icon>{{'Tablet behaviour'|translate}}</mat-card-title>
+    </mat-card-header>
+    <div class="card-body">
+      <div class="setting">
+        <mat-slide-toggle [(ngModel)]="settings.uploadUnlockedFormReponses">{{'Upload records not submitted yet'|translate}}</mat-slide-toggle>
+        <p class="hint">{{'Sync also sends records that are still open. Teach registers, classes and learners need this on.'|translate}}</p>
+      </div>
+      <div class="setting">
+        <mat-slide-toggle [(ngModel)]="settings.goHomeAfterFormSubmit">{{'Go back to the form list after Submit'|translate}}</mat-slide-toggle>
+        <p class="hint">{{'After Submit the app returns to the list of forms. Leave off for forms that end with a summary page.'|translate}}</p>
+      </div>
+      <div class="setting">
+        <mat-slide-toggle [(ngModel)]="settings.kioskMode">{{'Kiosk mode'|translate}}</mat-slide-toggle>
+        <p class="hint">{{'Adds Kiosk mode to the tablet menu. In kiosk mode the top bar and menu are hidden, so a child using the tablet cannot leave the form.'|translate}}</p>
+      </div>
+      <div class="setting indent" *ngIf="settings.kioskMode">
+        <mat-form-field appearance="outline" class="select small">
+          <mat-label>{{'Taps within 2 seconds to leave kiosk mode'|translate}}</mat-label>
+          <input matInput type="number" [min]="exitClicksMin" [max]="exitClicksMax" step="1" [(ngModel)]="settings.exitClicks">
+        </mat-form-field>
+        <p class="hint">{{'Tap the screen this many times within 2 seconds to turn kiosk mode off. Enter a number from 5 to 15.'|translate}}</p>
+      </div>
+      <div class="setting">
+        <mat-slide-toggle [(ngModel)]="settings.hideProfile">{{'Hide the user profile'|translate}}</mat-slide-toggle>
+        <p class="hint">{{'When on, teachers cannot edit their profile on the tablet. The profile must be filled in at registration. Use only when profiles are managed through the roster.'|translate}}</p>
+      </div>
+    </div>
+  </mat-card>
+
+  <mat-card class="mat-elevation-z3 card area-login">
+    <mat-card-header>
+      <mat-card-title class="card-title"><mwc-icon>login</mwc-icon>{{'Login screen'|translate}}</mat-card-title>
+    </mat-card-header>
+    <div class="card-body">
+      <div class="setting">
+        <mat-form-field appearance="outline" class="wide">
+          <mat-label>{{'Text under the login form'|translate}}</mat-label>
+          <textarea matInput rows="2" maxlength="500" [(ngModel)]="settings.customLoginMarkup"></textarea>
+        </mat-form-field>
+        <p class="hint">{{'Plain text, for example who to call for help. Leave empty to show nothing. The characters < and > are not allowed.'|translate}}</p>
+      </div>
+    </div>
+  </mat-card>
+
+  </div>
+
+  <mat-card class="mat-elevation-z3 card" *ngIf="classEnabled">
+    <mat-card-header>
+      <mat-card-title class="card-title"><mwc-icon>school</mwc-icon>{{'Teach'|translate}}</mat-card-title>
+    </mat-card-header>
+    <div class="card-body">
+      <h3>{{'Terms'|translate}}</h3>
+      <p class="hint">{{'Reports and attendance are grouped by these terms. A term needs a name, a first day and a last day.'|translate}}</p>
+      <div class="row" *ngFor="let term of settings.teachProperties.unitDates; let i = index">
+        <mat-form-field appearance="outline">
+          <mat-label>{{'Name'|translate}}</mat-label>
+          <input matInput maxlength="60" [(ngModel)]="term.name">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{'First day'|translate}}</mat-label>
+          <input matInput type="date" [(ngModel)]="term.start">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{'Last day'|translate}}</mat-label>
+          <input matInput type="date" [(ngModel)]="term.end">
+        </mat-form-field>
+        <button mat-icon-button (click)="removeTerm(i)" [attr.aria-label]="'Remove'|translate"><mwc-icon>delete</mwc-icon></button>
+      </div>
+      <button mat-stroked-button color="accent" (click)="addTerm()">{{'Add term'|translate}}</button>
+
+      <h3>{{'Reasons a learner leaves a class'|translate}}</h3>
+      <p class="hint">{{'Teachers pick one of these under Actions on a learner. Renaming a reason keeps the records that already use it.'|translate}}</p>
+      <div class="row" *ngFor="let reason of settings.teachProperties.studentLeaveReasons; let i = index">
+        <mat-form-field appearance="outline" class="wide">
+          <mat-label>{{'Reason'|translate}}</mat-label>
+          <input matInput maxlength="60" [(ngModel)]="reason.label">
+        </mat-form-field>
+        <button mat-icon-button [disabled]="settings.teachProperties.studentLeaveReasons.length === 1" (click)="removeReason(i)" [attr.aria-label]="'Remove'|translate"><mwc-icon>delete</mwc-icon></button>
+      </div>
+      <button mat-stroked-button color="accent" (click)="addReason()">{{'Add reason'|translate}}</button>
+
+      <h3>{{'Report colours'|translate}}</h3>
+      <p class="hint">{{'At or above the upper limit shows green, between the limits amber, below the lower limit red.'|translate}}</p>
+      <div class="row" *ngFor="let t of thresholds">
+        <span class="threshold-label">{{ t.label }}</span>
+        <mat-form-field appearance="outline" class="select small">
+          <mat-label>{{'Upper limit %'|translate}}</mat-label>
+          <mat-select [(ngModel)]="settings.teachProperties[t.primary]">
+            <mat-option *ngFor="let p of percentOptions" [value]="p">{{ p }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="select small">
+          <mat-label>{{'Lower limit %'|translate}}</mat-label>
+          <mat-select [(ngModel)]="settings.teachProperties[t.secondary]">
+            <mat-option *ngFor="let p of percentOptions" [value]="p">{{ p }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    </div>
+  </mat-card>
+
+  <p class="validation-error" *ngIf="validationError">{{ validationError }}</p>
+  <p class="save-status" *ngIf="statusMessage">{{ statusMessage }}</p>
+  <div class="actions">
+    <button mat-raised-button color="accent" (click)="save()">{{'Save'|translate}}</button>
+  </div>
+</div>

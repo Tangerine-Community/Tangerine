@@ -1,6 +1,56 @@
-.add-form-button {
-  z-index: 987654321;
-  position: fixed;
-  bottom: 15px;
-  right : 15px;
+/* Matches the Author Forms listing style (group-forms.component.css); here a two-way sync toggle replaces the actions. */
+.sync-hint {
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+  margin: 8px 16px 0;
+}
+
+.drag-list {
+  display: block;
+  margin: 0 8px 24px;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  min-height: 48px;
+  box-sizing: border-box;
+  transition: background-color 0.12s ease;
+}
+
+.form-row:hover {
+  background-color: #eef2f9;
+}
+
+.form-index {
+  flex: 0 0 auto;
+  width: 32px;
+  color: #777;
+}
+
+.form-title {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.form-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Black text on white with a Burnt Orange bar: the orange alone is under WCAG AA for body text. */
+.form-row { flex-wrap: wrap; }
+.profile-warning {
+  flex-basis: 100%;
+  margin: 6px 0 0 0;
+  padding-left: 8px;
+  border-left: 4px solid #CC5500;
+  color: #000;
 }

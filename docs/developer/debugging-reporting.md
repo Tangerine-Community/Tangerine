@@ -1,3 +1,14 @@
+# Debugging
+
+How to debug the Node server and the reporting worker in the development container.
+
+## Debugging the Node server
+
+`develop.sh` starts the development container. Its entrypoint (`entrypoint-development.sh`) runs `npm run start:debug`, which runs `nodemon` with `node --inspect=0.0.0.0:9229`. Port 9229 is published by `develop.sh`, so you can attach a debugger from the host.
+
+In Chrome, open `chrome://inspect`, click **Configure...** and add `127.0.0.1:9229`. Or attach from your editor to port 9229.
+
+For a separate Node process, start it with `--inspect=0.0.0.0:<port>` and use one of the other ports `develop.sh` publishes (9228, 9227, 9226, 9225). Example: `nodemon --inspect=0.0.0.0:9228 index.js`.
 
 ## Debugging the Reporting Cache process
 

@@ -1,60 +1,264 @@
-.mat-column-select {
-  overflow: initial;
+html { box-sizing: border-box; }
+
+:host {
+  --rp-blue: #1E4F96;
+  --rp-navy: #002E5F;
+  --rp-orange: #F26F10;
+  --rp-gray: #6D6E71;
+  --rp-border: #E8E8E8;
+  --rp-bg: #F1EFE8;
 }
 
-.mat-column-Name {
-  padding-right:5px;
+/* Centered report card */
+.rp-body {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+.rp-card {
+  width: 100%;
+  max-width: 900px;
 }
 
-th.mat-header-cell {
-  text-align: right;
+/* Page header — mirrors the main-page .ch-subheader (page label + small date). */
+.rc-subheader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--rp-border);
+}
+.rc-sub-page {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rp-navy);
+}
+.rc-sub-spacer { flex: 1 1 auto; }
+.rc-sub-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rp-gray);
+}
+.rc-sub-date .material-icons { font-size: 14px; }
+
+/* ── Controls (colour filter) ───────────────────────────────────────────────── */
+.rc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.rc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px;
+}
+.rc-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--rp-border);
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rp-gray);
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.rc-legend-chip:hover { border-color: var(--rp-blue); }
+.rc-legend-chip--active {
+  border-color: var(--rp-blue);
+  background: var(--rp-blue);
+  color: #fff;
+}
+.rc-legend-chip--all { font-weight: 700; }
+/* Band chips are dot-only (no status label) — a compact round swatch. */
+.rc-legend-chip--dot { padding: 6px; border-radius: 50%; }
+.rc-legend-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  flex: 0 0 auto;
 }
 
-.button-row button,
-.button-row a {
-  margin-right: 8px;
+/* Subject-level section heading (grey underline, like the top header). */
+.rc-subjectblock { margin-bottom: 8px; }
+.rc-subjectblock__head {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--rp-navy);
+  padding: 10px 4px 6px;
+  border-bottom: 1px solid var(--rp-border);
+  margin-bottom: 10px;
 }
 
-.mat-tab-label-active {
-  background-color: greenyellow;
+.rc-band--hidden { display: none; }
+
+/* ── Subject overview cards ─────────────────────────────────────────────────── */
+.rc-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 4px 14px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--rp-border);
+}
+.rc-ocard {
+  flex: 0 0 auto;
+  min-width: 120px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.rc-ocard__num {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--rp-navy);
+  line-height: 1.1;
+}
+.rc-ocard__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rp-gray);
+  margin-top: 4px;
 }
 
-/*
- * KlassGroupingView
- */
-.concerning {
-  background-color: #de9c75 !important;
+/* ── Per-subject block (subtask averages + student grouping) ────────────────── */
+.rc-subject {
+  padding: 8px 4px 18px;
 }
-.poor {
-  background-color: #e5d095 !important;
+.rc-subject__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 0 4px;
 }
-.mediocre {
-  background-color: #DC921F !important;
+.rc-subject__name {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--rp-navy);
 }
-.good {
-  background-color: #c9dc88 !important;
+
+/* Tile grid — ~5 per row on desktop, collapsing to fewer columns as the screen
+   narrows (auto-fill wraps rather than squeezing 5 rigid columns). */
+.rc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 2px 4px 4px;
 }
-.great {
-  background-color: #87db90 !important;
+.rc-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px 0;
+  background: #fff;
+  border: 1px solid var(--rp-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
 }
-table {
-  border: 2px solid white;
-  background-color: #eee;
-  margin-bottom: 2em;
+.rc-card__score {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--rp-navy);
+  line-height: 1.1;
+  min-height: 22px;
+  text-align: center;
 }
-table td,
-table th {
-  padding: 0.2em;
-  border: 2px solid white;
+.rc-card__title {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;
+  color: var(--rp-gray);
+  margin-top: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
 }
-table th {
-  font-size: initial;
-  font-weight: normal;
-  color:initial;
-  background-color: whitesmoke;
-  text-align: left;
-  /*border: 1px solid black;*/
+/* "students with a score / total students" for this subtask */
+.rc-card__count {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rp-gray);
+  margin-top: 3px;
 }
-.subtask-report {
-  margin-top: 1em;
+.rc-card__bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 0 0 8px 8px;
+  margin-top: 8px;
+  background: #e0e0e0;
 }
+
+/* Each band = one row of same-coloured student cards */
+.rc-band__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 4px 8px;
+}
+.rc-scard {
+  flex: 0 0 auto;
+  width: 116px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 6px 8px;
+  background: #fff;
+  border: 1px solid var(--rp-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+  text-align: center;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.rc-scard__bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 8px 8px 0 0;
+  background: #e0e0e0;
+  margin-bottom: 8px;
+}
+.rc-scard__name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rp-navy);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-scard__score { font-size: 16px; font-weight: 800; color: #333; margin-top: 2px; }
+.rc-scard__status { font-size: 11px; color: var(--rp-gray); margin-top: 2px; }
+
+/* Percentile colours (bars) */
+.rc-bar--concerning { background: #F25A5A; }
+.rc-bar--poor       { background: #D48011; }
+.rc-bar--mediocre   { background: #F5E089; }
+.rc-bar--good       { background: #BDEE2B; }
+.rc-bar--great      { background: #4DCB97; }
+.rc-bar--none       { background: #e0e0e0; }

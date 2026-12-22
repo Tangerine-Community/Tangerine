@@ -4,10 +4,11 @@ import { _TRANSLATE } from 'src/app/shared/translation-marker';
 import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.service';
 import { UserService } from 'src/app/shared/_services/user.service';
 import {SyncService} from "../../../sync/sync.service";
-import * as moment from 'moment'
+import moment from 'moment'
 import {VariableService} from "../../../shared/_services/variable.service";
 
 @Component({
+  standalone: false,
   selector: 'app-maintenance',
   templateUrl: './maintenance.component.html',
   styleUrls: ['./maintenance.component.css']
@@ -59,7 +60,7 @@ export class MaintenanceComponent implements OnInit {
     // Camera and Microphone API.
     process = this.processMonitorService.start('permissionCheck', _TRANSLATE('Checking camera permission...'))
     while ((await navigator.permissions.query({name:'camera'})).state !== 'granted') {
-      navigator.getUserMedia(
+      (navigator as any).getUserMedia(
         {
             video: true,
             audio: true

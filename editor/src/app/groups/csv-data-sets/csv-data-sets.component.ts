@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { AuthenticationService } from 'src/app/core/auth/_services/authentication.service';
 import { Breadcrumb } from 'src/app/shared/_components/breadcrumb/breadcrumb.component';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
@@ -7,6 +8,7 @@ import { GroupsService } from '../services/groups.service';
 import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-csv-data-sets',
   templateUrl: './csv-data-sets.component.html',
   styleUrls: ['./csv-data-sets.component.css']
@@ -27,7 +29,8 @@ export class CsvDataSetsComponent implements OnInit, OnDestroy {
     private groupsService: GroupsService,
     private errorHandler: TangyErrorHandler,
     private processMonitorService: ProcessMonitorService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    public authenticationService: AuthenticationService
   ) {
     this.groupId = this.route.snapshot.paramMap.get('groupId')
     this.breadcrumbs = [
@@ -39,7 +42,7 @@ export class CsvDataSetsComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
-    const process = this.processMonitorService.start('csv-data-sets', 'Loading Spreadsheet Requests...')
+    const process = this.processMonitorService.start('csv-data-sets', _TRANSLATE('Loading Spreadsheet Requests...'))
     await this.getData()
     this.processMonitorService.stop(process.id)
   }
@@ -50,7 +53,7 @@ export class CsvDataSetsComponent implements OnInit, OnDestroy {
   }
 
   async onPageChange(event){
-    const process = this.processMonitorService.start('csv-data-sets', 'Loading Spreadsheet Requests...')
+    const process = this.processMonitorService.start('csv-data-sets', _TRANSLATE('Loading Spreadsheet Requests...'))
     this.ready = false
     clearTimeout(this.refreshTimeout)
     this.pageIndex = event.pageIndex
@@ -66,8 +69,8 @@ export class CsvDataSetsComponent implements OnInit, OnDestroy {
       this.numberOfDatasets = datasetsInfo.numberOfDatasets
       this.csvDataSets = datasetsInfo.datasets.map(csvDataSet => {
         csvDataSet.formIds = csvDataSet.state?.formIds || []
-        csvDataSet.month = csvDataSet.month === '*' ? 'All months' : csvDataSet.month
-        csvDataSet.year = csvDataSet.year === '*' ? 'All years' : csvDataSet.year
+        csvDataSet.month = csvDataSet.month === '*' ? _TRANSLATE('All months') : csvDataSet.month
+        csvDataSet.year = csvDataSet.year === '*' ? _TRANSLATE('All years') : csvDataSet.year
         return csvDataSet
       })
       if (this.csvDataSets.find(csvDataSet => csvDataSet.status === 'In progress') && !this.stopPolling) {

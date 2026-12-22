@@ -137,6 +137,15 @@
                 </mat-list-item>
                 <mat-divider></mat-divider>
             </mat-nav-list>
+            <mat-nav-list class="tangy-full-width" *ngxPermissionsOnly="['can_administer_modules']">
+                <mat-list-item *ngIf="loggedIn && menuService.groupId === ''"
+                    [class.active-menu-item]="menuService.section === 'modules'"
+                    routerLink="/modules">
+                    <span class=""><i class="material-icons menu-icon">extension</i></span>
+                    <a matLine>{{'Modules'|translate}}</a>
+                </mat-list-item>
+                <mat-divider></mat-divider>
+            </mat-nav-list>
             <mat-nav-list class="tangy-full-width" *ngxPermissionsOnly="['can_view_users_list']">
                 <mat-list-item *ngIf="loggedIn &&  menuService.groupId === ''"
                     class="manage-users-list-item" [class.active-menu-item]="menuService.section === 'users'"
@@ -192,6 +201,12 @@
                     {{menuService.title}}
                 </div>
                 <span class="toolbar-spacer"></span>
+                <button mat-button class="language-button" [matMenuTriggerFor]="languageMenu"
+                        [attr.aria-label]="'Interface language' | translate">{{language.label}}</button>
+                <mat-menu #languageMenu="matMenu">
+                    <button mat-menu-item *ngFor="let l of languages" (click)="setLanguage(l.code)"
+                            [attr.lang]="l.code" [attr.dir]="l.dir">{{l.name}}</button>
+                </mat-menu>
                 <span *ngxPermissionsOnly="['non_user1_user']">
                     <a routerLink="/update-personal-profile" mat-button class="account-button" *ngIf="loggedIn">
                         <i class="material-icons">account_circle</i> <span>{{user_id}}</span>

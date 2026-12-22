@@ -27,7 +27,9 @@ exports.changeProcessor = (change, sourceDb) => {
       .then(doc => {
         switch (doc.collection) {
           case 'TangyFormResponse':
-            if (process.env.T_PAID_ALLOWANCE !== 'unlimited' && !doc.paid) {
+            // - `collection` is a claim: an integration digest is an aggregate with no `items`, so skip it
+            // here (one check at the dispatch point covers every reporting subscriber). `items: []` still processes.
+            if (!Array.isArray(doc.items) || (process.env.T_PAID_ALLOWANCE !== 'unlimited' && !doc.paid)) {
               resolve({status: 'ok', seq: change.seq, dbName: sourceDb.name})
             } else {
               processFormResponse(doc, sourceDb, change.seq)

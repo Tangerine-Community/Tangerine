@@ -6,10 +6,18 @@ nav:
     - edit-form.md
     - add-sections.md
     - input-types.md
+    - location-lists.md
     - skip-logic.md
     - validation.md
     - calculated-inputs.md
     - downloading-your-data.md
-    - Deployment: ../../data-collector/deployment
+    - Deployment: data-collector/deployment/
     - user-management.md
+    - roster.md
+    - improved-devices.md
+    - app-settings.md
+    - modules.md
+    - shared-forms.md
+    - xlsform-interoperability.md
+    - sync-configuration.md
     

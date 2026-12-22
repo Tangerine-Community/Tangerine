@@ -4,7 +4,7 @@ Data Managers can create custom dashboards in Tangerine's web interface. These d
 
 __Example Dashboards__
 
-![Tangerine Teach](https://github.com/Tangerine-Community/tangerine-teach-editor-dashboard-example)
+- [Tangerine Teach dashboard example](https://github.com/Tangerine-Community/tangerine-teach-editor-dashboard-example)
 
 
 ## Accessing MySQL Data in a Custom Dashboard

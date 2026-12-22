@@ -5,6 +5,7 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { CsvTemplate, TangerineFormsService } from '../services/tangerine-forms.service';
 
 @Component({
+  standalone: false,
   selector: 'app-group-csv-templates',
   templateUrl: './group-csv-templates.component.html',
   styleUrls: ['./group-csv-templates.component.css']

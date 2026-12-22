@@ -1,0 +1,123 @@
+<tangy-form id="reports" title="On Device Report" category="null">
+  <tangy-form-item id="item-100" title="Raw Data Dashboard" on-open="
+  // This runs both in the browser and in tangy-form's server-side eval; do nothing
+  // (and never throw) when the browser APIs we need are absent.
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+
+  // Load the charting lib (ECharts, self-hosted) + the shared report core once.
+  if (!window.echarts) {
+    var s1 = document.createElement('script'); s1.src = './libs/echarts.min.js'; document.head.appendChild(s1);
+  }
+  if (!window.TangerineReport) {
+    var s2 = document.createElement('script'); s2.src = './assets/report-core.js'; document.head.appendChild(s2);
+  }
+  // Leaflet for GPS maps (optional — report-core falls back to a scatter if absent/offline).
+  if (!window.L) {
+    var lcss = document.createElement('link'); lcss.rel = 'stylesheet'; lcss.href = './libs/leaflet/leaflet.css'; document.head.appendChild(lcss);
+    var l1 = document.createElement('script'); l1.src = './libs/leaflet/leaflet.js'; document.head.appendChild(l1);
+  }
+
+  // Populate the Form select from forms.json (skip archived + system forms).
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', './assets/forms.json');
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState !== 4) return;
+    if (xhr.status === 200 || xhr.status === 0) {
+      var formsList = JSON.parse(xhr.responseText);
+      for (var r of formsList) {
+        if ((typeof r.archived == 'undefined' || r.archived == false) && r.id != 'reports' && r.id != 'user-profile') {
+          var option = document.createElement('option');
+          option.text = r.title; option.value = r.id;
+          inputs.form.insertBefore(option, inputs.form.children.item(0));
+        }
+      }
+    }
+  };
+  xhr.send();
+
+  // Populate the Year select (current year back 4 years).
+  var currentYear = (new Date()).getFullYear();
+  for (var i = currentYear; i >= currentYear - 4; i--) {
+    var yo = document.createElement('option'); yo.text = i; yo.value = i;
+    inputs.year.insertBefore(yo, inputs.year.children.item(0));
+  }
+        " exit-clicks="" on-change="
+  function makeReport() {
+    if (typeof document === 'undefined' || typeof window === 'undefined' || typeof userService === 'undefined') return;
+    if (getValue('form') == '' || getValue('month') == '' || getValue('year') == '') return;
+    if (!window.TangerineReport || !window.echarts) { setTimeout(makeReport, 200); return; }
+    if (getValue('single') != 'on') inputHide('single');
+
+    var MONTHS = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
+    var startDate = new Date(getValue('year'), MONTHS[getValue('month')], 1);
+    var endDate = new Date(startDate); endDate.setMonth(endDate.getMonth() + 1);
+    var formId = getValue('form');
+
+    window.TangerineReport.run({
+      assetBase: './assets/',
+      formId: formId,
+      getValue: getValue,
+      inputs: inputs,
+      container: document.querySelector('#show_feedback'),
+      // On-device: query the tablet's local PouchDB for this form + month.
+      loadRows: function() {
+        return userService.getUserDatabase().then(function(db) {
+          return db.query('tangy-form/responsesByFormIdAndStartDatetime', {
+            startkey: formId + '-' + startDate.getTime(),
+            endkey: formId + '-' + endDate.getTime() + ')',
+            include_docs: true
+          }).then(function(json) { return json.rows; });
+        });
+      }
+    });
+  }
+  setTimeout(makeReport, 300);
+        " on-submit="
+        ">
+    <template>
+      <tangy-box name="" class="" style="">
+        Please select the reporting month, year and form.
+
+        <tangy-select name="month" class="" style="" required="" question-number="" label="Month" error-text=""
+        hint-text="" option-select-label="----" secondary-label="">
+        <option value="Jan">Jan</option>
+        <option value="Feb">Feb</option>
+        <option value="Mar">Mar</option>
+        <option value="Apr">Apr</option>
+        <option value="May">May</option>
+        <option value="Jun">Jun</option>
+        <option value="Jul">Jul</option>
+        <option value="Aug">Aug</option>
+        <option value="Sep">Sep</option>
+        <option value="Oct">Oct</option>
+        <option value="Nov">Nov</option>
+        <option value="Dec">Dec</option>
+      </tangy-select>
+
+      <tangy-select name="year" class="" style="" required="" question-number="" label="Year" error-text=""
+        hint-text="" option-select-label="----" secondary-label="">
+
+      </tangy-select>
+
+      <tangy-select name="form" class="" style="" required="" question-number="" label="Select Form"
+        error-text="" hint-text="" option-select-label="----" secondary-label="">
+      </tangy-select>
+
+      </tangy-box>
+      <tangy-input name="total" class="" style="" hidden="" question-number="" label="" error-text="" hint-text=""
+        type="number" inner-label="" allowed-pattern=""></tangy-input>
+      <tangy-checkbox name="single" class="" style="" hidden="" question-number=""
+        label="If you wish to report on a single variable click here" error-text="" hint-text=""></tangy-checkbox>
+      <tangy-select name="var" class="" style="" tangy-if="getValue('single') == 'on'" required="" question-number=""
+        label="Select the variable you want for the report" error-text="" hint-text="">
+      </tangy-select>
+      <tangy-box name="" class="" style="">
+        <div id="show_feedback">
+        </div>
+      </tangy-box>
+      <tangy-box name="" class="" style="">
+        <tangy-complete-button hidden="" name=""></tangy-complete-button>
+      </tangy-box>
+    </template>
+  </tangy-form-item>
+</tangy-form>

@@ -1,0 +1,141 @@
+<tangy-form id="data-dashboard" title="Data Dashboard" category="null">
+    <tangy-form-item id="item-100" title="Data Dashboard" on-open="
+  // This runs both in the browser and in tangy-form's server-side eval; do nothing
+  // (and never throw) when the browser APIs we need are absent.
+  if (typeof document === 'undefined' || typeof XMLHttpRequest === 'undefined') return;
+
+  // Load the charting lib (ECharts) + the shared report core once.
+  if (!window.echarts) {
+    var s1 = document.createElement('script'); s1.src = './libs/echarts.min.js'; document.head.appendChild(s1);
+  }
+  if (!window.TangerineReport) {
+    var s2 = document.createElement('script'); s2.src = window.location.pathname + 'assets/report-core.js'; document.head.appendChild(s2);
+  }
+  // Leaflet for GPS maps (optional — report-core falls back to a scatter if absent).
+  if (!window.L) {
+    var lcss = document.createElement('link'); lcss.rel = 'stylesheet'; lcss.href = './libs/leaflet/leaflet.css'; document.head.appendChild(lcss);
+    var l1 = document.createElement('script'); l1.src = './libs/leaflet/leaflet.js'; document.head.appendChild(l1);
+  }
+
+  // Named uniquely so it can't collide with a tangy-form 'get' helper in the eval scope.
+  window.reportXhrGet = function(url) {
+    return new Promise(function(resolve, reject) {
+      var oReq = new XMLHttpRequest();
+      oReq.withCredentials = true;
+      oReq.addEventListener('load', function() { resolve(this.responseText); });
+      oReq.open('GET', url); oReq.send();
+    });
+  };
+
+  // Populate the Form select from forms.json.
+  window.reportXhrGet(window.location.pathname + 'assets/forms.json')
+    .then(function(resp) { return JSON.parse(resp); })
+    .then(function(result) {
+      for (var r of result) {
+        var option = document.createElement('option');
+        option.text = r.title; option.value = r.id;
+        inputs.form.insertBefore(option, inputs.form.children.item(0));
+      }
+    });
+
+  // Populate the Year select (current year back 4 years).
+  var currentYear = (new Date()).getFullYear();
+  for (var i = currentYear; i >= currentYear - 4; i--) {
+    var yo = document.createElement('option'); yo.text = i; yo.value = i;
+    inputs.year.insertBefore(yo, inputs.year.children.item(0));
+  }
+        " exit-clicks="" on-change="
+  function makeReport() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    if (getValue('form') == '' || getValue('month') == '' || getValue('year') == '') return;
+    if (!window.TangerineReport || !window.echarts || !window.reportXhrGet) { setTimeout(makeReport, 200); return; }
+    if (getValue('single') != 'on') inputHide('single');
+
+    var group = window.location.pathname.split('/'); group = group[group.length - 2];
+    var viewKey = getValue('form') + '_' + getValue('year') + '_' + getValue('month');
+
+    window.TangerineReport.run({
+      assetBase: window.location.pathname + 'assets/',
+      formId: getValue('form'),
+      getValue: getValue,
+      inputs: inputs,
+      container: document.querySelector('#show_feedback'),
+      // Editor: server aggregate view across all tablets in the group.
+      loadRows: function() {
+        return window.reportXhrGet('/app/' + group + '/responsesByMonthAndFormId/' + viewKey)
+          .then(function(response) { return JSON.parse(response).rows; });
+      }
+    });
+  }
+  setTimeout(makeReport, 300);
+        " on-submit="
+        ">
+    <template>
+
+      <tangy-box name="" class="" style="">
+        Please select month, year and form you wish to see the data for
+        <table>
+          <tbody>
+            <tr>
+              <td>
+                <tangy-select name="month" class="" style="" required="" question-number="" label="Month" error-text=""
+                  hint-text="" option-select-label="----" secondary-label="">
+                  <option value="Jan">Jan</option>
+                  <option value="Feb">Feb</option>
+                  <option value="Mar">Mar</option>
+                  <option value="Apr">Apr</option>
+                  <option value="May">May</option>
+                  <option value="Jun">Jun</option>
+                  <option value="Jul">Jul</option>
+                  <option value="Aug">Aug</option>
+                  <option value="Sep">Sep</option>
+                  <option value="Oct">Oct</option>
+                  <option value="Nov">Nov</option>
+                  <option value="Dec">Dec</option>
+
+
+                </tangy-select>
+              </td>
+              <td>
+                <tangy-select name="year" class="" style="" required="" question-number="" label="Year" error-text=""
+                  hint-text="" option-select-label="----" secondary-label="">
+
+                </tangy-select>
+              </td>
+              <td>
+                <tangy-select name="form" class="" style="" required="" question-number="" label="Report Form"
+                  error-text="" hint-text="" option-select-label="----" secondary-label="">
+
+                </tangy-select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </tangy-box>
+
+      <tangy-input name="total" class="" style="" hidden="" question-number="" label="" error-text="" hint-text=""
+        type="number" inner-label="" allowed-pattern=""></tangy-input>
+
+      <tangy-checkbox name="single" class="" style="" hidden="" question-number=""
+        label="If you wish to report on a single variable click here" error-text="" hint-text="">
+      </tangy-checkbox>
+
+      <tangy-select name="var" class="" style="" tangy-if="getValue('single') == 'on'" required="" question-number=""
+        label="Select the variable you want for the report" error-text="" hint-text="">
+
+      </tangy-select>
+
+      <tangy-box name="" class="" style="">
+        <div id="show_feedback">
+        </div>
+      </tangy-box>
+
+      <tangy-box name="" class="" style="">
+        <tangy-complete-button hidden="" name=""></tangy-complete-button>
+      </tangy-box>
+
+
+    </template>
+  </tangy-form-item>
+
+</tangy-form>

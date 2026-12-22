@@ -1,4 +1,4 @@
-import { Controller, All, Param, Body } from '@nestjs/common';
+import { Controller, Post, Param, Body } from '@nestjs/common';
 import {GroupIssuesService} from "./../../shared/services/group-issues/group-issues.service";
 const log = require('tangy-log').log
 
@@ -9,7 +9,7 @@ export class GroupIssuesController {
     private readonly groupIssuesService: GroupIssuesService
   ) { }
   
-  @All('query/:groupId')
+  @Post('query/:groupId')
   async query(@Param('groupId') groupId, @Body('options') options) {
     return await this.groupIssuesService.query(groupId, options)
   }

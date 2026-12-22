@@ -10,8 +10,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { CasesService } from './../../services/cases.service';
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { CaseService } from '../../services/case.service';
-import { Route } from '@angular/compiler/src/core';
-import * as moment from 'moment';
+import { localDate } from '../../../shared/date-locale';
 import { diffTemplate } from './diff-template';
 import { Marked } from '@ts-stack/markdown';
 
@@ -46,6 +45,7 @@ interface EventInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-issue',
   templateUrl: './issue.component.html',
   styleUrls: ['./issue.component.css']
@@ -99,7 +99,7 @@ export class IssueComponent implements OnInit {
         id: event.id,
         icon: IssueEventTypeIconMap[event.type],
         label: IssueEventTypeLabelMap[event.type],
-        date: moment(event.date).format('dddd MMMM D, YYYY hh:mma'),
+        date: localDate(event.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
         type: event.type,
         userName: event.userName,
         primary: `

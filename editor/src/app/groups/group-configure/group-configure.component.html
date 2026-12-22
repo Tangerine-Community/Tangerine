@@ -11,7 +11,9 @@
         <mat-card-subtitle>{{'Manage locations levels and content related to choosing locations on forms, sync, and more.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
-  <mat-card [hidden]="!syncProtocol2Enabled" class="is-link mat-elevation-z3" routerLink="sync" *appHasAPermission="let i;group:groupId; permission:'can_access_configure_sync'">
+  <!-- One Sync tab groups Sync Setup, Form Sync, and Improved Devices. Always visible: Sync Setup
+       (inside) is where a group turns Improved on, so it must be reachable from a legacy group too. -->
+  <mat-card class="is-link mat-elevation-z3" routerLink="sync" *appHasAPermission="let i;group:groupId; permission:'can_access_configure_sync'">
     <mat-card-header>
         <div mat-card-avatar>
           <mwc-icon class="tangy-foreground-secondary">sync</mwc-icon>
@@ -19,7 +21,7 @@
         <mat-card-title>
             <a>{{'Sync'|translate}}</a>
         </mat-card-title>
-        <mat-card-subtitle>{{'Manage which forms to enable two-way sync on.'|translate}}</mat-card-subtitle>
+        <mat-card-subtitle>{{'Sync setup, per-form two-way sync, and improved devices.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
   <mat-card class="is-link mat-elevation-z3" routerLink="security" *appHasAPermission="let i;group:groupId; permission:'can_access_security'">
@@ -30,7 +32,7 @@
         <mat-card-title>
             <a>{{'Users and Roles'|translate}}</a>
         </mat-card-title>
-        <mat-card-subtitle>Manage who has server level access to this group.</mat-card-subtitle>
+        <mat-card-subtitle>{{'Manage who has server level access to this group.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
   <mat-card class="is-link mat-elevation-z3" routerLink="device-password-policy" *appHasAPermission="let i;group:groupId; permission:'can_access_security'">
@@ -41,7 +43,44 @@
         <mat-card-title>
             <a>{{'Password Policy for Device Accounts'|translate}}</a>
         </mat-card-title>
-        <mat-card-subtitle>Configure the password complexity required when creating accounts on Devices.</mat-card-subtitle>
+        <mat-card-subtitle>{{'Configure the password complexity required when creating accounts on Devices.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
+  <mat-card class="is-link mat-elevation-z3" routerLink="app-settings" *appHasAPermission="let i;group:groupId; permission:'can_access_releases'">
+    <mat-card-header>
+        <div mat-card-avatar>
+          <mwc-icon class="tangy-foreground-secondary">tune</mwc-icon>
+        </div>
+        <mat-card-title>
+            <a>{{'App settings'|translate}}</a>
+        </mat-card-title>
+        <mat-card-subtitle>{{'Language, kiosk mode, login text and Teach settings for the tablet app.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+  </mat-card>
+  <mat-card class="is-link mat-elevation-z3" routerLink="data-exports" *appHasAPermission="let i;group:groupId; permission:'can_access_download_csv'">
+    <mat-card-header>
+        <div mat-card-avatar>
+          <mwc-icon class="tangy-foreground-secondary">shield</mwc-icon>
+        </div>
+        <mat-card-title>
+            <a>{{'Data exports'|translate}}</a>
+        </mat-card-title>
+        <mat-card-subtitle>{{'Fields removed from the CSV without PII and from MySQL.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+  </mat-card>
+  <!-- Module-declared Configure menus, rendered from each manifest's `sections` (slot: configure).
+       A module adds its own card here with zero core edits; it never overwrites the cards above. -->
+  <ng-container *ngFor="let section of moduleSections">
+    <a *appHasAPermission="let i;group:groupId; permission:section.permission" [routerLink]="['/groups', groupId, 'configure', 'modules', section.moduleId]" style="text-decoration:none; color:inherit">
+      <mat-card class="is-link mat-elevation-z3">
+        <mat-card-header>
+            <div mat-card-avatar>
+              <mwc-icon class="tangy-foreground-secondary">{{ section.icon }}</mwc-icon>
+            </div>
+            <mat-card-title>{{ section.label | translate }}</mat-card-title>
+            <mat-card-subtitle *ngIf="section.group">{{ section.group | translate }}</mat-card-subtitle>
+        </mat-card-header>
+      </mat-card>
+    </a>
+  </ng-container>
 </div>

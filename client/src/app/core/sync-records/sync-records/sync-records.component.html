@@ -1,68 +1,149 @@
+<!-- Automatic Sync card: device-local background-sync preferences. Form responses
+     default ON, media manual. Defined once and reused in both sync-protocol views. -->
+<ng-template #autoSyncCard>
+  <div class="sync-card auto-sync-card">
+    <h3>{{'Automatic Sync'|translate}}</h3>
+    <p class="auto-sync-hint">{{'When enabled, the app will try to sync automatically about every 15 minutes whenever there is an internet connection. It never interrupts you while a form is open.'|translate}}</p>
+    <p>
+      <mat-slide-toggle [checked]="autoSyncFormResults" (change)="toggleAutoSyncFormResults()">
+        {{'Form Responses'|translate}}
+      </mat-slide-toggle>
+    </p>
+    <p>
+      <mat-slide-toggle [checked]="autoSyncFiles" (change)="toggleAutoSyncFiles()">
+        {{'Media'|translate}}
+      </mat-slide-toggle>
+    </p>
+  </div>
+</ng-template>
+
 <div *ngIf="syncProtocol === '2'">
   <app-sync-menu></app-sync-menu>
+  <ng-container *ngTemplateOutlet="autoSyncCard"></ng-container>
 </div>
-<div *ngIf="syncProtocol === '1' ">
-  <mat-card>
-    <mat-card-content>
-      <p class="mat-headline">{{'Syncing Status Summary'|translate}}</p>
-      <p>{{'This page will sync records first and any video files afterwards.'|translate}}</p>
-      <h3>{{'Record Sync Progress'|translate}}</h3>
-      <span *ngIf="isSyncSuccesful">{{'Sync Successful'|translate}}</span>
-      <span
-        *ngIf="!isSyncSuccesful&&isSyncSuccesful!==undefined" class="error">{{'Sync unsuccessful, please retry.'|translate}}</span>
-      <div *ngIf="syncProtocol != 'replication'">
-        <ul>
-        <li>{{'Number of responses uploaded'|translate}}: {{docsUploaded}}</li>
-        <li>{{'Number of responses not uploaded'|translate}}: {{docsNotUploaded}}</li>
-        <li>{{'Percentage uploaded'|translate}}: {{syncPercentageComplete|number:'1.2-2'}}%</li>
-        </ul>
+<div *ngIf="syncProtocol === '1' " class="sync-page">
+
+  <!-- Status banner -->
+  <div class="sync-status-banner"
+       [class.is-offline]="isOffline"
+       [class.is-syncing]="isSyncing"
+       [class.is-success]="!isSyncing && isSyncSuccesful === true"
+       [class.is-error]="!isSyncing && isSyncSuccesful === false">
+    <mat-icon class="material-icons banner-icon" *ngIf="isOffline">signal_wifi_off</mat-icon>
+    <mat-icon class="material-icons banner-icon spin" *ngIf="!isOffline && isSyncing">sync</mat-icon>
+    <mat-icon class="material-icons banner-icon" *ngIf="!isOffline && !isSyncing && isSyncSuccesful === true">check_circle</mat-icon>
+    <mat-icon class="material-icons banner-icon" *ngIf="!isOffline && !isSyncing && isSyncSuccesful === false">error</mat-icon>
+    <mat-icon class="material-icons banner-icon" *ngIf="!isOffline && !isSyncing && isSyncSuccesful === undefined">cloud_queue</mat-icon>
+    <div class="banner-text">
+      <div class="banner-title">
+        <span *ngIf="isOffline">{{'No internet connection'|translate}}</span>
+        <span *ngIf="!isOffline && isSyncing">{{'Syncing…'|translate}}</span>
+        <span *ngIf="!isOffline && !isSyncing && isSyncSuccesful === true">{{'Sync Successful'|translate}}</span>
+        <span *ngIf="!isOffline && !isSyncing && isSyncSuccesful === false">{{'Sync unsuccessful, please retry.'|translate}}</span>
+        <span *ngIf="!isOffline && !isSyncing && isSyncSuccesful === undefined">{{'Ready to sync'|translate}}</span>
       </div>
-      <div *ngIf="syncComplete">
-        <h3>{{'File Upload Progress'|translate}}</h3>
-        <div *ngIf="!syncMediaService.mediaFilesToSync">
-          <p>{{'No files to upload.'|translate}}</p>
-        </div>
-        <div *ngIf="showDirectoryDialog">
-          <label for="folder">{{'Select folder'|translate}}</label>
-          <input type="file" id="folder" webkitdirectory multiple (change)="restoreBackups($event.target.files)"/>
-        </div>
-        {{statusMessage}}
-        <div class="progress">
-          <mat-progress-bar class="progress-bar" mode="determinate"
-                            [value]="progress" *ngIf="uploadProgress">
-          </mat-progress-bar>
+      <div class="banner-subtitle">
+        <span *ngIf="isOffline">{{'Please connect to the internet first, then sync.'|translate}}</span>
+        <span *ngIf="!isOffline && isSyncing && statusMessage">{{statusMessage}}</span>
+        <span *ngIf="!isOffline && !isSyncing && isSyncSuccesful === false && syncFailureMessage">{{syncFailureMessage}}</span>
+        <span *ngIf="!isOffline && !isSyncing && !(isSyncSuccesful === false && syncFailureMessage)">{{'Records sync first, then any files.'|translate}}</span>
+      </div>
+    </div>
+  </div>
 
-          <!--        <mat-icon class="cancel-upload" (click)="cancelUpload()"-->
-          <!--                  *ngIf="uploadProgress">delete_forever</mat-icon>-->
+  <button color="primary" mat-raised-button class="sync-action-button"
+          (click)="sync()" [disabled]="isOffline || isSyncing">
+    <mat-icon class="material-icons">sync</mat-icon>
+    {{'Sync now'|translate}}
+  </button>
+
+  <!-- Improved SP1: recovery action — force a full re-download of the current user's in-scope
+       records (resets this user's pull cursor to 0). Shown only when the group is on a two-way
+       posture (own-records or full); hidden for upload-only groups where nothing can download. -->
+  <button *ngIf="isTwoWaySync" mat-button class="sync-redownload-button"
+          (click)="reDownloadAll()" [disabled]="isOffline || isSyncing">
+    <mat-icon class="material-icons">cloud_download</mat-icon>
+    {{'Re-download all records'|translate}}
+  </button>
+
+  <!-- Records card -->
+  <div class="sync-card">
+    <h3>{{'Form Records'|translate}}</h3>
+    <div class="sync-stats">
+      <div class="sync-stat">
+        <span class="stat-number">{{docsUploaded || 0}}</span>
+        <span class="stat-label">{{'Synced'|translate}}</span>
+      </div>
+      <!-- Improved sync only: records on this device that arrived by a pull (a total, not the last sync). -->
+      <div class="sync-stat" *ngIf="isTwoWay">
+        <span class="stat-number">{{docsDownloaded || 0}}</span>
+        <span class="stat-label">{{'Downloaded'|translate}}</span>
+      </div>
+      <div class="sync-stat">
+        <span class="stat-number" [class.has-pending]="docsNotUploaded > 0">{{docsNotUploaded || 0}}</span>
+        <span class="stat-label">{{'Left to sync'|translate}}</span>
+      </div>
+      <div class="sync-stat">
+        <span class="stat-number">{{(syncPercentageComplete || 0)|number:'1.0-0'}}%</span>
+        <span class="stat-label">{{'Complete'|translate}}</span>
+      </div>
+    </div>
+    <mat-progress-bar mode="determinate" [value]="syncPercentageComplete || 0"></mat-progress-bar>
+  </div>
+
+  <!-- Files card -->
+  <div class="sync-card">
+    <h3>{{'Files'|translate}}</h3>
+    <div>
+      <div class="sync-stats">
+        <div class="sync-stat" [class.has-failed]="failedFiles.length > 0"
+             [attr.role]="failedFiles.length ? 'button' : null" [attr.tabindex]="failedFiles.length ? 0 : null"
+             (click)="showFailedFiles = failedFiles.length > 0 && !showFailedFiles"
+             (keydown.enter)="showFailedFiles = failedFiles.length > 0 && !showFailedFiles">
+          <span class="stat-number" [class.has-pending]="pendingFiles > 0">{{pendingFiles}}
+            <mat-icon *ngIf="failedFiles.length" class="material-icons failed-icon">error_outline</mat-icon></span>
+          <span class="stat-label">{{'Pending upload'|translate}}</span>
         </div>
       </div>
-      
-
-
-    </mat-card-content>
-    <mat-card-actions>
-      <button color="primary" mat-raised-button (click)="sync()">{{'SYNC DATA FOR ALL USERS'|translate}}</button>
-    </mat-card-actions>
-  </mat-card>
-  <br>
-  <br>
-  <p class="mat-headline">{{'Syncing Status By User'|translate}}</p>
-  <mat-accordion>
-    <mat-expansion-panel *ngFor="let syncData of allUsersSyncData">
-      <mat-expansion-panel-header>
-        {{'Username'|translate}}: {{syncData.username}}
-      </mat-expansion-panel-header>
-
-      <p>{{'Docs Uploaded'|translate}}: {{syncData.docsUploaded}}</p>
-      <p>{{'Docs Not Uploaded'|translate}}: {{syncData.docsNotUploaded}}</p>
-      <ul *ngIf="syncData.uploadQueueResults.length > 0">
-        <li *ngFor="let formResponseId of syncData.uploadQueueResults">{{formResponseId}}</li>
+      <ul class="failed-files" *ngIf="showFailedFiles && failedFiles.length">
+        <li *ngFor="let f of failedFiles"><strong>{{f.fileName}}</strong>: {{f.error}}</li>
       </ul>
-      <p>{{'Percentage Complete'|translate}}: {{syncData.syncPercentageComplete|number:'1.2-2'}}%</p>
+      <div *ngIf="syncComplete && !syncMediaService.mediaFilesToSync && pendingFiles === 0" class="sync-note">
+        {{'No files to upload.'|translate}}
+      </div>
+      <div class="progress" *ngIf="isSyncing || (uploadProgress && progress)">
+        <div class="sync-note" *ngIf="statusMessage">{{statusMessage}}</div>
+        <mat-progress-bar class="progress-bar" mode="determinate" [value]="progress || 0"></mat-progress-bar>
+      </div>
+      <div class="sync-warning">
+        <mat-icon class="material-icons">warning</mat-icon>
+        {{'Files are permanently removed from this device after they upload successfully.'|translate}}
+      </div>
+    </div>
+  </div>
 
-    </mat-expansion-panel>
+  <!-- Automatic Sync (sits with the sync elements, above the per-user breakdown) -->
+  <ng-container *ngTemplateOutlet="autoSyncCard"></ng-container>
 
-  </mat-accordion>
+  <!-- Per-user breakdown (advanced) -->
+  <mat-expansion-panel class="sync-details">
+    <mat-expansion-panel-header>
+      <mat-panel-title>{{'Syncing Status By User'|translate}}</mat-panel-title>
+    </mat-expansion-panel-header>
+    <mat-accordion>
+      <mat-expansion-panel *ngFor="let syncData of allUsersSyncData">
+        <mat-expansion-panel-header>
+          {{'Username'|translate}}: {{syncData.username}}
+        </mat-expansion-panel-header>
+        <p>{{'Docs Uploaded'|translate}}: {{syncData.docsUploaded}}</p>
+        <p>{{'Docs Not Uploaded'|translate}}: {{syncData.docsNotUploaded}}</p>
+        <ul *ngIf="syncData.uploadQueueResults.length > 0">
+          <li *ngFor="let formResponseId of syncData.uploadQueueResults">{{formResponseId}}</li>
+        </ul>
+        <p>{{'Percentage Complete'|translate}}: {{syncData.syncPercentageComplete|number:'1.2-2'}}%</p>
+      </mat-expansion-panel>
+    </mat-accordion>
+  </mat-expansion-panel>
+
+  <div class="sync-version" *ngIf="contentVersion">{{'Content version'|translate}}: {{contentVersion}}</div>
 </div>
-<br><br>
-<div *ngIf="contentVersion">Content version: {{contentVersion}}</div>

@@ -1,0 +1,11 @@
+{
+  "name": "cordova-plugin-tangerine-migration",
+  "version": "1.0.0",
+  "description": "Lets an allowed newer Tangerine app ask this app for its data, behind a signed permission slip.",
+  "license": "GPL-3.0",
+  "cordova": {
+    "id": "cordova-plugin-tangerine-migration",
+    "platforms": ["android"]
+  },
+  "keywords": ["ecosystem:cordova", "cordova-android"]
+}

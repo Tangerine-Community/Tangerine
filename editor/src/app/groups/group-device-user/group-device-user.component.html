@@ -1,2 +1,7 @@
 <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+<div style="text-align:right; margin: 8px 0;" *ngIf="responseId">
+  <a mat-stroked-button [routerLink]="['sync-scope']">
+    <mwc-icon>sync_alt</mwc-icon>&nbsp;{{'Sync scope (Improved)'|translate}}
+  </a>
+</div>
 <app-tangy-forms-player #formPlayer></app-tangy-forms-player>

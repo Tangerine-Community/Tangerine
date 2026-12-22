@@ -81,7 +81,7 @@
 /***************************************************************************************************
  * Zone JS is required by default for Angular itself.
  */
-import 'zone.js/dist/zone';  // Included with Angular CLI.
+import 'zone.js';  // Included with Angular CLI.
 
 
 /***************************************************************************************************
@@ -90,6 +90,10 @@ import 'zone.js/dist/zone';  // Included with Angular CLI.
 
 // Fix for global undefined https://github.com/angular/angular-cli/issues/9920#issuecomment-393424161
 (window as any).global = window;
+// Angular 17+ esbuild builder does NOT polyfill Node's `process`. Redux and other
+// deps reference it -> "process is not defined". Must live directly in polyfills.ts
+// (the entry): a separate side-effect-only module gets tree-shaken (sideEffects:false).
+(window as any).process = (window as any).process || { env: { NODE_ENV: 'production' }, browser: true, nextTick: (cb: () => void) => setTimeout(cb, 0) };
 import * as Redux from 'redux';
 (window as any).Redux = Redux;
 
@@ -121,7 +125,7 @@ import '@vaadin/vaadin-upload/vaadin-upload.js'
 //import '@webcomponents/webcomponentsjs/bundles/webcomponents-sd-ce.js';
 // import '@webcomponents/webcomponentsjs/webcomponents-loader.js';
 // import '@webcomponents/webcomponentsjs/custom-elements-es5-adapter.js';
-import * as moment from 'moment'
+import moment from 'moment'
 (window as any).moment = moment
 
 

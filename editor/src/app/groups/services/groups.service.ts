@@ -6,6 +6,7 @@ import { id as generate } from 'rangen';
 import { WindowRef } from '../../core/window-ref.service';
 import { Loc } from 'tangy-form/util/loc.js';
 import { v4 as UUID } from 'uuid';
+import { getTabId } from '../../shared/_services/editor-presence.service';
 
 export class LocationList {
   id:string
@@ -41,6 +42,35 @@ export class GroupsService {
       .toPromise();
   }
 
+  // Sync Setup save: sends only `config.improvedSync`; the server keeps the rest of the group as stored.
+  // `resetUserSyncSettings` clears every per-user sync override; the server only acts on a literal `true`.
+  async updateSyncSettings(groupId: string, improvedSync: any, resetUserSyncSettings = false) {
+    // The endpoint replies with the plain string 'success', not JSON; read it as text so a successful
+    // save does not land in the caller's catch.
+    return <any>await this
+      .httpClient
+      .post(`/nest/group/sync/${groupId}`, { improvedSync, resetUserSyncSettings }, { responseType: 'text' })
+      .toPromise();
+  }
+
+  // The general group read (getGroupInfo) carries only id, label, created and the sync mode. Parts that
+  // are secret or owned by a permission are read through their own gated routes:
+  // Sync settings, entry code included (can_access_configure_sync).
+  async getSyncSettings(groupId: string): Promise<any> {
+    return await this.httpClient.get(`/nest/group/sync/${groupId}`).toPromise();
+  }
+
+  // Release history; each buildId is the secret part of a release URL (can_access_releases).
+  async getReleases(groupId: string): Promise<Array<any>> {
+    return <Array<any>>await this.httpClient.get(`/nest/group/releases/${groupId}`).toPromise();
+  }
+
+  // Which forms are online surveys and whether they are published (any group member; never upload keys).
+  async getOnlineSurveys(groupId: string): Promise<Array<any>> {
+    const result: any = await this.httpClient.get(`/onlineSurvey/getOnlineSurveys/${groupId}`).toPromise();
+    return (result && result.data) || [];
+  }
+
   async getAllGroups() {
     try {
       return await this.httpClient.get('/nest/group/list').toPromise();
@@ -70,6 +100,7 @@ export class GroupsService {
       if (typeof error.status === 'undefined') {
         this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
       }
+      throw error;
     }
   }
 
@@ -87,6 +118,7 @@ export class GroupsService {
       if (typeof error.status === 'undefined') {
         this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
       }
+      throw error;
     }
   }
   async removeUserFromGroup(groupName: string, username: string) {
@@ -103,6 +135,7 @@ export class GroupsService {
       if (typeof error.status === 'undefined') {
         this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
       }
+      throw error;
     }
   }
 
@@ -228,7 +261,7 @@ export class GroupsService {
         this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
       }
       if (typeof error.error) {
-        const errorMessage = 'Error generating APK: ' + error.error.message
+        const errorMessage = `${_TRANSLATE('Error generating APK:')} ${error.error.message}`
         this.errorHandler.handleError(_TRANSLATE(errorMessage));
         throw new Error(errorMessage)
       }
@@ -370,18 +403,25 @@ export class GroupsService {
     }
   }
 
-  async saveFileToGroupDirectory(groupId: string, fileContents, filePath, stringifyContents = true) {
+  async saveFileToGroupDirectory(groupId: string, fileContents, filePath, stringifyContents = true, formsListMutation = false) {
     try {
       const file = {
         groupId,
         filePath,
+        // Per-tab id so the server's forms.json group-lock can tell this author's tab apart.
+        tabId: getTabId(),
+        // Marks a structural forms.json change (reorder) so the server enforces the group lock.
+        formsListMutation,
         fileContents: stringifyContents ? JSON.stringify(fileContents, null, 2) : fileContents // format the JSON doc with 2 spaces if
       };
       await this.httpClient.post('/editor/file/save', file).toPromise();
     } catch (error) {
+      // Every failure reaches the caller (a 409 group lock included) so no screen reports a
+      // write that did not land as saved.
       if (typeof error.status === 'undefined') {
         this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
       }
+      throw error;
     }
   }
   async deleteFileFromGroupDirectory(groupId: string, filePath: string) {
@@ -395,6 +435,7 @@ export class GroupsService {
       if (typeof error.status === 'undefined') {
         this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
       }
+      throw error;
     }
   }
 
@@ -402,17 +443,31 @@ export class GroupsService {
     try {
       const response = await this.httpClient.post(`/onlineSurvey/publish/${groupId}/${formId}`, {groupId, formId, locked}, {observe: 'response'}).toPromise();
       const uploadKey = response.body['uploadKey']
-      await this.httpClient.post(`/editor/release-online-survey-app/${groupId}/${formId}/${releaseType}/${appName}`, {uploadKey, locked}).toPromise()
+      // appName is the free-text form title and can contain '/'. Interpolated raw it splits into extra
+      // URL segments, matching the deprecated 5-param release route where the title's tail is read as the
+      // uploadKey -- the release then 400s ("uploadKey is not a valid key"). Encode it to one segment.
+      const release: any = await this.httpClient.post(`/editor/release-online-survey-app/${groupId}/${formId}/${releaseType}/${encodeURIComponent(appName)}`, {uploadKey, locked}).toPromise()
+      // The release route answers HTTP 200 with its own statusCode; a failed release script is { statusCode: 500 }.
+      if (!release || release.statusCode !== 200) {
+        // Owner ruling 2026-11-17: a failed release is no release and no link. The survey was marked
+        // published above; take that back off so the list shows no dead link. Best effort: the release
+        // error is what the screen reports.
+        await this.httpClient.put(`/onlineSurvey/unpublish/${groupId}/${formId}`, {groupId, formId}).toPromise().catch(e => console.error(e))
+        throw { status: release && release.statusCode, error: release && release.data }
+      }
     } catch (error) {
-      this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
+      // Rethrown: the screen shows the failure and must not then claim success (see saveErrorMessage).
+      throw error
     }
   }
   async unPublishSurvey(groupId, formId) {
     try {
       await this.httpClient.put(`/onlineSurvey/unpublish/${groupId}/${formId}`, {groupId, formId}, {observe: 'response'}).toPromise();
-      await this.httpClient.get(`/editor/unrelease-online-survey-app/${groupId}/${formId}/prod`).toPromise()
+      const unrelease: any = await this.httpClient.post(`/editor/unrelease-online-survey-app/${groupId}/${formId}/prod`, {}).toPromise()
+      if (!unrelease || unrelease.statusCode !== 200) throw { status: unrelease && unrelease.statusCode, error: unrelease && unrelease.data }
     } catch (error) {
-      this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
+      // Rethrown: a failed unpublish leaves the survey live, so the screen must not say it worked.
+      throw error
     }
   }
   generateUUID(separator?: string) {

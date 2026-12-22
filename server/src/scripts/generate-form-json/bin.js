@@ -9,16 +9,7 @@ if (process.argv[2] === '--help') {
 }
 
 import fs from 'fs';
-// import pkg, {XMLParser} from 'happy-dom';
-// import {Window,XMLParser} from 'happy-dom';
-// import Window from 'happy-dom' ;
-// const {Window} = pkg
-
-// import {Window, XMLParser} from 'happy-dom';
-import pkg from 'happy-dom';
-const {Window, XMLParser} = pkg;
-// const window = new Window();
-// const document = window.document;
+import { Window } from 'happy-dom';
 
 import * as VM from 'vm';
 import {TangyForm} from './mock-data/tangy-form/tangy-form.js';
@@ -74,11 +65,12 @@ for (let index = 0; index < forms.length; index++) {
     try {
       const formHtml = fs.readFileSync(formPath, 'utf8')
       const window = VM.createContext(new Window());
-      let customElements = new window['CustomElementRegistry']()
+      let customElements = window.customElements
       customElements.define('tangy-form', TangyForm);
       customElements.define('tangy-form-item', TangyFormItem);
       customElements.define('tangy-input', TangyInput);
       const document = window.document;
+      const parser = new window.DOMParser();
       document.write(baseTemplate)
       const body = document.querySelector('body');
       body.innerHTML = baseTemplate
@@ -120,7 +112,8 @@ for (let index = 0; index < forms.length; index++) {
           // console.log("input:  " + input)
           if (typeof input !== 'undefined') {
             // console.log("typeof input: " + typeof input)
-            const root = await XMLParser.parse(window.document, input.toString());
+            // happy-dom v15+ dropped XMLParser.parse; use DOMParser (element is body's first child).
+            const root = { childNodes: parser.parseFromString(input.toString(), 'text/html').body.children };
             // console.log("childNodes: " + root.childNodes[0])
             const name = root.childNodes[0].getAttribute('name')
             const label = root.childNodes[0].getAttribute('label')

@@ -1,107 +1,148 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Component, OnInit } from '@angular/core';
 import { AppConfig } from '../../../../../client/src/app/shared/_classes/app-config.class';
 import { Breadcrumb } from 'src/app/shared/_components/breadcrumb/breadcrumb.component';
 import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.service';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
-
-const strongPasswordPolicyDescription = 'Must contain at least one number and one uppercase and lowercase letter, and at least 8 or more characters'
-const strongPasswordPolicyRegEx = "(?=.*\\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
-const strongPasswordPolicyRegExEscaped = "(?=.*\\\\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
-//const strongPasswordPolicyRegEx = "foo"
+import {
+  DEFAULT_POLICY, DEFAULT_SETTINGS, MIN_LENGTH_FLOOR, PasswordSettings,
+  policyFromSettings, settingsFromPolicy, recipeFromSettings
+} from '../../../../../shared/identity/password-rule';
 
 @Component({
+  standalone: false,
   selector: 'app-group-device-password-policy',
   templateUrl: './group-device-password-policy.component.html',
   styleUrls: ['./group-device-password-policy.component.css']
 })
 export class GroupDevicePasswordPolicyComponent implements OnInit {
 
-  @ViewChild('passwordPolicyCategoryEl', {static: true}) passwordPolicyCategoryEl:ElementRef
-  @ViewChild('passwordPolicyRegexEl', {static: false}) passwordPolicyRegexEl:ElementRef
-  @ViewChild('passwordPolicyDescriptionEl', {static: false}) passwordPolicyDescriptionEl:ElementRef
-  @ViewChild('accountRecoveryQuestionEl', {static: false}) accountRecoveryQuestionEl:ElementRef
-
   title = _TRANSLATE("Password Policy for Device Accounts")
   breadcrumbs:Array<Breadcrumb> = []
 
   passwordPolicyCategory:string
-  passwordPolicyRegex:string
-  passwordPolicyDescription:string
-  accountRecoveryQuestion:string
+  minLength:any = DEFAULT_SETTINGS.minLength
+  upperAndLower = DEFAULT_SETTINGS.upperAndLower
+  requireNumber = DEFAULT_SETTINGS.number
+  requireSpecial = DEFAULT_SETTINGS.special
+  minLengthFloor = MIN_LENGTH_FLOOR
+  handWrittenRule = ''
+  passwordPolicyDescription = ''
+  accountRecoveryQuestion = ''
+  validationError = ''
+  statusMessage = ''
 
   constructor(
     private processMonitor: ProcessMonitorService,
-    private http: HttpClient
+    private http: HttpClient,
+    private route: ActivatedRoute
   ) { }
 
+  // The group's own app-config.json, not the editor bundle's (which has none).
+  private get appConfigUrl() {
+    return `/editor/${this.route.snapshot.paramMap.get('groupId')}/content/app-config.json`
+  }
+
+  private get settings(): PasswordSettings {
+    return { minLength: Number(this.minLength), upperAndLower: this.upperAndLower, number: this.requireNumber, special: this.requireSpecial }
+  }
+
   async ngOnInit() {
-    const process = this.processMonitor.start('group-device-password-policy', 'Retrieving group device password policy...')
+    const process = this.processMonitor.start('group-device-password-policy', _TRANSLATE('Retrieving group device password policy...'))
     this.breadcrumbs = [
       <Breadcrumb>{
         label: _TRANSLATE('Password Policy for Device Accounts'),
         url: `device-password-policy`
       }
     ]
-    const appConfig = <AppConfig>await this.http.get('./assets/app-config.json').toPromise()
-    this.passwordPolicyRegex = appConfig.passwordPolicy?.replace
-      ? appConfig.passwordPolicy.replace(/\\/g, '\\\\')
-      : ''
-    this.passwordPolicyDescription = appConfig.passwordRecipe
-    this.accountRecoveryQuestion = appConfig.securityQuestionText
-    if (appConfig.passwordPolicy === strongPasswordPolicyRegEx) {
-      this.passwordPolicyCategory = 'strong_password_policy'
+    const appConfig = <AppConfig>await this.http.get(this.appConfigUrl).toPromise()
+    let policy = appConfig.passwordPolicy || ''
+    let recipe = appConfig.passwordRecipe || ''
+    if (!policy) {
+      const server: any = await this.http.get('/configuration/passwordPolicyConfig').toPromise().catch(() => ({}))
+      policy = (server && server.T_PASSWORD_POLICY) || DEFAULT_POLICY
+      recipe = (server && server.T_PASSWORD_POLICY) ? (server.T_PASSWORD_RECIPE || '') : ''
     }
-    if (appConfig.passwordPolicy === '' || appConfig.passwordPolicy === undefined) {
-      this.passwordPolicyCategory = 'no_password_policy'
-    }  
-    if (appConfig.noPassword) {
-      this.passwordPolicyCategory = 'no_password'
-    }
-    this.passwordPolicyCategoryEl.nativeElement.value = this.passwordPolicyCategoryEl.nativeElement.value.map(option => {
-      if (option.name === this.passwordPolicyCategory) {
-        option.value = 'on' 
-      }
-      return option
-    })
+    const settings = settingsFromPolicy(policy)
+    this.handWrittenRule = settings ? '' : policy
+    this.applySettings(settings || DEFAULT_SETTINGS)
+    this.passwordPolicyDescription = (settings && recipe) || recipeFromSettings(this.settings)
+    this.accountRecoveryQuestion = appConfig.securityQuestionText || ''
+    this.passwordPolicyCategory = appConfig.noPassword ? 'no_password' : 'custom_password_policy'
     this.processMonitor.stop(process.id)
   }
 
-  onPasswordPolicyCategorySelect() {
-    this.passwordPolicyCategory = this.passwordPolicyCategoryEl.nativeElement.value.find(option => option.value).name
-    this.passwordPolicyDescription = this.passwordPolicyCategory === 'strong_password_policy'
-      ? strongPasswordPolicyDescription
-      : ''
-    this.passwordPolicyRegex = this.passwordPolicyCategory === 'strong_password_policy'
-      ? strongPasswordPolicyRegExEscaped
-      : ''
+  private applySettings(settings: PasswordSettings) {
+    this.minLength = settings.minLength
+    this.upperAndLower = settings.upperAndLower
+    this.requireNumber = settings.number
+    this.requireSpecial = settings.special
+  }
+
+  /** Rewrites the description to match the settings on screen. */
+  settingsChanged() {
+    if (this.lengthError()) { return }
+    this.passwordPolicyDescription = recipeFromSettings(this.settings)
+  }
+
+  private lengthError(): string {
+    const length = Number(this.minLength)
+    if (this.minLength === null || this.minLength === '' || !Number.isInteger(length) || length < MIN_LENGTH_FLOOR) {
+      return _TRANSLATE('The minimum length must be a whole number, 8 or more.')
+    }
+    return ''
+  }
+
+  /** Returns '' when the form is safe to save. */
+  private validate(): string {
+    if (!this.passwordPolicyCategory) {
+      return _TRANSLATE('Choose a password policy.')
+    }
+    if (this.passwordPolicyCategory === 'no_password') { return '' }
+    const lengthError = this.lengthError()
+    if (lengthError) { return lengthError }
+    if (!(this.passwordPolicyDescription || '').trim()) {
+      return _TRANSLATE('Enter a password policy description. It is the only guidance the tablet shows a user who is choosing a password.')
+    }
+    return ''
   }
 
   async submit() {
-    const process = this.processMonitor.start('group-device-password-policy', 'Saving...')
-    const appConfig = <AppConfig>await this.http.get('./assets/app-config.json').toPromise()
+    this.validationError = this.validate()
+    this.statusMessage = ''
+    if (this.validationError) { return }
+    const process = this.processMonitor.start('group-device-password-policy', _TRANSLATE('Saving...'))
+    try {
+      await this.save()
+      this.handWrittenRule = ''
+      this.statusMessage = _TRANSLATE('Saved.')
+    } catch (error) {
+      console.error(error)
+      this.validationError = _TRANSLATE('Could not save the password policy.')
+    } finally {
+      this.processMonitor.stop(process.id)
+    }
+  }
+
+  private async save() {
+    const appConfig = <AppConfig>await this.http.get(this.appConfigUrl).toPromise()
     if (this.passwordPolicyCategory === 'no_password') {
       appConfig.noPassword = true
       appConfig.passwordPolicy = ''
       appConfig.passwordRecipe = ''
       appConfig.securityQuestionText = ''
-    } else if (this.passwordPolicyCategory === 'no_password_policy') {
-      appConfig.noPassword = false
-      appConfig.passwordPolicy = '' 
-      appConfig.securityQuestionText = this.accountRecoveryQuestionEl?.nativeElement?.value
-      appConfig.passwordRecipe = this.passwordPolicyDescriptionEl?.nativeElement?.value
     } else {
       appConfig.noPassword = false
-      appConfig.passwordPolicy = this.passwordPolicyRegexEl?.nativeElement?.value.replace(/\\\\/g, '\\')
-      appConfig.securityQuestionText = this.accountRecoveryQuestionEl?.nativeElement?.value
-      appConfig.passwordRecipe = this.passwordPolicyDescriptionEl?.nativeElement?.value
+      appConfig.passwordPolicy = policyFromSettings(this.settings)
+      appConfig.securityQuestionText = this.accountRecoveryQuestion
+      appConfig.passwordRecipe = this.passwordPolicyDescription.trim()
     }
     await this.http.post('/editor/file/save', {
-      groupId: window.location.pathname.split('/')[2],
+      groupId: this.route.snapshot.paramMap.get('groupId'),
       filePath: './app-config.json',
       fileContents: JSON.stringify(appConfig, null, 2)
     }).toPromise()
-    this.processMonitor.stop(process.id)
   }
 
 }

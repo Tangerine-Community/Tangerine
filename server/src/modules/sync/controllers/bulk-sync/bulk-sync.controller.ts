@@ -5,6 +5,10 @@ import {BulkSyncService} from "../../services/bulk-sync/bulk-sync.service";
 import {AxiosResponse} from "axios";
 const log = require('tangy-log').log
 
+/**
+ * @deprecated Do not build on this; orphaned and slated for removal.
+ * @security `GET /bulk-sync/start` mints a whole-group `syncUser-<uuid>` CouchDB account on a bare token match.
+ */
 @Controller('bulk-sync')
 export class BulkSyncController {
 
@@ -25,7 +29,8 @@ export class BulkSyncController {
         const baseUrlParams = baseUrl.split('@')
         // console.log("baseUrlParams: " + baseUrlParams)
         const syncCredentials = baseUrlParams[0].split(':')
-        console.log("syncCredentials: " + syncCredentials)
+        // @security never log these. They are a live CouchDB username and password, and process
+        // logs are shipped, tailed and kept far longer than any credential should be.
         const syncUsername = syncCredentials[0]
         const syncPassword = syncCredentials[1]
         let metadataFile
@@ -40,7 +45,7 @@ export class BulkSyncController {
         console.log(`Permission Denied: Device ${deviceId} used incorrect token to start sync session.`)
       }
     } catch (err) {
-      log.error(`Error in sync-session/start with groupId: ${groupId} deviceId: ${deviceId} deviceToken: ${deviceToken} `)
+      log.error(`Error in sync-session/start with groupId: ${groupId} deviceId: ${deviceId}`)
       console.log(err)
     }
   }
@@ -61,7 +66,7 @@ export class BulkSyncController {
         console.log(`Permission Denied: Device ${deviceId} used incorrect token to start sync session.`)
       }
     } catch (err) {
-      log.error(`Error in sync-session/start with groupId: ${groupId} deviceId: ${deviceId} deviceToken: ${deviceToken} `)
+      log.error(`Error in sync-session/start with groupId: ${groupId} deviceId: ${deviceId}`)
       console.log(err)
     }
   }

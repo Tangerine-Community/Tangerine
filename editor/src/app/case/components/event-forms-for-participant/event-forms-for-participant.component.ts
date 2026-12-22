@@ -23,6 +23,7 @@ interface ParticipantInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-event-forms-for-participant',
   templateUrl: './event-forms-for-participant.component.html',
   styleUrls: ['./event-forms-for-participant.component.css']

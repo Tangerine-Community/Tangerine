@@ -6,7 +6,7 @@ import { Router } from '@angular/router';
 import { FormInfo } from './../../tangy-forms/classes/form-info.class';
 import { GroupIssuesService } from './../services/group-issues.service';
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
-import * as moment from 'moment'
+import moment from 'moment'
 
 // @TODO Turn this into a service that gets this info from a hook.
 export const FORM_TYPES_INFO = [
@@ -25,13 +25,14 @@ export const FORM_TYPES_INFO = [
 ]
 
 @Component({
+  standalone: false,
   selector: 'app-group-issues',
   templateUrl: './group-issues.component.html',
   styleUrls: ['./group-issues.component.css']
 })
 export class GroupIssuesComponent implements OnInit {
 
-  title = 'Issues'
+  title = _TRANSLATE('Issues')
   breadcrumbs:Array<Breadcrumb> = []
   formsInfo:Array<FormInfo>
   formTypesInfo:Array<any>

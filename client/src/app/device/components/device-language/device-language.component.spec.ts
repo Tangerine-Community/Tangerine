@@ -14,7 +14,7 @@ describe('DeviceLanguageComponent', () => {
       imports: [DeviceModule]
     })
     .compileComponents();
-    languagesService = TestBed.get(LanguagesService)
+    languagesService = TestBed.inject(LanguagesService)
     await languagesService.uninstall()
     await languagesService.install()
   }));

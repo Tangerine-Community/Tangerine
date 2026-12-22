@@ -19,6 +19,12 @@ export class LoginGuard implements CanActivate {
   async canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot) {
     const appConfig = await this.appConfigService.getAppConfig()
     if (this.userService.isLoggedIn()) {
+      // A session without a readable user-profile doc is half-logged-in: force logout, route to login, refuse entry.
+      if (!(await this.userService.hasProfile())) {
+        await this.userService.logout(true)
+        this.router.navigate(['login'], { queryParams: { returnUrl: state.url } })
+        return false
+      }
       if (appConfig.syncProtocol === '2') {
         if (await this.variableService.get('FIRST_SYNC_STATUS') === FIRST_SYNC_STATUS.IN_PROGRESS) {
           this.router.navigate(['device-resync']);
@@ -37,6 +43,14 @@ export class LoginGuard implements CanActivate {
           this.router.navigate(['device-setup'], { queryParams: { returnUrl: state.url } });
         }
       } else {
+        // Improved mode with no local users launches the self-registration wizard; the `installed` gate waits for install/update.
+        if (appConfig.syncCompatibilityMode === 'improved' && await this.variableService.get('installed')) {
+          const usernames = await this.userService.getUsernames()
+          if (!usernames || usernames.length === 0) {
+            this.router.navigate(['self-register'], { queryParams: { returnUrl: state.url } });
+            return false;
+          }
+        }
         this.router.navigate(['login'], { queryParams: { returnUrl: state.url } });
       }
     }

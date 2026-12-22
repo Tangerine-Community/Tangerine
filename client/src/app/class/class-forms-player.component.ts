@@ -10,6 +10,7 @@ const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true),
 
 
 @Component({
+  standalone: false,
   selector: 'app-class-forms-player',
   templateUrl: './class-forms-player.component.html',
   styleUrls: ['../tangy-forms/tangy-forms-player/tangy-forms-player.component.css']
@@ -38,6 +39,11 @@ export class ClassFormsPlayerComponent {
     const container = this.container.nativeElement
     container.innerHTML = this.formHtml
     let formEl = container.querySelector('tangy-form')
+    // Explicitly inject the LIVE global T so the form's on-open/on-change logic always sees a fully
+    // populated T (user, classDashboard, etc.). The tangy-form eval falls back to the global when
+    // nothing is injected, but injecting the live reference makes it explicit and robust to future
+    // players that shadow T -- and stays a live reference, so lazily-populated services show up.
+    formEl.inject('T', window['T'])
     const itemId = formEl.querySelector('tangy-form-item').getAttribute('id')
     if (formResponse && formResponse.items.find(item => item.id === itemId)) {
       formEl.response = {

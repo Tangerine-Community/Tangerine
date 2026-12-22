@@ -1,13 +1,17 @@
 <div *ngIf="ready">
   <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+  <div class="group-presence-banner" *ngIf="othersInGroup.length">
+    <i class="material-icons">group</i>
+    <span>{{ othersInGroup.join(', ') }} {{ (othersInGroup.length === 1 ? 'is also working in this group.' : 'are also working in this group.') | translate }}</span>
+  </div>
   <mat-card *appHasAPermission="let i;group:group._id; permission:'can_access_author'" class="mat-elevation-z3" routerLink="author">
     <mat-card-header>
         <div mat-card-avatar><i class="material-icons tangy-foreground-secondary group-avatar">edit</i>
         </div>
         <mat-card-title>
-            <a>Author</a>
+            <a>{{'Author'|translate}}</a>
         </mat-card-title>
-        <mat-card-subtitle>Manage forms, case definitions, and media assets.</mat-card-subtitle>
+        <mat-card-subtitle>{{'Manage forms, case definitions, and media assets.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
   <mat-card *appHasAPermission="let i;group:group._id; permission:'can_access_data'" class="mat-elevation-z3" routerLink="data">
@@ -15,9 +19,9 @@
         <div mat-card-avatar><i class="material-icons tangy-foreground-secondary group-avatar">list_alt</i>
         </div>
         <mat-card-title>
-            <a>Data</a>
+            <a>{{'Data'|translate}}</a>
         </mat-card-title>
-        <mat-card-subtitle>Browse uploaded data, download CSVs.</mat-card-subtitle>
+        <mat-card-subtitle>{{'Browse uploaded data, download CSVs.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
   <mat-card *appHasAllPermissions="let i;group:group._id; permissions:['can_access_configure']" class="mat-elevation-z3" routerLink="configure">
@@ -25,9 +29,9 @@
         <div mat-card-avatar><i class="material-icons tangy-foreground-secondary group-avatar">settings_applications</i>
         </div>
         <mat-card-title>
-            <a>Configure</a>
+            <a>{{'Configure'|translate}}</a>
         </mat-card-title>
-        <mat-card-subtitle>Configure location information, sync settings, and more.</mat-card-subtitle>
+        <mat-card-subtitle>{{'Configure location information, sync settings, and more.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
   <mat-card *appHasAllPermissions="let i;group:group._id; permissions:['can_access_deploy']" class="mat-elevation-z3" routerLink="deploy">
@@ -35,9 +39,9 @@
         <div mat-card-avatar><i class="material-icons tangy-foreground-secondary group-avatar">phonelink_ring</i>
         </div>
         <mat-card-title>
-            <a>Deploy</a>
+            <a>{{'Deploy'|translate}}</a>
         </mat-card-title>
-        <mat-card-subtitle>Manage your deployment by checking in on when devices last synced, set up new devices, and push new forms to devices.</mat-card-subtitle>
+        <mat-card-subtitle>{{'Manage your deployment by checking in on when devices last synced, set up new devices, and push new forms to devices.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
 </div>

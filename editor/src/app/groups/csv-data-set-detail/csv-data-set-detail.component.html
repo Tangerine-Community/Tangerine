@@ -48,8 +48,8 @@
       <th mat-header-cell *matHeaderCellDef>{{'Download File'|translate}}</th>
       <td mat-cell *matCellDef="let dataSet">
         <mat-spinner diameter=25 [hidden]="dataSet?.complete || !dataSet?.inProgress"></mat-spinner>
-        <a *ngIf="dataSet?.complete" mat-icon-button [href]="datasetDetail?.baseUrl+ dataSet?.outputPath">
-          <i class="material-icons mat-32 tangy-location-list-icon">get_app</i> download file
+        <a *ngIf="dataSet?.complete" mat-button [href]="datasetDetail?.baseUrl+ dataSet?.outputPath" (click)="authenticationService.guardDownload($event)">
+          <i class="material-icons tangy-location-list-icon">get_app</i> {{'download file'|translate}}
         </a>
       </td>
     </ng-container>

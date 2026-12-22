@@ -1,26 +1,42 @@
-<mat-tab-group>
-  <mat-tab label="{{'My Forms'|translate}}">
-    <mat-card class="tangy-card-content-container">
-      <mat-list>
-        <mat-list-item class="tangy-location-list">
-          <span class="tangy-foreground-primary">{{'Select Form Name'|translate}}</span>
-        </mat-list-item>
-        <mat-list-item class="tangy-location-list" *ngFor="let form of formList">
-          <a class="tangy-foreground-primary" routerLink="/tangy-forms/new/{{form.id}}">
-            <i class="material-icons md-24 tangy-location-list-icon">play_circle_filled</i>
-          </a>
-          <span [innerHTML]="form.title|unsanitizeHtml"></span>
-        </mat-list-item>
-      </mat-list>
+<div class="cm-home">
 
-      <p *ngIf="formList?.length<1" class="mat-h3">{{'No Forms Currently Defined'|translate}}</p>
-    </mat-card>
+  <section class="cm-panel">
 
-  </mat-tab>
-  <mat-tab label="{{'Visits'|translate}}">
-    <br>
-    <mat-card class="tangy-card-content-container">
-      <app-schools-visited></app-schools-visited>
-    </mat-card>
-  </mat-tab>
-</mat-tab-group>
+    <div class="cm-section-label">{{'Select Form Name'|translate}}</div>
+
+    <div class="cm-list" *ngIf="formList === undefined">
+      <div class="cm-skel" *ngFor="let i of skeletons"></div>
+    </div>
+
+    <div class="cm-list" *ngIf="formList">
+      <a class="cm-card" *ngFor="let form of formList" routerLink="/tangy-forms/new/{{form.id}}">
+        <span class="cm-card__icon"><i class="material-icons">description</i></span>
+        <span class="cm-card__body">
+          <span class="cm-card__title" [innerHTML]="form.title|cleanTitleHtml"></span>
+          <span class="cm-card__meta">{{'Start a new collection'|translate}}</span>
+        </span>
+        <i class="material-icons cm-card__chevron">chevron_right</i>
+      </a>
+
+      <div class="cm-empty" *ngIf="formList?.length < 1">
+        <i class="material-icons">inbox</i>
+        <span>{{'No Forms Currently Defined'|translate}}</span>
+      </div>
+    </div>
+
+    <!-- Summary rows — tap through to the dedicated records screen -->
+    <a class="cm-collapse" routerLink="/forms-records" [queryParams]="{status:'pending'}">
+      <span class="cm-collapse__label">{{'Incomplete Forms'|translate}}</span>
+      <span class="cm-count">{{ drafts?.length || 0 }}</span>
+      <span class="cm-spacer"></span>
+      <i class="material-icons cm-collapse__chevron">chevron_right</i>
+    </a>
+    <a class="cm-collapse" routerLink="/forms-records" [queryParams]="{status:'complete'}">
+      <span class="cm-collapse__label">{{'Complete Forms'|translate}}</span>
+      <span class="cm-count">{{ completed?.length || 0 }}</span>
+      <span class="cm-spacer"></span>
+      <i class="material-icons cm-collapse__chevron">chevron_right</i>
+    </a>
+  </section>
+
+</div>

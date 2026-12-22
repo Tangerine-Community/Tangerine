@@ -6,113 +6,119 @@
 <div class="device-sheet-btn">
   <a routerLink="../device-sheet">
     <button mat-raised-button color="accent">
-      Export Unclaimed Devices Sheet
+      {{'Export Unclaimed Devices Sheet'|translate}}
     </button>
   </a>
 </div>
 <div class="table-container">
   <div class="table-legend">
-    <div *ngIf="displayLowStorageWarning" class="error">Device(s) reporting low storage space!</div>
-    <p>Scroll to the right to see additional fields. Some of the information in this table are reported from the most recent tablet sync. Detailed information about some of these fields:</p>
+    <div *ngIf="displayLowStorageWarning" class="error">{{'Device(s) reporting low storage space!'|translate}}</div>
+    <p>{{'Scroll to the right to see additional fields. Some of the information in this table are reported from the most recent tablet sync. Detailed information about some of these fields:'|translate}}</p>
     <ul>
-      <li>All Docs on Tablet: All records on the tablet.</li>
-      <li>Form Responses on Tablet for Location: This is a subset of "All Docs on Tablet." All tablets in the same location should have the same number of form responses if they are up-to-date on sync.</li>
-      <li>Storage Available on Device (GB): This value will display in red if the tablet has low storage space. This threshold is currently set to {{storageAvailableErrorThreshhold}} GB.</li>
-      <li>Network Statistics: This value is an estimated value reported from the client app's browser instance; it is not the result of a network query at the time of sync. Consider it as a general indicator of network quality. </li>
+      <li>{{'All Docs on Tablet: All records on the tablet.'|translate}}</li>
+      <li>{{'Form Responses on Tablet for Location: This is a subset of "All Docs on Tablet." All tablets in the same location should have the same number of form responses if they are up-to-date on sync.'|translate}}</li>
+      <li>{{'Storage Available on Device (GB): This value will display in red if the tablet has low storage space. This threshold is currently set to'|translate}} {{storageAvailableErrorThreshhold}} {{'GB.'|translate}}</li>
+      <li>{{'Network Statistics: This value is an estimated value reported from the client app\'s browser instance; it is not the result of a network query at the time of sync. Consider it as a general indicator of network quality.'|translate}}</li>
     </ul>
   </div>
 
     <table mat-table [dataSource]="deviceInfos" class="mat-elevation-z8">
       <ng-container matColumnDef="id">
-        <th mat-header-cell *matHeaderCellDef> ID </th>
+        <th mat-header-cell *matHeaderCellDef> {{'ID'|translate}} </th>
         <td mat-cell *matCellDef="let element"> {{element._id.substr(0,6)}} </td>
       </ng-container>
       <ng-container matColumnDef="description">
-        <th class="w-170" mat-header-cell *matHeaderCellDef> Description </th>
+        <th class="w-170" mat-header-cell *matHeaderCellDef> {{'Description'|translate}} </th>
         <td mat-cell *matCellDef="let element"><div class="location-cell" [innerHTML]="element.description"></div></td>
       </ng-container>
       <ng-container matColumnDef="assigned-location">
-        <th class="w-170" mat-header-cell *matHeaderCellDef> Assigned Location </th>
+        <th class="w-170" mat-header-cell *matHeaderCellDef> {{'Assigned Location'|translate}} </th>
         <td mat-cell *matCellDef="let element"><div class="location-cell" [innerHTML]="element.assignedLocation"></div></td>
       </ng-container>
       <ng-container matColumnDef="sync-location">
-        <th class="w-170" mat-header-cell *matHeaderCellDef> Sync Settings </th>
+        <th class="w-170" mat-header-cell *matHeaderCellDef> {{'Sync Settings'|translate}} </th>
         <td mat-cell *matCellDef="let element"><div class="location-cell" [innerHTML]="element.syncLocations"></div></td>
       </ng-container>
       <ng-container matColumnDef="claimed">
-        <th mat-header-cell *matHeaderCellDef> Claimed </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Claimed'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           <mwc-icon *ngIf="element.claimed">done</mwc-icon>
         </td>
       </ng-container>
+      <ng-container matColumnDef="locked">
+        <th mat-header-cell *matHeaderCellDef> {{'Locked'|translate}} </th>
+        <td mat-cell *matCellDef="let element">
+          <mwc-icon *ngIf="element.locked" class="red-icon" [title]="(element.lock?.policy === 'immediate' ? 'Locked (immediate)' : 'Locked (drain-then-lock)')|translate">lock</mwc-icon>
+        </td>
+      </ng-container>
       <ng-container matColumnDef="registeredOn">
-        <th class="w-100" mat-header-cell *matHeaderCellDef> Registered on </th>
+        <th class="w-100" mat-header-cell *matHeaderCellDef> {{'Registered on'|translate}} </th>
         <td mat-cell *matCellDef="let element"> {{element.registeredOn}} </td>
       </ng-container>
       <ng-container matColumnDef="syncedOn">
-        <th class="w-100" mat-header-cell *matHeaderCellDef> Synced on </th>
+        <th class="w-100" mat-header-cell *matHeaderCellDef> {{'Synced on'|translate}} </th>
         <td mat-cell *matCellDef="let element"> {{element.syncedOn}} </td>
       </ng-container>
       <ng-container matColumnDef="updatedOn">
-        <th class="w-100" mat-header-cell *matHeaderCellDef> Updated on </th>
+        <th class="w-100" mat-header-cell *matHeaderCellDef> {{'Updated on'|translate}} </th>
         <td mat-cell *matCellDef="let element"> {{element.updatedOn}} </td>
       </ng-container>
       <ng-container matColumnDef="version">
-        <th mat-header-cell *matHeaderCellDef> Build ID </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Build ID'|translate}} </th>
         <td mat-cell *matCellDef="let element"> {{element.version?.substring(0,8)}} </td>
       </ng-container>
       <ng-container matColumnDef="tagVersion">
-        <th class="w-100" mat-header-cell *matHeaderCellDef> Tag Version </th>
+        <th class="w-100" mat-header-cell *matHeaderCellDef> {{'Tag Version'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           {{element.versionTag}}
         </td>
       </ng-container>
       <ng-container matColumnDef="tangerineVersion">
-        <th mat-header-cell *matHeaderCellDef> Tangerine Version </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Tangerine Version'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           {{element.tangerineVersion}}
         </td>
       </ng-container>
       <ng-container matColumnDef="encryptionLevel">
-        <th mat-header-cell *matHeaderCellDef> Encryption Level </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Encryption Level'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           {{element.encryptionLevel}}
         </td>
       </ng-container>
       <ng-container matColumnDef="dbDocCount">
-        <th mat-header-cell *matHeaderCellDef> All Docs on Tablet </th>
+        <th mat-header-cell *matHeaderCellDef> {{'All Docs on Tablet'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           {{element.dbDocCount}}
         </td>
       </ng-container>
       <ng-container matColumnDef="localDocsForLocation">
-        <th mat-header-cell *matHeaderCellDef> Form Responses on Tablet for Location </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Form Responses on Tablet for Location'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           {{element.localDocsForLocation}}
         </td>
       </ng-container>
       <ng-container matColumnDef="storageAvailable">
-        <th mat-header-cell *matHeaderCellDef> Storage Available on Device (GB) </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Storage Available on Device (GB)'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           <span [className]="element.isStorageThresholdExceeded ? 'error' : ''">{{element.storageAvailable}}</span>
         </td>
       </ng-container>
       <ng-container matColumnDef="network">
-        <th mat-header-cell *matHeaderCellDef> Network Statistics </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Network Statistics'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           <ng-template [ngIf]="element.effectiveConnectionType">
-            <div>Network Type: {{element.effectiveConnectionType}}</div>
+            <div>{{'Network Type:'|translate}} {{element.effectiveConnectionType}}</div>
           </ng-template>
           <ng-template [ngIf]="element.duration">
-            <div>Duration: {{element.duration}}</div>
+            <div>{{'Duration:'|translate}} {{element.duration}}</div>
           </ng-template>
           <ng-template [ngIf]="element.comparisonSync">
-            <div>Comparison Sync: {{element.comparisonSync}}</div>
+            <div>{{'Comparison Sync:'|translate}} {{element.comparisonSync}}</div>
           </ng-template>
         </td>
       </ng-container>
       <ng-container matColumnDef="os">
-        <th mat-header-cell *matHeaderCellDef> Operating system </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Operating system'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           <ng-template [ngIf]="element.os">
             <div>{{element.os.name}} {{element.os.version}}</div>
@@ -120,7 +126,7 @@
         </td>
       </ng-container>
       <ng-container matColumnDef="browserVersion">
-        <th mat-header-cell *matHeaderCellDef> Browser Version </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Browser Version'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           <ng-template [ngIf]="element.browserVersion">
             <div>{{element.browserVersion}}</div>
@@ -128,13 +134,13 @@
         </td>
       </ng-container>
       <ng-container matColumnDef="errorMessage">
-        <th mat-header-cell *matHeaderCellDef> Errors </th>
+        <th mat-header-cell *matHeaderCellDef> {{'Errors'|translate}} </th>
         <td mat-cell *matCellDef="let element">
           <ng-template [ngIf]="element.errorFlag"><div class="errorFlag"><mat-icon class="material-icons red-icon">error</mat-icon></div></ng-template>
           <div class="hide">
           <ng-template [ngIf]="element.replicationStatus?.info?.errors?.length > 0"><div>{{element.replicationStatus?.info.errors | json}}</div></ng-template>
-          <ng-template [ngIf]="element.replicationStatus?.pullError"><div>Pull error: {{element.replicationStatus?.pullError}}</div></ng-template>
-          <ng-template [ngIf]="element.replicationStatus?.pushError"><div>Push error: {{element.replicationStatus?.pushError}}</div></ng-template>
+          <ng-template [ngIf]="element.replicationStatus?.pullError"><div>{{'Pull error:'|translate}} {{element.replicationStatus?.pullError}}</div></ng-template>
+          <ng-template [ngIf]="element.replicationStatus?.pushError"><div>{{'Push error:'|translate}} {{element.replicationStatus?.pushError}}</div></ng-template>
           </div>
         </td>
       </ng-container>
@@ -159,6 +165,15 @@
               </button>
               <button mat-menu-item (click)="resetDevice(element._id)">
                 <mat-icon>settings_backup_restore</mat-icon><span>{{'reset'|translate}}</span>
+              </button>
+              <button mat-menu-item *ngIf="!element.locked" (click)="lockDevice(element._id)">
+                <mat-icon>lock</mat-icon><span>{{'lock (drain then lock)'|translate}}</span>
+              </button>
+              <button mat-menu-item *ngIf="!element.locked" (click)="lockDeviceImmediate(element._id)">
+                <mat-icon>lock_clock</mat-icon><span>{{'lock immediately'|translate}}</span>
+              </button>
+              <button mat-menu-item *ngIf="element.locked" (click)="unlockDevice(element._id)">
+                <mat-icon>lock_open</mat-icon><span>{{'unlock'|translate}}</span>
               </button>
               <button mat-menu-item (click)="deleteDevice(element._id)">
                 <mat-icon>delete</mat-icon><span>{{'delete'|translate}}</span>

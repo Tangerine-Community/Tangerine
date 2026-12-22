@@ -1,7 +1,8 @@
 const PouchDB = require('pouchdb')
+const { couchUrl } = require('../util/couch-url.js')
 
 module.exports = async (req, res) => {
-  const db = new PouchDB(`${process.env.T_COUCHDB_ENDPOINT}/${req.params.groupId}-csv-templates`)
+  const db = new PouchDB(couchUrl(`${req.params.groupId}-csv-templates`))
   const response = await db.post({
     title: '',
     formId: '',

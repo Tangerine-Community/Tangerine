@@ -14,7 +14,7 @@ import PouchDB from 'pouchdb';
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, HttpClientTestingModule } from '@angular/common/http/testing';
 import { CaseParticipant } from '../classes/case-participant.class';
-import * as moment from 'moment';
+import moment from 'moment';
 import { Case } from '../classes/case.class';
 import { EventForm } from '../classes/event-form.class';
 import { CaseEvent } from '../classes/case-event.class';
@@ -208,23 +208,23 @@ describe('CaseService', () => {
         }
       ]
     })
-    httpClient = TestBed.get(HttpClient);
-    httpTestingController = TestBed.get(HttpTestingController);
+    httpClient = TestBed.inject(HttpClient);
+    httpTestingController = TestBed.inject(HttpTestingController);
   });
 
   it('should be created', () => {
-    const service: CaseService = TestBed.get(CaseService);
+    const service: CaseService = TestBed.inject(CaseService);
     expect(service).toBeTruthy();
   });
 
   it('should create a case' , async () => {
-    const service: CaseService = TestBed.get(CaseService);
+    const service: CaseService = TestBed.inject(CaseService);
     await service.create('caseDefinition1')
     expect(service.case._id).toBeTruthy()
   })
 
   it('should set an event ocurred on date', async () => {
-    const service: CaseService = TestBed.get(CaseService)
+    const service: CaseService = TestBed.inject(CaseService)
     await service.create('caseDefinition1')
     await service.createEvent('event-definition-first-visit')
     const timeInMs = new Date().getTime()
@@ -234,7 +234,7 @@ describe('CaseService', () => {
   })
 
   it('should set an event EstimatedDay date', async () => {
-    const service: CaseService = TestBed.get(CaseService)
+    const service: CaseService = TestBed.inject(CaseService)
     await service.create('caseDefinition1')
     await service.createEvent('event-definition-first-visit')
     const timeInMs = new Date().getTime()
@@ -244,7 +244,7 @@ describe('CaseService', () => {
   })
 
   it('should set an event ScheduledDay date', async () => {
-    const service: CaseService = TestBed.get(CaseService)
+    const service: CaseService = TestBed.inject(CaseService)
     await service.create('caseDefinition1')
     await service.createEvent('event-definition-first-visit')
     const timeInMs = new Date().getTime()
@@ -254,7 +254,7 @@ describe('CaseService', () => {
   })
 
   it('should set an event Window period', async () => {
-    const service: CaseService = TestBed.get(CaseService)
+    const service: CaseService = TestBed.inject(CaseService)
     await service.create('caseDefinition1')
     await service.createEvent('event-definition-first-visit')
     const windowStartDayTimeInMs = new Date().getTime()
@@ -267,7 +267,7 @@ describe('CaseService', () => {
   })
 
   it('should create participant and create forms for existing events', async () => {
-    const service: CaseService = TestBed.get(CaseService)
+    const service: CaseService = TestBed.inject(CaseService)
     await service.create('caseDefinition1')
     await service.createEvent('event-definition-screening')
     expect(service.case.events[0].eventForms.length).toEqual(0)
@@ -547,7 +547,7 @@ describe('CaseService', () => {
   })
 
   it('should create CaseEvent and also create EventForms with autoPopulate for Participants', async() => {
-    const service: CaseService = TestBed.get(CaseService);
+    const service: CaseService = TestBed.inject(CaseService);
     await service.create('caseDefinition1')
     const caseParticipant = await service.createParticipant('role1')
     await service.createEvent('event-definition-screening')
@@ -556,7 +556,7 @@ describe('CaseService', () => {
   })
 
   it('CaseEvent should have status of completed when all required forms are completed', async () => {
-    const service: CaseService = TestBed.get(CaseService);
+    const service: CaseService = TestBed.inject(CaseService);
     await service.create('caseDefinition1')
     const caseParticipant = await service.createParticipant('role1')
     const caseParticipant2 = await service.createParticipant('role2')

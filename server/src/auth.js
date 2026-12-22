@@ -3,24 +3,37 @@ const bcrypt = require('bcryptjs');
 const DB = require('./db.js');
 const USERS_DB = new DB('users');
 const GROUPS_DB = new DB('groups');
-const { createLoginJWT } = require('./auth-utils');
+const { createLoginJWT, setAuthCookie, clearAuthCookie, tokenExpiry } = require('./auth-utils');
 const { permissionsList } = require('./permissions-list.js');
+const { mutateGroupDoc } = require('./util/mutate-group-doc.js');
+const { unavailable, sentUnavailable } = require('./util/couch-docs.js');
 const login = async (req, res) => {
   const { username, password } = req.body;
   try {
+    // Parameter-injection guard: a JSON body can smuggle an object (e.g. {"$gt":""}) where a string
+    // is expected, which would become a Mango operator inside the {username} selector and match users
+    // it should not. Credentials MUST be strings.
+    if (typeof username !== 'string' || typeof password !== 'string') {
+      log.info(`login rejected: non-string credentials`);
+      return res.status(400).send({ data: 'Invalid Credentials' });
+    }
     if (await areCredentialsValid(username, password)) {
       const permissions = await getSitewidePermissions(username);
       const token = createLoginJWT({ username, permissions });
+      // The real credential now travels as an httpOnly cookie (unreadable by JS, so XSS cannot steal
+      // it, and Path=/ so downloads carry it). The body still returns the token for backward compat and
+      // returns username/permissions/exp so the editor never has to decode the token to render the UI.
+      setAuthCookie(res, token);
       log.info(`${username} login success`);
-      return res.status(200).send({ data: { token } });
+      return res.status(200).send({ data: { token }, username, permissions, exp: tokenExpiry(token) });
     } else {
       log.info(`${username} login fail`);
       return res.status(401).send({ data: 'Invalid Credentials' });
     }
   } catch (error) {
-    log.info(`${username} login failure`);
-    console.log(error);
-    return res.status(401).send({ data: 'Could not login user' });
+    // The users database could not be read: an outage, not a wrong password. 503 so the editor says so.
+    log.error(`${username} login failure: ${error.message || error}`);
+    return sentUnavailable(res, unavailable('users_db_unavailable', error));
   }
 };
 
@@ -30,8 +43,8 @@ const getSitewidePermissionsByUsername = async (req, res) => {
     const data = await getSitewidePermissions(username);
     res.send(data);
   } catch (error) {
-    console.log(error);
-    res.send({ sitewidePermissions: [], groupPermissions: [] });
+    log.error(`getSitewidePermissionsByUsername: ${error.message || error}`);
+    sentUnavailable(res, unavailable('users_db_unavailable', error));
   }
 };
 
@@ -41,6 +54,7 @@ const getSitewidePermissions = async username => {
     if (username === process.env.T_USER1) {
       return {
         groupPermissions: [],
+        memberships: [],
         sitewidePermissions: [...permissionsList.sitewidePermissions].filter(
           perm => perm !== 'non_user1_user',
         ),
@@ -50,15 +64,15 @@ const getSitewidePermissions = async username => {
       sitewidePermissions = data.sitewidePermissions || [];
       return {
         groupPermissions: [],
+        memberships: groupNamesOf(data),
         sitewidePermissions: [...sitewidePermissions, 'non_user1_user'],
       };
     }
   } catch (error) {
-    console.error(error);
-    return {
-      groupPermissions: [],
-      sitewidePermissions: [...sitewidePermissions, 'non_user1_user'],
-    };
+    // Thrown, not answered with EMPTY permissions: a session minted from those is an outage disguised
+    // as "this user may do nothing". Callers answer 503.
+    log.error(`getSitewidePermissions(${username}): ${error.message || error}`);
+    throw error;
   }
 };
 
@@ -66,6 +80,13 @@ const findUserByUsername = async username => {
   const result = await USERS_DB.find({ selector: { username } });
   return result.docs[0];
 };
+
+// Every group id the user's account doc lists (stable membership set, carried in the token).
+// Both `groupName` and `name` count: user docs have stored the id under either key.
+const groupNamesOf = (data) =>
+  (data && Array.isArray(data.groups))
+    ? [...new Set(data.groups.flatMap(g => [g.groupName, g.name]).filter(Boolean))]
+    : [];
 
 const areCredentialsValid = async (username, password) => {
   try {
@@ -79,6 +100,8 @@ const areCredentialsValid = async (username, password) => {
     } else {
       if (await doesUserExist(username)) {
         const data = await findUserByUsername(username);
+        // T_USER1 with a wrong password has no user document: a wrong password, not an outage.
+        if (!data) { return false; }
         // if user is deleted the login attempt should fail
         if (data.isActive !== undefined && !data.isActive) {
           return false;
@@ -91,7 +114,8 @@ const areCredentialsValid = async (username, password) => {
       }
     }
   } catch (error) {
-    return false;
+    // A database that cannot be read is not a wrong password: login answers 503.
+    throw error;
   }
 };
 
@@ -105,9 +129,19 @@ const doesUserExist = async username => {
       return data && data.username && data.username.length > 0;
     }
   } catch (error) {
-    console.error(error);
-    return true; // In case of error assume user exists. Helps avoid same username used multiple times
+    // Thrown, not answered: "assume the user exists" turned an outage into a 409 "username taken"
+    // and a taken-name message in the editor. Callers answer 500 (or refuse the login).
+    log.error(`doesUserExist(${username}): ${error.message || error}`);
+    throw error;
   }
+};
+// Login refuses an inactive account (areCredentialsValid); the two re-mint routes must too, or a
+// token issued before deactivation keeps renewing itself (audit run-1 #22). Same rule as login:
+// only an explicit `isActive: false` counts.
+const isDeactivated = async username => {
+  if (username === process.env.T_USER1) { return false; }
+  const data = await findUserByUsername(username);
+  return !!data && data.isActive === false;
 };
 const isSuperAdmin = async username => {
   return username === process.env.T_USER1;
@@ -123,16 +157,35 @@ const hashPassword = async password => {
   }
 };
 
+// Clears the httpOnly session cookie. JS cannot clear an httpOnly cookie itself, so logout must ask
+// the server. Always 200 — logging out is idempotent and must never fail the client.
+const logout = async (req, res) => {
+  clearAuthCookie(res);
+  return res.status(200).send({ ok: true });
+};
+
 const extendSession = async (req, res) => {
-  const { username } = req.body;
-  let permissions;
-  if (req.user.groupPermissions.length <= 0) {
-    permissions = await getSitewidePermissions(username);
-  } else {
-    permissions = await getGroupAndSitewidePermissions(username, req.user.groupPermissions[0].groupName);
+  // The caller is whoever the verified token names. The body `username` the editor sends is ignored:
+  // trusting it let any session -- a survey token included -- re-mint itself as T_USER1.
+  const username = req.user.name;
+  try {
+    if (await isDeactivated(username)) {
+      return res.status(401).send({ error: 'account_inactive' });
+    }
+    let permissions;
+    if (req.user.groupPermissions.length <= 0) {
+      permissions = await getSitewidePermissions(username);
+    } else {
+      permissions = await getGroupAndSitewidePermissions(username, req.user.groupPermissions[0].groupName);
+    }
+    const token = createLoginJWT({ username, permissions });
+    setAuthCookie(res, token);
+    return res.status(200).send({ data: { token }, username, permissions, exp: tokenExpiry(token) });
+  } catch (error) {
+    // 503, not 500: the editor logs out only on a refusal, and keeps the session through an outage.
+    log.error(`extendSession(${username}): ${error.message || error}`);
+    return sentUnavailable(res, unavailable('users_db_unavailable', error));
   }
-  const token = createLoginJWT({ username, permissions });
-  return res.status(200).send({ data: { token } });
 };
 const updateUserSiteWidePermissions = async (req, res) => {
   try {
@@ -155,13 +208,14 @@ const updateUserSiteWidePermissions = async (req, res) => {
   }
 };
 const getGroupAndSitewidePermissions = async (username, groupName) => {
-  let permissions = {groupPermissions: [], sitewidePermissions: []};
+  let permissions = {groupPermissions: [], memberships: [], sitewidePermissions: []};
   try {
     if (username === process.env.T_USER1) {
       permissions = {
         groupPermissions: [
           { groupName, permissions: permissionsList.groupPermissions },
         ],
+        memberships: [groupName],
         sitewidePermissions: [...permissionsList.sitewidePermissions].filter(
           perm => perm !== 'non_user1_user',
         ),
@@ -169,35 +223,40 @@ const getGroupAndSitewidePermissions = async (username, groupName) => {
     } else {
       const data = await findUserByUsername(username);
       const sitewidePermissions = data.sitewidePermissions || [];
-      if (data.groups && data.groups.length > 0) {
-        const groupData = data.groups.find(
-          g => g.groupName === groupName || g.name === groupName,
-        );
+      const groupData = (data.groups || []).find(
+        g => g.groupName === groupName || g.name === groupName,
+      );
+      // No entry for a group the user is not in: belongsToGroup admits on any groupPermissions entry
+      // whose name matches, so an empty-permission entry for a non-member made them a member.
+      if (groupData) {
         const userRolesInGroup = groupData && groupData.roles ? groupData.roles : [];
         const currentGroup = await GROUPS_DB.get(groupName);
-        // Get all the permissions associated with all the user's roles
-        const perm = userRolesInGroup.map(r => {
-          const g = currentGroup.roles.find(f => f.role === r);
-          return g.permissions;
-        });
+        // Collect permissions of all the user's roles; skip stale role names so one does not strip the rest.
+        const perm = userRolesInGroup
+          .map(r => (currentGroup.roles || []).find(f => f.role === r))
+          .filter(g => g && Array.isArray(g.permissions))
+          .map(g => g.permissions);
         // Flatten array, would be good to use array.flat() when our node version supports it
         const myGroupPermissions = [...new Set(perm.reduce((acc, val) => acc.concat(val), []))];
         const groupPermissions = [{ groupName, permissions: myGroupPermissions || [] }];
         permissions = {
           groupPermissions,
+          memberships: groupNamesOf(data),
           sitewidePermissions: [...sitewidePermissions, 'non_user1_user'],
         };
       } else {
         permissions = {
           groupPermissions: [],
+          memberships: groupNamesOf(data),
           sitewidePermissions: [...sitewidePermissions, 'non_user1_user'],
         };
       }
     }
     return permissions;
   } catch (error) {
-    console.error(error);
-    return permissions;
+    // Thrown, not answered with empty permissions (see getSitewidePermissions). Callers answer 503.
+    log.error(`getGroupAndSitewidePermissions(${username}, ${groupName}): ${error.message || error}`);
+    throw error;
   }
 };
 const getUserGroupPermissionsByGroupName = async (req, res) => {
@@ -207,36 +266,45 @@ const getUserGroupPermissionsByGroupName = async (req, res) => {
     if (!username || !groupName) {
       return res.status(500).send('Could not get permissions');
     }
+    if (await isDeactivated(username)) {
+      return res.status(401).send({ error: 'account_inactive' });
+    }
     let permissions = await getGroupAndSitewidePermissions(username, groupName);
     const token = createLoginJWT({ username, permissions });
+    setAuthCookie(res, token);
     log.info(`${username} login success`);
-    return res.status(200).send({ data: { token } });
+    return res.status(200).send({ data: { token }, username, permissions, exp: tokenExpiry(token) });
   } catch (error) {
-    console.error(error);
-    res.status(500).send('Could not get permissions');
+    log.error(`getUserGroupPermissionsByGroupName: ${error.message || error}`);
+    sentUnavailable(res, unavailable('users_db_unavailable', error));
   }
 };
 
+// Roles live in the group document beside other parts (surveys, releases, sync), so both role writers
+// go through mutateGroupDoc: a concurrent save elsewhere is retried, not overwritten, and a save that
+// never lands is reported instead of answered with success.
+const roleSaveStatus = (error) => [404, 409, 504].includes(error && error.status) ? error.status : 500
+
 const addRoleToGroup = async (req, res) => {
-  const { data } = req.body;
+  const { data } = req.body || {};
   const { groupId } = req.params;
-  if (!groupId || !data.role) {
-    res.status(500).send('Could not add role');
-  } else {
-    try {
-      const myGroup = await GROUPS_DB.get(groupId);
-      myGroup.roles = myGroup.roles ? myGroup.roles : [];
-      const exists = myGroup.roles.find(x => x.role === data.role);
-      if (exists) {
-        return res.status(409).send('Role already exists');
-      }
-      myGroup.roles = [...myGroup.roles, { ...data }];
-      await GROUPS_DB.put(myGroup);
-      res.status(200).send({ data: 'Role Added Successfully' });
-    } catch (error) {
-      console.error(error);
-      res.status(500).send('Could not add role');
+  if (!groupId || !data || !data.role) {
+    return res.status(500).send('Could not add role');
+  }
+  try {
+    const added = await mutateGroupDoc(GROUPS_DB, groupId, (myGroup) => {
+      const roles = Array.isArray(myGroup.roles) ? myGroup.roles : [];
+      if (roles.find(x => x.role === data.role)) { return false; }
+      myGroup.roles = [...roles, { ...data }];
+      return true;
+    });
+    if (!added) {
+      return res.status(409).send('Role already exists');
     }
+    res.status(200).send({ data: 'Role Added Successfully' });
+  } catch (error) {
+    console.error(error);
+    res.status(roleSaveStatus(error)).send('Could not add role');
   }
 };
 
@@ -278,25 +346,21 @@ const getAllRoles = async (req, res) => {
 const updateRoleInGroup = async (req, res) => {
   try {
     const { groupId } = req.params;
-    const { role, permissions } = req.body;
+    const { role, permissions } = req.body || {};
     if (!groupId || !role || !permissions) {
       return res.status(500).send('Could  not update role');
     }
-    const data = await GROUPS_DB.get(groupId);
-    data.roles = data.roles ? data.roles : [];
-    if (data.roles.length > 0) {
-      const index = data.roles.findIndex(r => r.role === role);
-      data.roles[index] = {role, permissions};
-      await GROUPS_DB.put(data);
-      return res.status(200).send({ data: 'Role Updated successfully' });
-    } else {
-      data.roles = { role, permissions };
-      await GROUPS_DB.put(data);
-      return res.status(200).send({ data: 'Role Updated successfully' });
-    }
+    await mutateGroupDoc(GROUPS_DB, groupId, (data) => {
+      const roles = Array.isArray(data.roles) ? data.roles : [];
+      const index = roles.findIndex(r => r.role === role);
+      if (index < 0) { throw Object.assign(new Error(`Role ${role} does not exist`), { status: 404 }); }
+      roles[index] = { role, permissions };
+      data.roles = roles;
+    });
+    return res.status(200).send({ data: 'Role Updated successfully' });
   } catch (error) {
     console.log(error)
-    return res.status(500).send('Could  not update role');
+    return res.status(roleSaveStatus(error)).send('Could  not update role');
   }
 };
 
@@ -311,9 +375,11 @@ module.exports = {
   getAllRoles,
   getSitewidePermissionsByUsername,
   getUserGroupPermissionsByGroupName,
+  groupNamesOf,
   hashPassword,
   isSuperAdmin,
   login,
+  logout,
   updateRoleInGroup,
   updateUserSiteWidePermissions,
 };

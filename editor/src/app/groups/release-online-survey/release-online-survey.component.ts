@@ -10,6 +10,7 @@ import { ProcessMonitorDialogComponent } from 'src/app/shared/_components/proces
 import { MatDialog } from '@angular/material/dialog';
 
 @Component({
+  standalone: false,
   selector: 'app-release-online-survey',
   templateUrl: './release-online-survey.component.html',
   styleUrls: ['./release-online-survey.component.css']
@@ -60,7 +61,8 @@ export class ReleaseOnlineSurveyComponent implements OnInit {
   async getForms() {
     const forms = await this.tangyFormService.getFormsInfo(this.groupId);
     this.group = await this.groupService.getGroupInfo(this.groupId);
-    const groupOnlineSurveys = this.group?.onlineSurveys ?? [];
+    // Surveys have their own read (members, never upload keys); the group read no longer carries them.
+    const groupOnlineSurveys = await this.groupService.getOnlineSurveys(this.groupId);
     const surveyData = forms.map(f => {
       const survey = groupOnlineSurveys.find(s => f.id === s.formId) || {};
       return { ...f, ...survey };
@@ -69,7 +71,7 @@ export class ReleaseOnlineSurveyComponent implements OnInit {
     this.unPublishedSurveys = surveyData.filter(e => !e.published && e.type == "form");
   }
   async publishSurvey(formId, appName, locked) {
-    const process = this.processMonitorService.start('publishSurvey', 'Publishing Survey');
+    const process = this.processMonitorService.start('publishSurvey', _TRANSLATE('Publishing Survey'));
 
     try {
       await this.groupService.publishSurvey(this.groupId, formId, 'prod', appName, locked);
@@ -77,13 +79,14 @@ export class ReleaseOnlineSurveyComponent implements OnInit {
       this.errorHandler.handleError(_TRANSLATE('Survey Published Successfully.'));
     } catch (error) {
       console.error(error);
-      this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
+      // A status means the server answered and could not save; none means it was unreachable.
+      this.errorHandler.handleError(error && error.status ? _TRANSLATE('Error saving. Please try again.') : _TRANSLATE('Could Not Contact Server.'));
     } finally {
       this.processMonitorService.stop(process.id);
     }
   }
   async unPublishSurvey(formId) {
-    const process = this.processMonitorService.start('unpublishSurvey', 'Un-publishing Survey');
+    const process = this.processMonitorService.start('unpublishSurvey', _TRANSLATE('Un-publishing Survey'));
 
     try {
       await this.groupService.unPublishSurvey(this.groupId, formId);
@@ -91,7 +94,8 @@ export class ReleaseOnlineSurveyComponent implements OnInit {
       this.errorHandler.handleError(_TRANSLATE('Survey Un-published Successfully.'));
     } catch (error) {
       console.error(error);
-      this.errorHandler.handleError(_TRANSLATE('Could Not Contact Server.'));
+      // A status means the server answered and could not save; none means it was unreachable.
+      this.errorHandler.handleError(error && error.status ? _TRANSLATE('Error saving. Please try again.') : _TRANSLATE('Could Not Contact Server.'));
     } finally {
       this.processMonitorService.stop(process.id);
     }

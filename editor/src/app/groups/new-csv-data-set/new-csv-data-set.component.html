@@ -1,4 +1,4 @@
-<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'download-csv'"></app-breadcrumb>
 
 <div class="full-width">
   <div class="container">
@@ -14,7 +14,7 @@
             class="month"
             [(ngModel)]="selectedMonth"
           >
-            <mat-option value="*" selected="selected">All months</mat-option>
+            <mat-option value="*" selected="selected">{{ 'All months' | translate }}</mat-option>
             <mat-option *ngFor="let month of months" value="{{ month }}">{{
               month
             }}</mat-option>
@@ -23,7 +23,7 @@
         <mat-form-field appearance="fill" color="primary">
           <mat-label>{{ "Year" | translate }}</mat-label>
           <mat-select name="selectedYear" class="year" [(ngModel)]="selectedYear">
-            <mat-option value="*" selected="selected">All years</mat-option>
+            <mat-option value="*" selected="selected">{{ 'All years' | translate }}</mat-option>
             <mat-option *ngFor="let year of years" value="{{ year }}">{{
               year
             }}</mat-option>
@@ -54,14 +54,14 @@
           <mat-checkbox name="toggle-select-all-forms" (change)="toggleSelectAllForms($event)"></mat-checkbox>
         </td>
         <td>
-          Form Title
+          {{ 'Form Title' | translate }}
         </td>
         <td>
-          Spreadsheet Template
+          {{ 'Spreadsheet Template' | translate }}
         </td>
       </tr>
       <tr>
-        <td colspan="3"><h3 class="tangy-foreground-secondary">Active Forms</h3></td>
+        <td colspan="3"><h3 class="tangy-foreground-secondary">{{ 'Active Forms' | translate }}</h3></td>
       </tr>
       <tr *ngFor="let form of activeForms" >
         <td>
@@ -80,7 +80,7 @@
         </td>
       </tr>
       <tr>
-        <td colspan="3"><h3 class="tangy-foreground-secondary">Archived Forms</h3></td>
+        <td colspan="3"><h3 class="tangy-foreground-secondary">{{ 'Archived Forms' | translate }}</h3></td>
       </tr>
       <tr *ngFor="let form of archivedForms" >
         <td>

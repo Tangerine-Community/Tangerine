@@ -4,8 +4,11 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import {Component, OnInit, OnDestroy} from '@angular/core';
 import { GroupsService } from '../services/groups.service';
 import { ActivatedRoute } from '@angular/router';
+import { AuthenticationService } from 'src/app/core/auth/_services/authentication.service';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-download-csv',
   templateUrl: './download-csv.component.html',
   styleUrls: ['./download-csv.component.css']
@@ -34,7 +37,9 @@ export class DownloadCsvComponent implements OnInit, OnDestroy {
   constructor(
     private groupsService: GroupsService,
     private route: ActivatedRoute,
-    private formsService: TangerineFormsService
+    private formsService: TangerineFormsService,
+    public authenticationService: AuthenticationService,
+    private appDialog: AppDialogService
   ) { }
 
   async ngOnInit() {
@@ -64,7 +69,7 @@ export class DownloadCsvComponent implements OnInit, OnDestroy {
 
   async process() {
     if ((this.selectedMonth === '*' && this.selectedYear !== '*') || (this.selectedMonth !== '*' && this.selectedYear === '*')) {
-      alert('You must choose a month and a year.')
+      await this.appDialog.alert(_TRANSLATE('You must choose a month and a year.'))
       return
     }
     this.processing = true

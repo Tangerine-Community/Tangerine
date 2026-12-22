@@ -108,59 +108,91 @@ title: Home
 ## Key Features
 
 <div class="card-container">
-  <div class="  full">
-    <h3>Core Functionality & Form Building</h3>
-    <p>
-        <ul><li><a class='link' href="./editor/getting-started-editor/create-new-form/">Flexible form building</a> </li>
-            <li><a class='link' href="./editor/getting-started-editor/input-types/">Diverse questioning types </a> </li>
-            <li><a class='link' href="./editor/advanced-form-programming/custom-apps/">Customizable design </a> </li>
-            <li><a class='link' href="./product-suite/">Product Suite</a></li>
-        </ul> </p>
-
+  <div class="full">
+    <h3>Form Building</h3>
+    <ul>
+      <li><a class='link' href="./editor/getting-started-editor/create-new-form/">Flexible form building</a>: build forms in the browser, with sections and a preview</li>
+      <li><a class='link' href="./editor/getting-started-editor/input-types/">More than 30 question types</a>: text, numbers, dates, lists, ranking, signature, consent, QR codes and more</li>
+      <li><a class='link' href="./editor/getting-started-editor/input-types/#timed-grid">Timed and untimed grids</a>: for EGRA and EGMA reading and math tasks</li>
+      <li><a class='link' href="./editor/getting-started-editor/input-types/#media">Photo, video and audio</a>: record more than typed answers</li>
+      <li><a class='link' href="./editor/getting-started-editor/input-types/#location-group">GPS and location lists</a>: record where the tablet is, or choose a school from your own list</li>
+      <li><a class='link' href="./editor/getting-started-editor/input-types/#repeatable-html-group">Repeatable groups</a>: ask the same questions for each household member</li>
+      <li><a class='link' href="./editor/getting-started-editor/shared-forms/">Form Library</a>: copy a ready-made form into your group</li>
+      <li><a class='link' href="./editor/getting-started-editor/xlsform-interoperability/">XLSForm import and export</a>: move forms to and from Excel workbooks</li>
+      <li><a class='link' href="./editor/getting-started-editor/edit-form/#cycle-sequences">Section order by turns</a>: for example, half the children start with EGRA and half with EGMA</li>
+    </ul>
   </div>
-  <div class="  full">
-    <h3>Data Collection Methods</h3>
-    <p><ul><li><a class='link' href="./data-collector/deployment/">Offline data collection via app</a></li>
-            <li><a class='link' href="./data-collector/deployment/#create-an-online-survey-release">Online forms</a> </li>
-           </ul> </p>
-
+  <div class="full">
+    <h3>Data Collection</h3>
+    <ul>
+      <li><a class='link' href="./data-collector/data-collector/">Offline data collection</a>: collect on Android tablets or in a web browser, and sync later</li>
+      <li><a class='link' href="./data-collector/deployment/#create-an-online-survey-release">Online surveys</a>: share a link; no app to install</li>
+      <li><a class='link' href="./data-collector/data-collector/#find-your-forms">Find your forms on the tablet</a>: see what is complete, pending or synced, grouped by location</li>
+      <li><a class='link' href="./data-collector/data-collector/#reports">Reports on the tablet</a>: charts of the forms collected on that tablet</li>
+      <li><a class='link' href="./data-collector/update-app/">App updates</a>: send new forms to tablets that are already in the field</li>
+      <li><a class='link' href="./editor/getting-started-editor/sync-configuration/#form-sync">Flexible syncing</a>: choose the records each tablet downloads, <a class='link' href="./editor/getting-started-editor/sync-configuration/#a-users-sync-scope">by user or by location</a>, or <a class='link' href="./editor/getting-started-editor/roster/#what-each-person-downloads">by assignment</a></li>
+    </ul>
   </div>
-  <div class="  full">
-    <h3>Data Quality & Management</h3>
-   <p>
-        <ul><li><a class='link' href="./editor/getting-started-editor/validation/">Data validation and quality control</a> </li>
-        <li><a class='link' href="./editor/getting-started-editor/skip-logic/">Conditional logic workflows</a>  </li>
-            <li><a class='link' href="./data-security/">Data security and privacys</a>    </li>
-        </ul> </p>
-
+  <div class="full">
+    <h3>Data Quality</h3>
+    <ul>
+      <li><a class='link' href="./editor/getting-started-editor/validation/">Validation</a>: errors, warnings, ranges and formats</li>
+      <li><a class='link' href="./editor/getting-started-editor/skip-logic/">Skip logic</a>: show only the questions that apply</li>
+      <li><a class='link' href="./editor/getting-started-editor/calculated-inputs/">Calculated inputs</a>: totals and scores that the form works out</li>
+      <li><a class='link' href="./editor/getting-started-editor/edit-form/#advanced-settings">Response times</a>: record when each question was answered</li>
+    </ul>
   </div>
-  <div class="  full">
-    <h3>User & System Management</h3>
-   <p>
-        <li><a class='link' href="./editor/getting-started-editor/user-management/">User and roles management</a></li>
-        <li><a class='link' href="./editor/advanced-form-programming/translations/">Multilingual support  </a></li>
-        </ul> </p>
-
+  <div class="full">
+    <h3>Data Access &amp; Analysis</h3>
+    <ul>
+      <li><a class='link' href="./editor/getting-started-editor/downloading-your-data/">CSV downloads</a>: download the data of your forms as spreadsheets</li>
+      <li><a class='link' href="./editor/getting-started-editor/downloading-your-data/#the-data-dashboard">Data Dashboard</a>: charts of the uploaded records</li>
+      <li><a class='link' href="./system-administrator/modules/#mysql-export">MySQL export</a>: connect your own reporting tools</li>
+      <li><a class='link' href="./editor/advanced-form-programming/custom-dashboard/">Custom dashboards</a>: show data from several forms in one view</li>
+    </ul>
   </div>
-  <div class="  full">
-    <h3>Advanced Features & Automation</h3>
-   <p>
-        <ul><li><a class='link' href="./editor/case-module/">Automated workflows</a>   </li>
-         <li><a class='link' href="./editor/advanced-form-programming/custom-scripts/">Custom scripting</a>   </li>
-             <li><a class='link' href="./editor/advanced-form-programming/content-sets/">Predefined content sets</a>  </li>
-        </ul> </p>
-
+  <div class="full">
+    <h3>Teaching &amp; Coaching</h3>
+    <ul>
+      <li><a class='link' href="./teach/user-guide/">Tangerine:Teach</a>: classes, assessments, attendance, behavior and scores for teachers</li>
+      <li><a class='link' href="./teach/user-guide/#student-grouping-and-feedback">Student grouping and feedback</a>: group children by result and see what to do next</li>
+      <li><a class='link' href="./coach/user-guide/">Tangerine:Coach</a>: classroom observations with feedback for each teacher</li>
+      <li><a class='link' href="./editor/getting-started-editor/roster/">Roster import</a>: load schools, teachers, students and classes from a spreadsheet</li>
+    </ul>
   </div>
-    <div class="  full">
-    <h3>Foundational Aspect</h3>
-   <p>
-        <ul><li>Free and reliable platform </li>
-            <li>In use since 2012  </li>
-            <li>Hundreds of data collections  </li>
-        </ul> </p>
-
+  <div class="full">
+    <h3>Users, Devices &amp; Security</h3>
+    <ul>
+      <li><a class='link' href="./editor/getting-started-editor/user-management/">Users and roles</a>: give each person only the access they need</li>
+      <li><a class='link' href="./editor/getting-started-editor/improved-devices/">Device management</a>: approve users, and lock or block them</li>
+      <li><a class='link' href="./editor/getting-started-editor/sync-configuration/">Sync settings</a>: choose what tablets upload and download</li>
+      <li><a class='link' href="./editor/getting-started-editor/sync-configuration/#generic-qr-and-personal-qr-codes">QR code registration</a>: choose who may register, with group or personal codes</li>
+      <li><a class='link' href="./editor/getting-started-editor/downloading-your-data/#exclude-pii">Exports without personal data</a>: leave PII out of the file</li>
+      <li><a class='link' href="./data-security/">Data privacy and security</a>: how data is protected and who owns it</li>
+    </ul>
   </div>
-
+  <div class="full">
+    <h3>Languages &amp; Customization</h3>
+    <ul>
+      <li><a class='link' href="./editor/advanced-form-programming/translations/">Multilingual support</a>: translate the app and your forms</li>
+      <li><a class='link' href="./editor/getting-started-editor/app-settings/">App settings</a>: change the language, login screen and more without editing files</li>
+      <li><a class='link' href="./editor/getting-started-editor/modules/">Modules</a>: turn extra features on or off</li>
+      <li><a class='link' href="./editor/advanced-form-programming/custom-apps/">Custom apps</a>: give the app your own design</li>
+      <li><a class='link' href="./editor/advanced-form-programming/custom-scripts/">Custom scripting</a>: add your own code</li>
+      <li><a class='link' href="./editor/advanced-form-programming/content-sets/">Content sets</a>: start new groups with ready content</li>
+    </ul>
+  </div>
+  <div class="full">
+    <h3>Why Tangerine</h3>
+    <ul>
+      <li><a class='link' href="https://github.com/Tangerine-Community/Tangerine">Free and open source</a></li>
+      <li>In use since 2012</li>
+      <li>Hundreds of data collections</li>
+      <li><a class='link' href="./system-administrator/installation/">Host it yourself</a>: on your own server or with a cloud provider</li>
+      <li><a class='link' href="https://www.tangerinecentral.org/pricing">Hosted service</a>: let Tangerine Central run it for you</li>
+      <li><a class='link' href="./product-suite/">Product Suite</a>: ready-made products for different uses</li>
+    </ul>
+  </div>
 </div>
 
 

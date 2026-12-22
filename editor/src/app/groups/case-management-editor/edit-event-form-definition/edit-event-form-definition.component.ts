@@ -6,8 +6,10 @@ import { Subscription } from 'rxjs';
 import { CaseManagementEditorService } from '../case-management-editor.service';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-edit-event-form-definition',
   templateUrl: './edit-event-form-definition.component.html',
   styleUrls: ['./edit-event-form-definition.component.css']
@@ -34,7 +36,8 @@ export class EditEventFormDefinitionComponent implements OnInit, OnDestroy {
     private groupsService: GroupsService,
     private caseService: CaseManagementEditorService,
     private tangerineFormsService:TangerineFormsService,
-    private errorHandler: TangyErrorHandler) { }
+    private errorHandler: TangyErrorHandler,
+    private appDialog: AppDialogService) { }
 
   async ngOnInit() {
     this.groupId = this.route.snapshot.paramMap.get('groupName');
@@ -69,7 +72,7 @@ export class EditEventFormDefinitionComponent implements OnInit, OnDestroy {
   }
   async deleteEventFormDefinition() {
     try {
-      const shouldDelete = confirm(`Delete Event Form Definition: ${this.eventFormDefinition.name}?`);
+      const shouldDelete = await this.appDialog.confirm(`${_TRANSLATE('Delete Event Form Definition:')} ${this.eventFormDefinition.name}?`);
       if (shouldDelete) {
         const eventDefinitions = this.caseStructure.eventDefinitions;
         const parentIndex = eventDefinitions.findIndex(e => e.id === this.eventDefinitionId);

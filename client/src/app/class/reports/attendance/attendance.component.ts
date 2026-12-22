@@ -5,12 +5,12 @@ import {FormGroup, FormControl} from '@angular/forms';
 import {UserService} from "../../../shared/_services/user.service";
 import {ActivatedRoute, Router} from "@angular/router";
 import {ClassUtils} from "../../class-utils";
-import {ClassFormService} from "../../_services/class-form.service";
 import {TangyFormsInfoService} from "../../../tangy-forms/tangy-forms-info-service";
-import {DashboardService} from "../../_services/dashboard.service";
+import {TeachApiService} from "../../_services/teach-api.service";
 import {AppConfigService} from "../../../shared/_services/app-config.service";
 import {VariableService} from "../../../shared/_services/variable.service";
-import {DateTime, Interval, Settings} from "luxon";
+import {DateTime, Interval} from "luxon";
+import { dateLocale } from '../../../shared/date-locale';
 import {MatBottomSheet, MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {StudentDetailsComponent} from "../../attendance/student-details/student-details.component";
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
@@ -18,6 +18,7 @@ import { from } from 'rxjs';
 import { MatDatepicker } from '@angular/material/datepicker';
 
 @Component({
+  standalone: false,
   selector: 'app-attendance',
   templateUrl: './attendance.component.html',
   styleUrls: ['./attendance.component.css']
@@ -30,7 +31,7 @@ export class AttendanceComponent implements OnInit {
     private router: Router,
     private userService: UserService,
     private tangyFormsInfoService: TangyFormsInfoService,
-    private dashboardService: DashboardService,
+    private teach: TeachApiService,
     private appConfigService: AppConfigService,
     private variableService: VariableService,
     private _bottomSheet: MatBottomSheet,
@@ -92,8 +93,7 @@ export class AttendanceComponent implements OnInit {
     this.classUtils = new ClassUtils();
 
     const languageCode = await this.variableService.get('languageCode')
-    this.locale = languageCode.replace('_', '-');
-    Settings.defaultLocale = this.locale
+    this.locale = dateLocale(languageCode)
 
     this.dateAdapter.setLocale(this.locale);
 
@@ -132,37 +132,18 @@ export class AttendanceComponent implements OnInit {
     this.curriculi = [];
     // const currentClass = await this.classFormService.getResponse(classId);
 
-    let classIndex
-    this.getValue = this.dashboardService.getValue
-    const enabledClasses = await this.dashboardService.getEnabledClasses();
-
-    let classClassIndex = await this.variableService.get('class-classIndex')
-    if (classClassIndex !== null) {
-      classIndex = parseInt(classClassIndex)
-      if (Number.isNaN(classIndex)) {
-        classIndex = 0
-      }
-    }
-    const currentClass = this.dashboardService.getSelectedClass(enabledClasses, classIndex)
+    this.getValue = this.teach.getValue
+    const ctx = await this.teach.getContext()
+    const currentClass = await this.teach.getClassDoc(ctx.classId)
     this.selectedClass = currentClass;
 
-    this.ignoreCurriculumsForTracking = this.dashboardService.getValue('ignoreCurriculumsForTracking', currentClass)
+    this.ignoreCurriculumsForTracking = this.teach.getValue('ignoreCurriculumsForTracking', currentClass)
 
-    const currArray = await this.dashboardService.populateCurrentCurriculums(currentClass);
+    const currArray = (await this.teach.populateCurrentCurriculums(currentClass)) || [];
     this.currArray = currArray
-    this.curriculumId = await this.variableService.get('class-curriculumId');
+    this.curriculumId = ctx.curriculumId;
     this.curriculum = currArray.find(x => x.name === this.curriculumId);
-    
-    const classRegistration = this.classUtils.getInputValues(currentClass);
-    const allCurriculums = classRegistration.curriculum;
-    for (const curriculum of allCurriculums as any[]) {
-      if (curriculum['value'] === 'on') {
-        const formId = curriculum.name;
-        const formInfo = await this.tangyFormsInfoService.getFormInfo(formId)
-        curriculum.label = formInfo.title;
-        this.curriculi.push(curriculum);
-      }
-    }
+    this.curriculi.push(...currArray);
 
     // for (let i = 0; i < this.curriculi.length; i++) {
     //   const curriculum = this.curriculi[i];
@@ -175,33 +156,33 @@ export class AttendanceComponent implements OnInit {
 
   private async generateSummaryReport(currArray, curriculum, currentClass, classId: string, currentIndex: number = 0, startDate: string, endDate: string) {
     // this.curriculum = currArray.find(x => x.name === curriculumId);
-    let curriculumLabel = curriculum?.label
+    let curriculumLabel = curriculum?.name // curriculum.name IS the stable form id; key on it, not the display label
     // Set the curriculumLabel to null if ignoreCurriculumsForTracking is true.
-    const ignoreCurriculumsForTracking = this.dashboardService.getValue('ignoreCurriculumsForTracking', currentClass)
+    const ignoreCurriculumsForTracking = this.teach.getValue('ignoreCurriculumsForTracking', currentClass)
     if (ignoreCurriculumsForTracking) {
       curriculumLabel = null
     }
     const randomId = currentClass.metadata?.randomId
-    const students = await this.dashboardService.getMyStudents(classId);
-    const attendanceReports = await this.dashboardService.searchDocs('attendance', currentClass, startDate, endDate, curriculumLabel, randomId, true)
+    const students = await this.teach.listStudents(classId);
+    const attendanceReports = await this.teach.searchDocs('attendance', currentClass, startDate, endDate, curriculumLabel, randomId, true)
     this.currentReportsLength = attendanceReports.length
     this.setForwardButton(currentIndex)
     this.setBackButton(currentIndex)
     const currentAttendanceReport = attendanceReports? attendanceReports[currentIndex]?.doc : null
     const currentAttendanceList = currentAttendanceReport?.attendanceList
     //
-    // // const attendanceListStarter = await this.dashboardService.getAttendanceList(students, savedAttendanceList, this.curriculum)
-    // const register = this.dashboardService.buildAttendanceReport(null, null, classId, null, null, null, null, 'attendance', savedAttendanceList);
+    // // const attendanceListStarter = await this.teach.getAttendanceList(students, savedAttendanceList, this.curriculum)
+    // const register = this.teach.buildAttendanceReport(null, null, classId, null, null, null, null, 'attendance', savedAttendanceList);
     // const attendanceList = register.attendanceList
-    const studentAttendanceList =  await this.dashboardService.getAttendanceList(students, null, curriculum)
-    const register= this.dashboardService.buildAttendanceReport(null, null, classId, null, null, null, null, 'attendance', studentAttendanceList);
+    const studentAttendanceList =  await this.teach.getAttendanceList(students, null, curriculum)
+    const register= this.teach.buildAttendanceReport(null, null, classId, null, null, null, null, 'attendance', studentAttendanceList);
     const attendanceList = register.attendanceList
     
     const scoreReports = []
     for (let i = 0; i < currArray.length; i++) {
       const curriculum = currArray[i];
-      let curriculumLabel = curriculum?.label
-      const reports = await this.dashboardService.searchDocs('scores', currentClass, startDate, endDate, curriculumLabel, randomId, true)
+      let curriculumLabel = curriculum?.name // curriculum.name IS the stable form id; key on it, not the display label
+      const reports = await this.teach.searchDocs('scores', currentClass, startDate, endDate, curriculumLabel, randomId, true)
       reports.forEach((report) => {
         report.doc.curriculum = curriculum
         scoreReports.push(report.doc)
@@ -214,27 +195,27 @@ export class AttendanceComponent implements OnInit {
       for (let i = 0; i < selectedAttendanceReports.length; i++) {
         const attendanceReport = selectedAttendanceReports[i];
         const attendanceList = attendanceReport.doc.attendanceList
-        await this.dashboardService.processAttendanceReport(attendanceList, register)
+        await this.teach.processAttendanceReport(attendanceList, register)
       }
     } else {
-      await this.dashboardService.processAttendanceReport(currentAttendanceList, register)
+      await this.teach.processAttendanceReport(currentAttendanceList, register)
     }
     
-    const behaviorReports = await this.dashboardService.searchDocs('behavior', currentClass, startDate, endDate, curriculumLabel, randomId, true)
+    const behaviorReports = await this.teach.searchDocs('behavior', currentClass, startDate, endDate, curriculumLabel, randomId, true)
     const currentBehaviorReport = behaviorReports[behaviorReports.length - 1]?.doc
     const behaviorList = currentBehaviorReport?.studentBehaviorList
-    // await this.dashboardService.processBehaviorReport(behaviorList, register)
+    // await this.teach.processBehaviorReport(behaviorList, register)
 
     if (startDate && endDate) {
       const selectedBehaviorReports = behaviorReports
       for (let i = 0; i < selectedBehaviorReports.length; i++) {
         const attendanceReport = selectedBehaviorReports[i];
         const studentBehaviorList = attendanceReport.doc.studentBehaviorList
-        await this.dashboardService.processBehaviorReport(studentBehaviorList, register)
+        await this.teach.processBehaviorReport(studentBehaviorList, register)
       }
     } else {
       if (behaviorList) {
-        await this.dashboardService.processBehaviorReport(behaviorList, register)
+        await this.teach.processBehaviorReport(behaviorList, register)
       }
     }
 
@@ -245,10 +226,10 @@ export class AttendanceComponent implements OnInit {
           const report = scoreReports[j]
           const scoreCurriculum = report.curriculum
           // let curriculumLabel = curriculum?.label
-          this.dashboardService.processScoreReport(report, student, this.units, ignoreCurriculumsForTracking, student, scoreCurriculum);
+          this.teach.processScoreReport(report, student, this.units, ignoreCurriculumsForTracking, student, scoreCurriculum);
         }
       } else {
-        this.dashboardService.processScoreReport(scoreReport, student, this.units, ignoreCurriculumsForTracking, student, curriculum);
+        this.teach.processScoreReport(scoreReport, student, this.units, ignoreCurriculumsForTracking, student, curriculum);
       }
     }
     return register
@@ -299,9 +280,9 @@ export class AttendanceComponent implements OnInit {
     console.log('boom!: ' + curriculumId);
 
     const curriculum = this.curriculi.find((curriculum) => curriculum.name === curriculumId);
-    const studentReportsCards = await this.dashboardService.generateStudentReportsCards(curriculum, this.classId)
+    const studentReportsCards = await this.teach.generateStudentReportsCards(curriculum, this.classId)
 
-    const rankedStudentScores = this.dashboardService.rankStudentScores(studentReportsCards);
+    const rankedStudentScores = this.teach.rankStudentScores(studentReportsCards);
     // this.groupingsByCurriculum[curriculumId] = rankedStudentScores
     this.allStudentScores[curriculumId] = rankedStudentScores.map((grouping) => {
       return {
@@ -332,7 +313,7 @@ export class AttendanceComponent implements OnInit {
     });
   }
 
-  getClassTitle = this.dashboardService.getClassTitle
+  getClassTitle = this.teach.getClassTitle
 
   async goBack() {
     const updatedIndex = this.currentIndex + 1

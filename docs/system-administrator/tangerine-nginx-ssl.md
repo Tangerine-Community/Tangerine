@@ -58,11 +58,25 @@ location / {
             proxy_redirect     off;
             proxy_set_header   X-Real-IP $remote_addr;
             proxy_set_header   X-Scheme $scheme;
-            proxy_set_header X-Forwarded-Host $host:$server_port;
+            proxy_set_header X-Forwarded-Host $http_host;
             proxy_set_header X-Forwarded-Proto https;
             proxy_pass         http://tangerine;
         }
 
+```
+
+**Use `$http_host` for `X-Forwarded-Host`, not `$host:$server_port` and not `$host`.** Tangerine compares
+this header with the browser's `Origin` and refuses any editor request where they differ, with
+`403 {"error":"forbidden_origin"}`. `$http_host` is exactly what the browser asked for, with a port only
+when the site is not on the default one, so it always matches. `$host:$server_port` adds `:443`, which
+browsers never send. `$host` drops a non-default port such as `:8443`. Neither one survives a Docker port
+mapping, because nginx only sees its own side of the mapping.
+
+To check a running site, send a request without signing in. The first command must answer `401`, and
+the second must answer `403`:
+```
+curl -s -o /dev/null -w '%{http_code}\n' -H "Origin: https://My.Domain.com" https://My.Domain.com/api/group-x/couch/group-x/_all_docs
+curl -s -o /dev/null -w '%{http_code}\n' -H "Origin: https://evil.example" https://My.Domain.com/api/group-x/couch/group-x/_all_docs
 ```
 Save the file and exit vi
 

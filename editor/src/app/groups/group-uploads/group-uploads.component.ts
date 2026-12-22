@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Component, OnInit } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-group-uploads',
   templateUrl: './group-uploads.component.html',
   styleUrls: ['./group-uploads.component.css']

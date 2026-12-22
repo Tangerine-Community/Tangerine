@@ -3,7 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SharedModule } from './shared/shared.module';
-import {HttpModule} from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 
 describe('AppController', () => {
   let appController: AppController;

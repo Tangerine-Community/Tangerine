@@ -1,0 +1,180 @@
+# Sync settings
+
+The Sync settings decide how tablets in a group register, what they upload, and what they download.
+Open them from **Configure → Sync**. The page has three parts:
+
+- **Sync Setup**: the sync mode, registration and what trusted users download, for the whole group.
+- **Form Sync**: which forms come back down to tablets.
+- **Improved Devices**: approve, lock or block users. See [Improved Devices](improved-devices.md).
+
+## Sync Setup
+
+Nothing is saved until you press **Save**.
+
+### Sync mode
+
+- **As Is** keeps the group's current behaviour: the shared upload token and one-way sync.
+- **Improved** turns on two-way sync, registration control and per-user trust.
+
+Moving a group to Improved cannot be undone. Once the group is saved as Improved, the Sync mode box is
+no longer shown.
+
+### Registration: Open or Closed
+
+The page shows two cards side by side: **Registration** on the left, and **Personal and Generic QR
+code registration** on the right.
+
+**Open (no PII collected)**: anyone can register on a tablet with no code. New users are untrusted
+and upload-only. A user you trust gets back at most the records they collected, never records by
+location. The QR card is greyed out and cannot be used. Choose Closed to use codes or to sync by
+location.
+
+<img src="../media/sync-setup-open.jpg" alt="Sync Setup with Open registration: the QR card is greyed out" width="570">
+
+**Closed (PII collected)**: a code is required to register. Choose what a user downloads once trusted
+in **Sync once trusted**:
+
+| Choice | What tablets do |
+|---|---|
+| **Upload only** | Upload records to the server. Nothing comes back down. |
+| **Upload + download own records** | Upload records, and download the records the user collected. |
+| **Upload + download by location** | Upload records, and download the records at the user's locations. |
+
+<img src="../media/sync-setup-closed.jpg" alt="Sync Setup with Closed registration: Registration card and QR card side by side" width="570">
+
+⚠️ For downloads to work, turn on **Download** for the forms in [Form Sync](#form-sync). If no form is
+turned on, no records come down to tablets, not even the user's own. The page shows this message.
+
+### Generic QR and Personal QR codes
+
+A Closed group can use both kinds of code at the same time.
+
+- **Generic QR**: one code for the whole group, for people with no profile yet. Type a code or press
+  **Generate**, then print or show the QR. A person who registers with it is **untrusted**: they can
+  collect data, but nothing uploads or downloads until you press **Confirm** for them on
+  [Improved Devices](improved-devices.md). Until then their records stay on the tablet and the sync
+  shows an error. This is true for every **Sync once trusted** choice. Change the code to stop the old one working; leave it empty if only
+  personal codes may register.
+- **Personal QR codes**: one code per person, for people you created. A person who registers with it
+  is **trusted at once**. Create the people first, by a Roster import or by creating accounts, then
+  give each person their Personal QR.
+- **Claim-by-field (optional)**: the name of a user-profile input (for example `phone`). A person
+  registering types their value (their phone number, say), and it is matched against the profiles you
+  created. A match is trusted at once. Leave it blank to switch it off.
+
+If a person presents both a personal code and the generic code, the personal code wins and they are
+trusted.
+
+Press **Check who has a QR code** at the end of the QR card to see every person below the two cards:
+who has no code yet, who was given one but has not used it, who used it, and which values are shared by
+two people (neither can register until each has their own). From there you can create, replace, print
+or back up codes. Each code is shown once; a lost code is replaced, never recovered.
+
+<img src="../media/sync-setup-qr-results.jpg" alt="Check who has a QR code: the list opens below both cards" width="570">
+
+### Create, replace and back up codes
+
+The list below the cards has tabs: **Everyone**, **No code yet**, **Given out, not used**, **Used**,
+**Revoked** and **Duplicate value**.
+
+- **Filter** by name, value or place. **On a device** narrows the list to **Everyone**,
+  **Confirmed (registered)** or **Not yet registered**. **Location** narrows it to one place.
+- **Back up all live codes** downloads every live code in the group as a CSV. Keep the file safe: anyone
+  holding it can register as those people.
+- Tick the people who need a code. These switches change what happens:
+    - **Replace codes that were given out but not used yet (lost or unprinted slips)**: the old code stops
+      working at once.
+    - **Also replace codes that were already used**: lets a registered person register again on another
+      device. For one person, allow a second device on [Improved Devices](improved-devices.md) instead.
+    - **Use each person's** *field* **from their profile as their code, instead of a random one**: shown
+      when **Claim-by-field** is set. Such a value is easier to guess than a random code.
+    - **Only people imported from the roster**: skips people who registered themselves or were added by
+      hand.
+- Tick **I am ready to print and hand these out**, then click **Create codes for** *N* **people** (or
+  **Replace codes for** *N* **people**).
+- **Print** the new codes or **Download CSV**. Each code is shown once.
+
+See [Registration and login](../../data-collector/registration.md) for what the user sees on the tablet.
+
+### What the tablet shows
+
+- **Open group**: registration starts at **Your details**. There is no code step.
+- **Closed group**: registration starts at the code step, and there is no way to register without a
+  code.
+- **Every group**: each registration screen has **I already have an account — sign in**.
+
+<img src="../media/tablet-register-open.jpg" alt="Tablet registration in an Open group: no code step, with the sign-in link" width="570">
+
+### Registering offline
+
+Online, the tablet always follows the setting on the server. Offline, it follows the setting in the
+release it is running:
+
+| The tablet's release says | Offline | Online |
+|---|---|---|
+| **Open** | Can register, on that tablet only. If the group is still Open, the account settles once the tablet is online. | Follows the server. |
+| **Closed** | Cannot register. The tablet says it needs a connection and creates nothing. | Follows the server. |
+
+- **Changing Open to Closed:** release the app again right after you save. A tablet that is offline
+  and still runs the old release treats the group as Open, and can register a person on that tablet
+  only. When the tablet comes online, the server refuses that registration: the person cannot sync,
+  and their records stay on that tablet. Ask them to register again with a code.
+- **Changing Closed to Open:** no action needed. An offline tablet asks for a code until it goes
+  online, then shows the Open screen.
+
+## Form Sync
+
+Open **Configure → Sync → Form Sync**. Every form in the group has one box, **Download**.
+
+⚠️ **If no form is turned on, no records come down to tablets, not even the user's own.** Turn on
+Download for each form whose records should come back. Uploading always works, on or off. In a group
+upgraded from v3.32 most forms are off, and a new form starts off.
+
+| Download | What tablets get |
+|---|---|
+| **Off** | The form's records are uploaded and never come back down. |
+| **On** | The form's records come back down to the users who may have them (see the next table). |
+
+A form being on is not enough by itself. The user must also be confirmed, and gets only:
+
+| Records | When |
+|---|---|
+| At the user's own locations | The user is set to **Upload + download by location**, in a Closed group |
+| Collected by the user | **Sync records created by this user** is on |
+| Collected at a location | The location is marked **Collected here** in the user's sync scope, in a Closed group |
+| Assigned to the user | By the roster, in a Closed group |
+
+Records of other locations never come down: the server always limits a form to the user's locations.
+A record saved without a location reaches only the user who collected it, the users it is assigned to
+and those with **Collected here** for the place it was collected.
+
+**User profiles** cannot be set to Download: a tablet already receives the profile of the person signed
+in on it. If a group has it on, the screen shows a warning with a **Switch off** button.
+
+## A user's sync scope
+
+Open **Deploy → Device users**, choose a user, then **Sync scope**. There you set:
+
+- the user's **locations**, and for each one **Upload only** or **Upload + download by location**, and
+  whether it includes the locations below it;
+- **Sync records created by this user (any location)**: recommended. It lets the user get their own
+  records back on a new tablet.
+
+⚠️ For downloads to work, turn on **Download** for the forms in [Form Sync](#form-sync). If no form is
+turned on, no records come down to tablets, not even the user's own. The page shows this message.
+
+In an Open group, the locations are saved but not used: the user gets only their own records. The
+page says so. The locations take effect when you switch the group to Closed.
+
+## When a change reaches tablets
+
+- **Form Sync**, and a user's **trust or sync scope**: at the tablet's next sync. No release needed.
+- **Sync Setup**: the server applies it at the next sync. The tablet's own screens (sign-in,
+  registration) follow it only after the next release of the group.
+
+## See also
+
+- [Improved Devices](improved-devices.md)
+- [User management](user-management.md)
+- [Registration and login](../../data-collector/registration.md)
+- Administrators and developers: [How improved sync works](../../developer/improved-sync.md#configuration-what-is-set-where)

@@ -1,15 +1,70 @@
-.tangy-full-width {
-  width: 95%;
-}
-span.tangy-foreground-secondary {
-  padding-top: 0.3rem;
+.card {
+  margin: 8px 0 16px;
 }
 
-a.faux-anchor,
-span.faux-anchor {
-  cursor: pointer;
+/* Card headers match Sync Setup: blue header bar, white text, clipped to the card corners. */
+mat-card {
+  overflow: hidden;
+}
+mat-card-header {
+  background: var(--primary-color-lighter);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+mat-card-title,
+mat-card-subtitle {
+  color: var(--accent-text-color);
+}
+/* Title/subtitle sit in Material's header-text slot; the button lands after it, pushed right. */
+.header-with-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-action {
+  margin-left: auto;
 }
 
-.mat-raised-button {
-  margin-left: 8px;
+.metadata-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.metadata-table th,
+.metadata-table td {
+  text-align: left;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.metadata-table th {
+  color: #6D6E71;
+  font-weight: 500;
+}
+.actions-col {
+  width: 96px;
+  text-align: right;
+  white-space: nowrap;
+}
+.mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.empty {
+  color: #6D6E71;
+  font-size: 13px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.form-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Orange like the Sync Setup presets. The header button sits on blue, so it needs its own fill. */
+.orange.mat-mdc-raised-button:not([disabled]) {
+  background-color: var(--accent-color);
+  color: var(--accent-text-color);
 }

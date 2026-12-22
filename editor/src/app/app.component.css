@@ -174,3 +174,13 @@ mat-sidenav:not(.mat-drawer-opened) {
 mat-list-item {
   width: 100%;
 }
+
+.language-button {
+  min-width: 48px;
+  font-weight: 500;
+}
+/* White on the orange toolbar; mat-button otherwise paints its label in the theme colour. */
+.language-button,
+.account-button {
+  color: #fff !important;
+}

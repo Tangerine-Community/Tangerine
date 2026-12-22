@@ -1,3 +1,4 @@
 ###### Requirements for mkdocs ######`
 mkdocs-git-revision-date-localized-plugin
 mkdocs-awesome-pages-plugin
+mkdocs-redirects

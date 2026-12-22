@@ -2,6 +2,7 @@ import { MatTable } from '@angular/material/table';
 import { Component, OnInit, Input, Output, EventEmitter, ViewChild, OnChanges } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-dynamic-table',
   templateUrl: './dynamic-table.component.html',
   styleUrls: ['./dynamic-table.component.css']
@@ -12,6 +13,10 @@ export class DynamicTableComponent implements OnInit, OnChanges {
   @Output() rowEdit: EventEmitter<any> = new EventEmitter<any>();
   @Output() rowDelete: EventEmitter<any> = new EventEmitter<any>();
   @Output() rowArchive: EventEmitter<any> = new EventEmitter<any>();
+  // Improved SP1 (feat/sp1-two-way-sync) — opt-in extra row action: jump to a user's sync scope.
+  // Inert (no menu item, no column) unless the host sets showSyncScopeAction.
+  @Output() rowSyncScope: EventEmitter<any> = new EventEmitter<any>();
+  @Input() showSyncScopeAction = false
   @Input() data:Array<any> = []
   @Input() columnLabels = {}
   @Input() hideActionBar
@@ -68,6 +73,9 @@ export class DynamicTableComponent implements OnInit, OnChanges {
   }
   onRowArchive(row) {
     this.rowArchive.emit(row)
+  }
+  onRowSyncScope(row) {
+    this.rowSyncScope.emit(row)
   }
 
 

@@ -2,28 +2,28 @@
   <iron-icon icon="clear" class="back-to-cases" (click)="goBackToCases()"></iron-icon>
   <span [innerHTML]="primaryText|unsanitizeHtml"></span>
   <span *ngIf="showingCaseEventList" class="case-action-container">
-    <span class="case-archived-text" *ngIf="caseInstance.archived">[ Archived ]</span>
+    <span class="case-archived-text" *ngIf="caseInstance.archived">{{ '[ Archived ]' | translate }}</span>
     <mwc-icon class="case-action-menu" [matMenuTriggerFor]="rootMenu" (click)="showMenu()">more_vert</mwc-icon>
     <mat-menu #rootMenu="matMenu">
       <button mat-menu-item disabled>
-        <span>Case Actions</span>
+        <span>{{ 'Case Actions' | translate }}</span>
       </button>
       <div *appHasAPermission="let i;group:groupId; permission:'can_delete_cases'">
         <button mat-menu-item (click)="deleteCase()">
           <mwc-icon>delete</mwc-icon>
-          <span>Delete</span>
+          <span>{{ 'Delete' | translate }}</span>
         </button>
       </div>
       <div *appHasAPermission="let i;group:groupId; permission:'can_archive_cases'">
         <button mat-menu-item (click)="archiveCase()" *ngIf="!caseInstance.archived">
           <mwc-icon>archive</mwc-icon>
-          <span>Archive</span>
+          <span>{{ 'Archive' | translate }}</span>
         </button>
       </div> 
       <div *appHasAPermission="let i;group:groupId; permission:'can_unarchive_cases'">
         <button mat-menu-item (click)="unarchiveCase()" *ngIf="caseInstance.archived">
           <mwc-icon>unarchive</mwc-icon>
-          <span>Unarchive</span>
+          <span>{{ 'Unarchive' | translate }}</span>
         </button>
       </div>
     </mat-menu>

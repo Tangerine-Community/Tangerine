@@ -4,9 +4,9 @@
       <mwc-icon [innerHTML]="renderedTemplateListItemIcon" slot="item-icon"></mwc-icon>
       <div>
         <div><span>{{ query.queryText }}</span> </div>
-        <div secondary><strong>Case ID:</strong> {{ query.associatedCaseName }}&nbsp;&nbsp;<strong>Event:</strong> {{ query.associatedEventName }}&nbsp;&nbsp;<strong>Form:</strong> {{ query.associatedFormName }}&nbsp;&nbsp;<strong>Status:</strong> {{ query.queryStatus }}</div>
+        <div secondary><strong>{{ 'Case ID:' | translate }}</strong> {{ query.associatedCaseName }}&nbsp;&nbsp;<strong>{{ 'Event:' | translate }}</strong> {{ query.associatedEventName }}&nbsp;&nbsp;<strong>{{ 'Form:' | translate }}</strong> {{ query.associatedFormName }}&nbsp;&nbsp;<strong>{{ 'Status:' | translate }}</strong> {{ query.queryStatus }}</div>
       </div>
-      <button  routerLink = '{{ query.queryLink }}' type="submit">{{ query.queryStatus === 'Open' ? 'View Query' : 'View Response'}}</button>&nbsp;&nbsp;<button routerLink = '{{ query.associatedFormLink }}' type="submit">Open Form</button>
+      <button  routerLink = '{{ query.queryLink }}' type="submit">{{ (query.queryStatus === 'Open' ? 'View Query' : 'View Response') | translate }}</button>&nbsp;&nbsp;<button routerLink = '{{ query.associatedFormLink }}' type="submit">{{ 'Open Form' | translate }}</button>
     </div>
 
   </div>

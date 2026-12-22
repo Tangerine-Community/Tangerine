@@ -11,3 +11,8 @@
   </mat-menu>
 </div>
 <div #container> </div>
+
+<div class="tangy-form-progress" *ngIf="showFormProgress" role="progressbar"
+     [attr.aria-valuenow]="formProgress" aria-valuemin="0" aria-valuemax="100">
+  <div class="tangy-form-progress__bar" [style.width.%]="formProgress"></div>
+</div>

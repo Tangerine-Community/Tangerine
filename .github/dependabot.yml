@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # Keep GitHub Actions pins current (weekly PRs). This is what stops the
+  # workflow actions from going stale/retired the way codeql-action@v1 did,
+  # and will surface updates for the @master third-party actions too.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
+      - "github-actions"

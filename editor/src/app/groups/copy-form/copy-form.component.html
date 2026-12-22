@@ -1,2 +1,3 @@
 <tangy-select (change)="onSelect()" #selectElement>
 </tangy-select>
+<p class="copy-form-error" *ngIf="error" role="alert" style="color: #b00020">{{ error | translate }}</p>

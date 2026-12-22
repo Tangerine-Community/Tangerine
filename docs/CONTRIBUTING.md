@@ -1,6 +1,6 @@
 # How to Contribute Documentation
 
-Documentation in Tangerine is managed using the same process as all code contributions. In short, all changes should be completed within a feature-branch or fork of Tangerine and submitted as a pull request to the "next" branch.
+Documentation in Tangerine is managed using the same process as all code contributions. In short, all changes should be completed within a feature-branch or fork of Tangerine and submitted as a pull request to the `main` branch.
 
 ## Documentation Overview
 
@@ -26,19 +26,23 @@ nav:
 
 ## Setting up your Environment for Local Documentation Development
 
-Since Tangerine documentation is written in Markdown it's not necessary to have a full local development environment setup to add or modify documentation. That said, if you're making significant changes you may desire to have the ability to build the documentation locally. If you are on Mac OS, you will first need to install python 3. [This tutorial](https://opensource.com/article/19/5/python-3-default-mac) worked great for RJ. Make sure to follow the "What to do" section, not the others. Then in the top level tangerine directory, run the following commands to install dependencies. If any of the commands fail, try running the failed command again (that worked for R.J.). 
+Because the documentation is Markdown, you do not need a full development environment to add or change a page. To build the docs locally you need Python 3. In the top level `Tangerine` directory, install the dependencies. These are the same packages the documentation build uses (`.github/workflows/build-docs.yml`).
 
-```
-pip install mkdocs
-pip install mkdocs-material
-pip install mkdocs-git-revision-date-localized-plugin
-pip install mkdocs-awesome-pages-plugin
-pip install mkdocs-minify-plugin
+```bash
+pip install mkdocs-material mkdocs-minify-plugin
+pip install -r mkdocs-requirements.txt
 ```
 
-Now you have everything installed, get started viewing content by running the following in the `tangerine` root directory (not the `tangerine/docs/` directory!)...
+`mkdocs-requirements.txt` installs the awesome-pages, redirects and git-revision-date-localized plugins. The plugins `mkdocs.yml` enables are `search`, `awesome-pages`, `minify` and `redirects`.
 
-```
+If a command fails, run it again. Then start the local server from the `Tangerine` root directory, not from `docs/`:
+
+```bash
 mkdocs serve
 ```
 
+The site is at `http://127.0.0.1:8000`.
+
+## Help links
+
+The editor links to `https://docs.tangerinecentral.org/help/<id>/`. Each id is a redirect in the `redirect_maps` table of `mkdocs.yml`. If you rename or move a page that a help id points to, update that table. A server test (`server/src/modules/help-links.spec.js`) fails when a help id points to a missing page or heading.

@@ -56,6 +56,8 @@ export class UserDatabase {
       tangerineModifiedByUserId: this.userId,
       tangerineModifiedByDeviceId: this.deviceId,
       tangerineModifiedOn: Date.now(),
+      // An edit must upload again. Sync writes the stamp through the raw upsert, never through here.
+      uploadDatetime: '',
       buildId: this.buildId,
       deviceId: this.deviceId,
       groupId: this.groupId,
@@ -63,12 +65,34 @@ export class UserDatabase {
       // Backwards compatibility for sync protocol 1. 
       lastModified: Date.now()
     }
-    return await this.db.put({
+    const toWrite = {
       ...newDoc,
       ...this.attachHistoryToDocs
         ? { history: await this._calculateHistory(newDoc) }
         : { }
-    });
+    }
+    try {
+      return await this.db.put(toWrite);
+    } catch (error) {
+      if (!error || error.status !== 409) { throw error }
+      return await this.db.put(await this._mergeOntoCurrent(toWrite));
+    }
+  }
+
+  /**
+   * Recover from a 409 by writing onto the current document; sync stamps local records mid-edit.
+   * Provenance stamps must come from the persisted doc when this write lacks them, or the record becomes unpushable.
+   */
+  private async _mergeOntoCurrent (doc) {
+    const current = await this.db.get(doc._id)
+    return {
+      ...current,
+      ...doc,
+      _rev: current._rev,
+      ...(doc.createdBy ? {} : current.createdBy ? { createdBy: current.createdBy } : {}),
+      ...(doc.collectedAt ? {} : current.collectedAt ? { collectedAt: current.collectedAt } : {}),
+      ...(doc.location ? {} : current.location ? { location: current.location } : {})
+    }
   }
 
   async post(doc) {
@@ -77,6 +101,8 @@ export class UserDatabase {
       tangerineModifiedByUserId: this.userId,
       tangerineModifiedByDeviceId: this.deviceId,
       tangerineModifiedOn: Date.now(),
+      // An edit must upload again. Sync writes the stamp through the raw upsert, never through here.
+      uploadDatetime: '',
       buildId: this.buildId,
       deviceId: this.deviceId,
       groupId: this.groupId,

@@ -10,15 +10,17 @@ import { TangerineFormsService } from '../services/tangerine-forms.service';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 import { ServerConfigService } from 'src/app/shared/_services/server-config.service';
+import { isLocked, toggleDownload, profileDownloadOn, switchOffProfileDownload } from './forms-sync-rules';
 
 
 @Component({
+  standalone: false,
   selector: 'app-group-forms-sync',
   templateUrl: './group-forms-sync.component.html',
   styleUrls: ['./group-forms-sync.component.css']
 })
 export class GroupFormsSyncComponent implements OnInit, AfterViewInit {
-  title = _TRANSLATE("Sync Settings")
+  title = _TRANSLATE("Form Sync")
   breadcrumbs:Array<Breadcrumb> = []
   forms;
   groupId;
@@ -48,8 +50,12 @@ export class GroupFormsSyncComponent implements OnInit, AfterViewInit {
   async ngOnInit() {
     this.breadcrumbs = [
       <Breadcrumb>{
-        label: _TRANSLATE('Sync Settings'),
+        label: _TRANSLATE('Sync'),
         url: `sync`
+      },
+      <Breadcrumb>{
+        label: _TRANSLATE('Form Sync'),
+        url: `sync/forms`
       }
     ]
     this.route.params.subscribe(async params => {
@@ -81,32 +87,27 @@ export class GroupFormsSyncComponent implements OnInit, AfterViewInit {
     this.archivedForms = this.forms.filter(form => form.archived);
   }
 
-  async toggleTwoWaySyncOnForm(groupId, formId) {
-    const forms = await this.tangerineForms.getFormsInfo(groupId);
-    const updatedForms = <Array<TangerineFormInfo>>forms.map(form => {
-      return form.id === formId 
-        ? form.couchdbSyncSettings.enabled 
-          ? {
-            ...form,
-            couchdbSyncSettings: {
-              enabled: true,
-              filterByLocation: true,
-              push: true,
-              pull: form.couchdbSyncSettings.pull ? false : true
-            }
-          }
-          : {
-            ...form,
-            couchdbSyncSettings: {
-              enabled: true,
-              filterByLocation: true,
-              push: true,
-              pull: false
-            }
-          }
-        : form
-    })
-    await this.tangerineForms.saveFormsInfo(this.groupId, updatedForms)
+  isLocked = isLocked;
+  lockedTitle = _TRANSLATE("a tablet only ever receives the profile of the person signed in on it, never anyone else's.");
+
+  get profileDownloadOn(): boolean {
+    return profileDownloadOn(this.forms || []);
+  }
+
+  toggleDownload(formId: string) { return this.saveWith(forms => toggleDownload(forms, formId)); }
+
+  switchOffProfileDownload() { return this.saveWith(switchOffProfileDownload); }
+
+  /** Re-read forms.json before each save (another tab may have changed it), save, then refresh the lists. */
+  private async saveWith(rule: (forms: Array<TangerineFormInfo>) => Array<TangerineFormInfo>) {
+    try {
+      const forms = await this.tangerineForms.getFormsInfo(this.groupId);
+      await this.tangerineForms.saveFormsInfo(this.groupId, <Array<TangerineFormInfo>>rule(forms));
+    } catch (error) {
+      this.errorHandler.handleError(_TRANSLATE('Could not save sync setup.'));
+    }
+    // After a refusal too: puts the switches back to what is actually stored.
+    await this.getForms();
   }
 
 }

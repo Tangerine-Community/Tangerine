@@ -12,6 +12,7 @@ export enum FIRST_SYNC_STATUS {
 
 
 @Component({
+  standalone: false,
   selector: 'app-device-sync',
   templateUrl: './device-sync.component.html',
   styleUrls: ['./device-sync.component.css']

@@ -2,17 +2,17 @@
 <div id="container">
   <form class="form">
     <mat-form-field class="example-full-width">
-      <mat-label>Title</mat-label>
-      <input matInput placeholder="Template Title" [(ngModel)]="csvTemplateTitle" name="title" required>
+      <mat-label>{{'Title'|translate}}</mat-label>
+      <input matInput [placeholder]="'Template Title'|translate" [(ngModel)]="csvTemplateTitle" name="title" required>
     </mat-form-field>
     <mat-form-field appearance="fill">
-      <mat-label>Form</mat-label>
+      <mat-label>{{'Form'|translate}}</mat-label>
       <select matNativeControl required (change)="onFormIdSelect($event)" [(ngModel)]="formId" name="formId">
         <option value="" selected></option>
         <option *ngFor="let formInfo of formsInfo" [value]="formInfo.id">{{formInfo|formTitleFromInfo}}</option>
       </select>
     </mat-form-field> 
-    <h2 *ngIf="formId">Included Columns</h2>
+    <h2 *ngIf="formId">{{'Included Columns'|translate}}</h2>
     <ol  class="headers">
       <li *ngFor="let header of headers">
         <table>
@@ -30,7 +30,7 @@
       </li>
     </ol>
     <span *ngIf="removedHeaders.length > 0">
-      <h2>Excluded Columns</h2>
+      <h2>{{'Excluded Columns'|translate}}</h2>
       <ol  class="headers">
         <li *ngFor="let header of removedHeaders">
           <table>
@@ -48,6 +48,6 @@
         </li>
       </ol>
     </span>
-    <paper-button class="button" (click)="onSubmit()">submit</paper-button>
+    <paper-button class="button" (click)="onSubmit()">{{'submit'|translate}}</paper-button>
   </form>
 </div>

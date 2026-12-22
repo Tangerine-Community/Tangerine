@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-const prewarmViews = require('couchdb-wedge/lib/PreWarmViews.js')
+const prewarmViews = require('./lib/prewarm-views.js')
 if (process.argv[2] === '--help') {
   console.log('Usage:')
   console.log('       index-all-group-views')

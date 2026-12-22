@@ -10,6 +10,7 @@ import { fromEvent, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
 
 @Component({
+  standalone: false,
   selector: 'app-add-user-to-a-group',
   templateUrl: './add-user-to-a-group.component.html',
   styleUrls: ['./add-user-to-a-group.component.css']
@@ -74,6 +75,7 @@ export class AddUserToAGroupComponent implements OnInit, AfterViewInit {
       this.router.navigate([`groups/${this.groupId}`]);
     } catch (error) {
       console.log(error);
+      this.errorHandler.handleError(_TRANSLATE('Could not add user to group.'));
     }
   }
   onSelectChange(role, value) {

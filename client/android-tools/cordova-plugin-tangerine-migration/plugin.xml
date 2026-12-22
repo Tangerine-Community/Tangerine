@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="cordova-plugin-tangerine-migration" version="1.0.0">
+  <name>Tangerine Migration</name>
+  <description>Lets an allowed newer Tangerine app ask this app for its data, behind a signed permission slip.</description>
+  <license>GPL-3.0</license>
+  <platform name="android">
+    <config-file target="res/xml/config.xml" parent="/*">
+      <feature name="TangerineMigration">
+        <param name="android-package" value="org.tangerinecentral.migration.MigrationPlugin" />
+        <param name="onload" value="true" />
+      </feature>
+    </config-file>
+    <config-file target="AndroidManifest.xml" parent="/manifest">
+      <queries>
+        <package android:name="org.tangerinecentral.app" />
+        <package android:name="org.tangerinecentral.tangerine" />
+      </queries>
+    </config-file>
+    <config-file target="AndroidManifest.xml" parent="/manifest/application">
+      <activity-alias android:name="org.tangerinecentral.migration.MigrationEntry"
+                      android:targetActivity=".MainActivity"
+                      android:exported="true">
+        <intent-filter>
+          <action android:name="org.tangerinecentral.action.MIGRATE" />
+          <category android:name="android.intent.category.DEFAULT" />
+        </intent-filter>
+      </activity-alias>
+      <provider android:name="org.tangerinecentral.migration.MigrationFileProvider"
+                android:authorities="${applicationId}.migration.provider"
+                android:exported="false"
+                android:grantUriPermissions="true">
+        <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                   android:resource="@xml/tangerine_migration_paths" />
+      </provider>
+    </config-file>
+    <source-file src="src/android/org/tangerinecentral/migration/MigrationPlugin.java" target-dir="src/org/tangerinecentral/migration" />
+    <source-file src="src/android/org/tangerinecentral/migration/MigrationGate.java" target-dir="src/org/tangerinecentral/migration" />
+    <source-file src="src/android/org/tangerinecentral/migration/MigrationSlip.java" target-dir="src/org/tangerinecentral/migration" />
+    <source-file src="src/android/org/tangerinecentral/migration/MigrationKeys.java" target-dir="src/org/tangerinecentral/migration" />
+    <source-file src="src/android/org/tangerinecentral/migration/MigrationFileProvider.java" target-dir="src/org/tangerinecentral/migration" />
+    <resource-file src="src/android/res/tangerine_migration_paths.xml" target="res/xml/tangerine_migration_paths.xml" />
+  </platform>
+</plugin>

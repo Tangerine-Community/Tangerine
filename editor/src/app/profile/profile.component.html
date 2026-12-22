@@ -1,6 +1,6 @@
 <div class="mat-color--amber color-header clearfix">
     <div class="color-explanation mat-color-text--white">
-        <h4>Profile</h4>
+        <h4>{{ 'Profile' | translate }}</h4>
     </div>
 </div>
 <div class="mat-grid mat-grid--no-spacing">
@@ -14,7 +14,7 @@
             <div *ngIf="profile">
                 <mat-card mat-shadow="4" *ngIf="isPaid">
                     <mat-card-title [class.payment-highlight]="isPaid">
-                        <h2 mat-card-title-text>Welcome!</h2>
+                        <h2 mat-card-title-text>{{ 'Welcome!' | translate }}</h2>
                     </mat-card-title>
                     <mat-card-subtitle>
                         <div>
@@ -24,44 +24,44 @@
                 </mat-card>
                 <mat-card mat-shadow="4">
                     <mat-card-title>
-                        <h2 mat-card-title-text>Member</h2>
+                        <h2 mat-card-title-text>{{ 'Member' | translate }}</h2>
                     </mat-card-title>
                     <mat-card-subtitle>
                         <div>
                             {{profile.firstName}} {{profile.firstName}}<br/>
-                            Email: {{profile.email}}<br/>
-                            Organization Name: {{profile.organizationName}}<br/>
-                            Organization Type: {{profile.organizationType}}<br/>
-                            Title: {{profile.title}}<br/>
-                            Location: {{profile.state}}, {{profile.location}} <button (click)="edit()">Edit</button><br/>
-                            Email Opt Out: {{profile.emailOptOut}}
+                            {{ 'Email:' | translate }} {{profile.email}}<br/>
+                            {{ 'Organization Name:' | translate }} {{profile.organizationName}}<br/>
+                            {{ 'Organization Type:' | translate }} {{profile.organizationType}}<br/>
+                            {{ 'Title:' | translate }} {{profile.title}}<br/>
+                            {{ 'Location:' | translate }} {{profile.state}}, {{profile.location}} <button (click)="edit()">{{ 'Edit' | translate }}</button><br/>
+                            {{ 'Email Opt Out:' | translate }} {{profile.emailOptOut}}
                         </div>
                     </mat-card-subtitle>
                 </mat-card>
 
                 <mat-card mat-shadow="4">
                     <mat-card-title>
-                        <h2 mat-card-title-text>Site</h2>
+                        <h2 mat-card-title-text>{{ 'Site' | translate }}</h2>
                     </mat-card-title>
                     <mat-card-subtitle>
                     <div>
-                         URL: {{profile.url}}<br/>
-                         Username: {{profile.username}}<br/>
+                         {{ 'URL:' | translate }} {{profile.url}}<br/>
+                         {{ 'Username:' | translate }} {{profile.username}}<br/>
                     </div>
                     </mat-card-subtitle>
                 </mat-card>
                 <mat-card mat-shadow="4">
                     <mat-card-title>
-                        <h2 mat-card-title-text>Plan</h2>
+                        <h2 mat-card-title-text>{{ 'Plan' | translate }}</h2>
                     </mat-card-title>
                     <mat-card-subtitle>
                         <div [class.payment-highlight]="isPaid">
-                            Plan: {{profile.officialPlan}}<br/>
-                            Plan Description: {{profile.planDescription}}<br/>
-                            Plan Expiry: {{profile.planExpiry | date:'medium'}}<br/>
-                            Last Paid Amount: ${{profile.officialLastPaidAmount}} on {{profile.officialLastPaidDate | date:'medium'}}<br/>
-                            Payment Reference: {{profile.pnref}}<br/>
-                            Initial Registration: {{profile.initialRegistration | date:'medium'}}
+                            {{ 'Plan:' | translate }} {{profile.officialPlan}}<br/>
+                            {{ 'Plan Description:' | translate }} {{profile.planDescription}}<br/>
+                            {{ 'Plan Expiry:' | translate }} {{profile.planExpiry | date:'medium'}}<br/>
+                            {{ 'Last Paid Amount: $' | translate }}{{profile.officialLastPaidAmount}} {{ 'on' | translate }} {{profile.officialLastPaidDate | date:'medium'}}<br/>
+                            {{ 'Payment Reference:' | translate }} {{profile.pnref}}<br/>
+                            {{ 'Initial Registration:' | translate }} {{profile.initialRegistration | date:'medium'}}
                        </div>
                     </mat-card-subtitle>
                 </mat-card>

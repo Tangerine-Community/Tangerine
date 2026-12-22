@@ -1,0 +1,333 @@
+<div id="header">
+  <div id="header-inner">
+    <img id="logo" src='./logo.png'/>
+  </div>
+</div>
+
+<div class="wizard-content container">
+  <div class="group content-inner">
+
+    <!-- Stepper -->
+    <div class="stepper" *ngIf="step <= 5">
+      <!-- Rows carry their own step number so a skipped Location step just disappears. -->
+      <ng-container *ngFor="let s of stepperSteps; let i = index">
+        <div class="stepper-step" [class.active]="step === s.step" [class.done]="step > s.step">
+          <span class="stepper-dot">{{step > s.step ? '✓' : i + 1}}</span>
+          <span class="stepper-label">{{s.label|translate}}</span>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- ── Step 1: Access code ─────────────────────────────────────────────────────────── -->
+    <div *ngIf="step === 1">
+      <h2>{{'Join'|translate}} {{groupLabel}}</h2>
+      <p>{{'Register to collect and sync data on this device.'|translate}}</p>
+
+      <!-- Code entry and the QR scanner sit on ONE line: type the code, or tap the compact scan
+           button beside it. The scanner itself still expands to full width underneath. -->
+      <div class="code-row" [class.disabled]="noCodeOn">
+        <mat-form-field class="code-field" subscriptSizing="dynamic">
+          <input matInput type="text" class="entry-code-input" [(ngModel)]="entryCode" [disabled]="noCodeOn"
+            (ngModelChange)="onCodeInput()" (blur)="runPrecheck()" name="entryCode"
+            autocomplete="off" autocapitalize="characters">
+          <mat-label>{{'Enter your access code'|translate}}</mat-label>
+        </mat-form-field>
+        <button mat-button class="scan-button" [disabled]="noCodeOn" (click)="toggleScanner()">
+          <i class="material-icons">qr_code_scanner</i>
+          <span>{{showScanner ? ('Hide'|translate) : ('Scan QR'|translate)}}</span>
+        </button>
+      </div>
+      <div #qrSlot class="qr-slot" *ngIf="showScanner"></div>
+
+      <div class="precheck-feedback">
+        <!-- Typed, not yet checked: under 4 characters or still inside the 600ms debounce. Next is
+             disabled here, so the row has to say why rather than leaving a dead button. -->
+        <span *ngIf="precheckState === 'idle' && entryCode.trim().length > 0" class="checking">{{'Finish entering your code…'|translate}}</span>
+        <span *ngIf="precheckState === 'checking'" class="checking">{{'Checking code…'|translate}}</span>
+        <span *ngIf="precheckState === 'accepted' && !claimMode" class="ok">✓ {{'Code accepted.'|translate}}</span>
+        <span *ngIf="precheckState === 'accepted' && claimMode" class="ok">✓ {{'Recognized — you will register as a pre-approved user.'|translate}}</span>
+        <!-- `pending` with something typed means nothing could match it (no code is configured, and
+             a claim value that resolved would not have landed here) — the same answer as `invalid`
+             from the user's side, so it gets the same message rather than none. -->
+        <span *ngIf="(precheckState === 'invalid' || (precheckState === 'pending' && entryCode.trim().length > 0)) && !claimError" class="err">✗ {{"That code isn't recognized. Check it and try again."|translate}}</span>
+        <span *ngIf="claimError" class="err">✗ {{claimError}}</span>
+        <span *ngIf="precheckState === 'code_required' && codeRequired" class="err">{{'This group requires an access code to register.'|translate}}</span>
+        <span *ngIf="precheckState === 'offline' && noCodeOffered" class="warn">{{"Can't reach the server to check the code. Connect and check again, or use I don't have a code."|translate}}</span>
+        <span *ngIf="precheckState === 'offline' && !noCodeOffered" class="warn">{{"Can't reach the server to check the code. Connect and check again."|translate}}</span>
+      </div>
+
+      <!-- S3d: once-only QR already used → deliberate additional-device confirmation for the same person. -->
+      <div *ngIf="secondDeviceOffer" class="second-device-offer">
+        <p class="warn">{{'This code was already used to register a device.'|translate}}</p>
+        <p *ngIf="secondDevicePersonName">{{'If this is another device for'|translate}} <strong>{{secondDevicePersonName}}</strong>, {{'sign in with the username and password you set on your first device.'|translate}}</p>
+        <p *ngIf="!secondDevicePersonName">{{'If this is another device for the same person, sign in with the username and password set on the first device.'|translate}}</p>
+        <div class="wizard-buttons">
+          <button mat-raised-button class="auth-secondary" (click)="declineSecondDevice()">{{'CANCEL'|translate}}</button>
+          <button mat-raised-button color="accent" class="auth-primary" (click)="confirmSecondDevice()">{{'SIGN IN'|translate}}</button>
+        </div>
+      </div>
+
+      <!-- Claim mode: show who this device is being registered as, and skip the no-code path. -->
+      <p *ngIf="claimMode && displayName" class="hint claim-as">{{'Registering as'|translate}}: <strong>{{displayName}}</strong></p>
+
+      <mat-slide-toggle *ngIf="noCodeOffered" class="no-code-toggle" color="accent"
+        [checked]="noCodeOn" (change)="setNoCode($event.checked)">{{"I don't have a code"|translate}}</mat-slide-toggle>
+      <p class="hint" [class.under-toggle]="noCodeOffered" *ngIf="!secondDeviceOffer && !noCodeOn">{{"Ask your supervisor for the group's access code or QR."|translate}}</p>
+      <p *ngIf="noCodeOn" class="hint under-toggle">{{'You can still register — an admin will review and activate your account.'|translate}}</p>
+      <p class="have-account"><a routerLink="/account-signin">{{'I already have an account — sign in'|translate}}</a></p>
+
+      <div class="wizard-buttons" *ngIf="!secondDeviceOffer">
+        <button mat-raised-button class="auth-secondary" (click)="cancel()">{{'CANCEL'|translate}}</button>
+        <button mat-raised-button color="accent" class="auth-primary" [disabled]="advancing || !codeAcceptable" (click)="next()">{{(codeStepAction === 'check_again' ? 'Check again' : 'NEXT')|translate}}</button>
+      </div>
+    </div>
+
+    <!-- ── Step 2: Your details ────────────────────────────────────────────────────────── -->
+    <div *ngIf="step === 2">
+      <h2>{{'Your details'|translate}}</h2>
+      <!-- No separate display name: it was always the same as the username, so the username IS the
+           name shown to the team (register() stamps `display_name` from it). -->
+      <mat-form-field class="full-width">
+        <input matInput type="text" required [(ngModel)]="username" name="username" (blur)="checkUsername()" autocapitalize="none">
+        <mat-label>
+          <i class="material-icons app-input-icon">face</i>
+          <span>{{'Username'|translate}}</span>
+        </mat-label>
+      </mat-form-field>
+      <!-- ⚠️ FINDING 71 — THIS BELONGS TO THE USERNAME FIELD AND HAS TO SIT UNDER IT. These two spans
+           used to live in the `precheck-feedback` block below, which is two fields further down: past
+           the username hint, past the whole email input, and past the email hint. So an invalid
+           username disabled NEXT while its explanation rendered somewhere the teacher was not looking,
+           and the screen read as a button that had stopped working for no reason. The server-collision
+           box stays down there — it is a paragraph with its own input and button, not a field error. -->
+      <div class="precheck-feedback">
+        <span *ngIf="usernameError" class="err">✗ {{usernameError|translate}}</span>
+        <span *ngIf="!usernameError && usernameTaken" class="err">✗ {{'That username is already used on this device.'|translate}}</span>
+        <!-- Finding 85: the field is rewritten to the storable form and used to say nothing, so the
+             teacher registered under a name she did not type. A notice, not an error — the corrected
+             name is registrable and NEXT stays enabled. -->
+        <span *ngIf="!usernameError && !usernameTaken && usernameAdjusted" class="note">{{'Your username will be'|translate}} <strong>{{username}}</strong> — {{'a username cannot contain spaces.'|translate}}</span>
+      </div>
+      <p class="hint">{{'You will use this to log in on this device, and it is the name shown to your team.'|translate}}</p>
+      <mat-form-field class="full-width">
+        <input matInput type="email" [(ngModel)]="email" name="email" autocapitalize="none">
+        <mat-label>
+          <i class="material-icons app-input-icon">mail</i>
+          <span>{{'Email (optional)'|translate}}</span>
+        </mat-label>
+      </mat-form-field>
+      <p class="hint">{{'Optional — lets you sign in with your email later.'|translate}}</p>
+      <div class="precheck-feedback">
+        <!-- Username collision (server): someone already registered this name here or on another
+             device. Simple, non-scary two-choice — sign in to MERGE, or take another name.
+             ⚠️ THE "THIS WAS ME" HALF IS FOR MANUAL REGISTRATION ONLY. A personal code is bound to
+             ONE profile, so in claim mode the code has already settled who this teacher is and a
+             clash always means somebody ELSE holds the name. Offering to sign in there points her at
+             a stranger's account — and /account-signin adopts that profile. She keeps the "no" half:
+             take another name, one tap, and registration carries on. -->
+        <div *ngIf="usernameTakenOnServer && !usernameTaken" class="collision-box">
+          <p>{{'We see someone already used'|translate}} <strong>{{username}}</strong>.</p>
+          <p *ngIf="!claimMode">
+            {{'If this was you — here or on another device — sign in and we’ll link this device to that account.'|translate}}
+            <a routerLink="/account-signin">{{'This was me — sign in →'|translate}}</a>
+          </p>
+          <p *ngIf="!claimMode">{{'If it wasn’t you, pick a different username (you can edit this):'|translate}}</p>
+          <p *ngIf="claimMode">{{'Here’s another one (you can edit this):'|translate}}</p>
+          <mat-form-field class="full-width">
+            <input matInput type="text" [(ngModel)]="suggestedUsername" name="suggestedUsername" autocapitalize="none">
+            <mat-label><span>{{'Suggested username'|translate}}</span></mat-label>
+          </mat-form-field>
+          <button mat-stroked-button type="button" (click)="applySuggestedUsername()">
+            {{'Use this username'|translate}}
+          </button>
+        </div>
+      </div>
+      <div class="wizard-buttons">
+        <button mat-raised-button class="auth-secondary" (click)="back()">{{'BACK'|translate}}</button>
+        <button mat-raised-button color="accent" class="auth-primary"
+          [disabled]="advancing || !username.trim() || !!usernameError || usernameTaken || usernameTakenOnServer" (click)="next()">{{'NEXT'|translate}}</button>
+      </div>
+    </div>
+
+    <!-- ── Step 3: Create a password ───────────────────────────────────────────────────── -->
+    <div *ngIf="step === 3">
+      <h2>{{'Create a password'|translate}}</h2>
+      <mat-form-field class="full-width">
+        <input matInput [type]="hidePassword ? 'password' : 'text'" required [(ngModel)]="password" name="password">
+        <mat-label>
+          <i class="material-icons app-input-icon">lock_open</i>
+          <span>{{'Password'|translate}}</span>
+        </mat-label>
+        <mat-icon class="material-icons" matSuffix (click)="hidePassword = !hidePassword">{{hidePassword ? 'visibility_off' : 'visibility'}}</mat-icon>
+      </mat-form-field>
+      <mat-form-field class="full-width">
+        <input matInput [type]="hidePassword ? 'password' : 'text'" required [(ngModel)]="confirmPassword" name="confirmPassword">
+        <mat-label>
+          <i class="material-icons app-input-icon">lock</i>
+          <span>{{'Confirm password'|translate}}</span>
+        </mat-label>
+      </mat-form-field>
+      <div class="precheck-feedback">
+        <span *ngIf="passwordPolicyError" class="err">{{passwordPolicyError}}</span>
+        <span *ngIf="!passwordPolicyError && confirmPassword && !passwordsMatch" class="err">{{'Passwords do not match.'|translate}}</span>
+      </div>
+      <p class="hint">{{"You'll enter this every time you open the app on this device."|translate}}</p>
+
+      <mat-form-field class="full-width">
+        <input matInput type="text" required [(ngModel)]="securityAnswer" name="securityAnswer">
+        <mat-label>
+          <i class="material-icons app-input-icon">security</i>
+          <span>{{securityQuestionText}}</span>
+        </mat-label>
+      </mat-form-field>
+      <p class="hint">{{'Lets you reset your password later without losing your data.'|translate}}</p>
+
+      <div class="wizard-buttons">
+        <button mat-raised-button class="auth-secondary" (click)="back()">{{'BACK'|translate}}</button>
+        <button mat-raised-button color="accent" class="auth-primary"
+          [disabled]="advancing || !passwordStepValid" (click)="next()">{{'NEXT'|translate}}</button>
+      </div>
+    </div>
+
+    <!-- ── Step 4: Where are you assigned? ─────────────────────────────────────────────── -->
+    <div *ngIf="step === 4">
+      <h2>{{'Where are you assigned?'|translate}}</h2>
+
+      <!-- Claim mode: the admin already assigned these locations on the pre-created profile; show
+           them read-only so the user can't self-widen their scope (S3d spec). -->
+      <ng-container *ngIf="claimMode">
+        <p class="hint">{{'Your supervisor has already assigned your locations. They cannot be changed here.'|translate}}</p>
+        <div class="claim-scope">
+          <div class="claim-scope-row" *ngFor="let label of claimedScopeLabels">
+            <i class="material-icons">place</i> {{label}}
+          </div>
+          <p class="hint" *ngIf="claimedScopeLabels.length === 0">{{'No specific locations assigned — your supervisor set this up for you.'|translate}}</p>
+        </div>
+        <div class="wizard-buttons">
+          <button mat-raised-button class="auth-secondary" (click)="back()">{{'BACK'|translate}}</button>
+          <button mat-raised-button color="accent" class="auth-primary" (click)="next()">{{'NEXT'|translate}}</button>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="!claimMode">
+      <ng-container>
+        <p class="hint">{{'Add each place at this level. You can add more than one.'|translate}}</p>
+        <div #scopeContainer>
+          <div class="scope-entry" *ngFor="let entry of scopeEntries; let i = index; trackBy: trackByEntry">
+            <div class="loc-slot"></div>
+            <button mat-button class="remove-entry" *ngIf="scopeEntries.length > 1" (click)="removeScopeEntry(i)">
+              <i class="material-icons">close</i> {{'Remove'|translate}}
+            </button>
+          </div>
+        </div>
+        <button mat-raised-button class="auth-secondary add-another" (click)="addScopeEntry()">
+          <i class="material-icons">add</i> {{'Add another place'|translate}}
+        </button>
+        <p class="hint">{{'Your records will be labeled with the first place you add.'|translate}}</p>
+      </ng-container>
+
+      <div class="wizard-buttons">
+        <button mat-raised-button class="auth-secondary" (click)="back()">{{'BACK'|translate}}</button>
+        <button mat-raised-button color="accent" class="auth-primary" [disabled]="advancing || !locationStepValid" (click)="next()">{{'NEXT'|translate}}</button>
+      </div>
+      </ng-container>
+    </div>
+
+    <!-- ── Step 5: Review ──────────────────────────────────────────────────────────────── -->
+    <div *ngIf="step === 5">
+      <h2>{{'Review'|translate}}</h2>
+      <table class="review-table">
+        <tr>
+          <td>{{'Username'|translate}}</td><td>{{username}}</td>
+        </tr>
+        <tr *ngIf="requiresLocation && !claimMode">
+          <td>{{'Sync locations'|translate}}</td>
+          <td>
+            <div *ngFor="let entry of scopeEntries">{{labelFor(entry.path)}}</div>
+          </td>
+        </tr>
+        <tr *ngIf="claimMode">
+          <td>{{'Sync locations'|translate}}</td>
+          <td>
+            <div *ngFor="let label of claimedScopeLabels">{{label}}</div>
+            <div *ngIf="claimedScopeLabels.length === 0">{{'Set by your supervisor'|translate}}</div>
+          </td>
+        </tr>
+        <tr>
+          <td>{{'Access code'|translate}}</td>
+          <td>
+            <span *ngIf="claimMode">{{'Pre-approved (QR / ID)'|translate}}</span>
+            <span *ngIf="!claimMode">{{entryCode && !noCode ? '••••••' : ('None — needs approval'|translate)}}</span>
+          </td>
+        </tr>
+      </table>
+      <p *ngIf="!claimMode">{{'When you tap Register, your account is created on this device and sent for activation.'|translate}}</p>
+      <p *ngIf="claimMode">{{'When you tap Register, your account is created on this device and activated automatically.'|translate}}</p>
+      <div class="precheck-feedback">
+        <span *ngIf="errorMessage" class="err">{{errorMessage}}</span>
+      </div>
+      <div class="wizard-buttons">
+        <button mat-raised-button class="auth-secondary" [disabled]="registering" (click)="back()">{{'BACK'|translate}}</button>
+        <button mat-raised-button color="accent" class="auth-primary" [disabled]="registering" (click)="register()">
+          {{registering ? ('Registering…'|translate) : ('REGISTER'|translate)}}
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Step 6: Finish ──────────────────────────────────────────────────────────────── -->
+    <div *ngIf="step === 6" class="finish">
+      <div *ngIf="finishOutcome === 'activated'">
+        <i class="material-icons finish-icon ok-icon">check_circle</i>
+        <h2>{{"You're all set!"|translate}}</h2>
+        <p>{{'Your account is active and your device is syncing now.'|translate}}</p>
+        <p *ngIf="renamedFrom" class="renamed-note">
+          {{'Your username has changed. Sign in with this username from now on:'|translate}}
+          <strong>{{username}}</strong>
+        </p>
+        <!-- The button waits on that sync (capped), so she does not land on a roster that is merely
+             not-pulled-yet and read it as "I have no classes". -->
+        <button mat-raised-button color="accent" class="auth-primary" [disabled]="preparing" (click)="start()">
+          {{ preparing ? ('GETTING YOUR CLASSES…'|translate) : ('START'|translate) }}
+        </button>
+      </div>
+      <div *ngIf="finishOutcome === 'pending'">
+        <i class="material-icons finish-icon pending-icon">hourglass_top</i>
+        <h2>{{'Registration submitted'|translate}}</h2>
+        <p *ngIf="rejectedAfterCreate">{{"Your access code couldn't be verified, but your account was saved on this device."|translate}}</p>
+        <p>{{'An admin will review and activate your account. You can start collecting now — your entries stay safe on this device and upload once you are activated.'|translate}}</p>
+        <button mat-raised-button color="accent" class="auth-primary" (click)="start()">{{'START COLLECTING'|translate}}</button>
+      </div>
+      <div *ngIf="finishOutcome === 'rejected'">
+        <i class="material-icons finish-icon err-icon">error_outline</i>
+        <h2>{{"We couldn't verify your code"|translate}}</h2>
+        <p>{{'The access code was not accepted. Check it with your supervisor and try again.'|translate}}</p>
+        <div class="wizard-buttons">
+          <button mat-raised-button class="auth-secondary" (click)="cancel()">{{'CANCEL'|translate}}</button>
+          <button mat-raised-button color="accent" class="auth-primary" (click)="backToCode()">{{'BACK TO CODE'|translate}}</button>
+        </div>
+      </div>
+      <!--
+        NOT the same screen as 'offline'. Nothing was saved and no account exists: in a locked group a
+        code has to be checked by the server, and registering against an unchecked one is what mints a
+        duplicate profile. Her answers are still on the form, so BACK TO CODE resumes where there is
+        signal rather than starting over.
+      -->
+      <div *ngIf="finishOutcome === 'needs_connection'">
+        <i class="material-icons finish-icon err-icon">cloud_off</i>
+        <h2>{{'No connection'|translate}}</h2>
+        <p>{{'Your code has to be checked before you can register, and this device cannot reach the server. Your answers are saved on this screen — try again where there is a network signal.'|translate}}</p>
+        <div class="wizard-buttons">
+          <button mat-raised-button class="auth-secondary" (click)="cancel()">{{'CANCEL'|translate}}</button>
+          <button mat-raised-button color="accent" class="auth-primary" (click)="backToCode()">{{'TRY AGAIN'|translate}}</button>
+        </div>
+      </div>
+      <div *ngIf="finishOutcome === 'offline'">
+        <i class="material-icons finish-icon pending-icon">cloud_off</i>
+        <h2>{{'Saved on this device'|translate}}</h2>
+        <p>{{'You are registered on this device. Your registration will be sent automatically when the device is back online.'|translate}}</p>
+        <button mat-raised-button color="accent" class="auth-primary" (click)="start()">{{'CONTINUE'|translate}}</button>
+      </div>
+    </div>
+
+  </div>
+</div>

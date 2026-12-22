@@ -50,9 +50,9 @@ export class TangyFormService {
   }
 
   async getResponsesByFormId(formId:string, limit:number = 99999999, skip:number = 0) {
-    return <Array<any>>await this.httpClient.get(`/api/${this.groupId}/responsesByFormId/${formId}/${limit}/${skip}`).toPromise()
+    return <Array<any>>await this.httpClient.get(`/group-responses/byFormId/${this.groupId}/${encodeURIComponent(formId)}?limit=${limit}&skip=${skip}`).toPromise()
     /*
-    return Array<TangyFormResponseModel>(<Array<any>>await this.httpClient.get(`/api/${groupId}/responsesByFormId/${formId}/${limit}/${skip}`).toPromise())
+    return Array<TangyFormResponseModel>(<Array<any>>await this.httpClient.get(`/group-responses/byFormId/${groupId}/${encodeURIComponent(formId)}?limit=${limit}&skip=${skip}`).toPromise())
       .map((doc) => new TangyFormResponseModel(doc))
     */
   }

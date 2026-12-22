@@ -65,12 +65,27 @@ async function go() {
       ]
     }
   })
+  // The assignment axis (`accessUserIds`): for `db.find()` in reports, CSV and the reconciler; replication needs no index.
+  console.log('Creating index for field of accessUserIds')
+  await createIndex({
+    index: {
+      fields: [
+        'accessUserIds'
+      ]
+    }
+  })
   let indexDidIndex = true
   try {
     // Trigger the index to be indexed.
     await db.find({
       selector: {
         'form.id': ''
+      },
+      limit: 1
+    })
+    await db.find({
+      selector: {
+        accessUserIds: { $elemMatch: { $eq: '' } }
       },
       limit: 1
     })

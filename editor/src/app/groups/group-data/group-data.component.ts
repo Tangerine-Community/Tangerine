@@ -7,20 +7,27 @@ import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.
 import { HttpClient } from '@angular/common/http';
 import { AppConfig } from '../../../../../client/src/app/shared/_classes/app-config.class';
 import { FormInfo } from 'src/app/tangy-forms/classes/form-info.class';
+import { moduleSectionsFor } from '../module-sections';
+import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 
 @Component({
+  standalone: false,
   selector: 'app-group-data',
   templateUrl: './group-data.component.html',
   styleUrls: ['./group-data.component.css']
 })
 export class GroupDataComponent implements OnInit {
 
-  title = 'Data'
+  title = _TRANSLATE('Data')
   breadcrumbs:Array<Breadcrumb> = []
   config:any = { enabledModules: [] }
   ready = false
   groupId;
   showUploads:boolean
+  // Data-area menus each enabled module declares in its manifest (slot: data), from the group's
+  // EFFECTIVE enabled set -- so e.g. Roster shows a Data card only when the roster module is on for
+  // this group. Same generic render as the Configure area; a module adds its own card, no core edit.
+  moduleSections:Array<any> = []
 
   constructor(
     private serverConfig: ServerConfigService,
@@ -31,11 +38,14 @@ export class GroupDataComponent implements OnInit {
   ) { }
 
   async ngOnInit() {
-    const process = this.processMonitor.start('group-data', 'Loading...')
+    const process = this.processMonitor.start('group-data', _TRANSLATE('Loading...'))
     this.config = await this.serverConfig.getServerConfig()
     this.groupId = this.route.snapshot.paramMap.get('groupId');
-    const forms = <Array<FormInfo>>await this.http.get('./assets/forms.json').toPromise()
-    const appConfig = <AppConfig>await this.http.get('./assets/app-config.json').toPromise()
+    // Fetch this group's content (not the editor's bundled /assets, which has no forms.json /
+    // app-config.json — that path 404s under base-href "/"). Matches app-config.service and
+    // feedback.service, which read the group-scoped content endpoint.
+    const forms = <Array<FormInfo>>await this.http.get(`/editor/${this.groupId}/content/forms.json`).toPromise()
+    const appConfig = <AppConfig>await this.http.get(`/editor/${this.groupId}/content/app-config.json`).toPromise()
     // Show uploads if this is not a Case module group or if it is a Case module group and there is a form listed for being created independent of a Case.
     if (
       appConfig.homeUrl !== 'case-home' ||
@@ -44,6 +54,12 @@ export class GroupDataComponent implements OnInit {
       this.showUploads = true
     } else {
       this.showUploads = false
+    }
+    try {
+      const manifests:any = await this.http.get(`/api/${this.groupId}/modules`).toPromise()
+      this.moduleSections = moduleSectionsFor(manifests, 'data', this.groupId)
+    } catch (e) {
+      this.moduleSections = []
     }
     this.ready = true
     this.processMonitor.stop(process.id)

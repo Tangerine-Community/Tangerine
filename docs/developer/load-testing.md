@@ -34,9 +34,9 @@ You may need to modify the templates to suit the docs you wish to generate.
 
 ### Case generation
 
-You may create a group for testing using the `create-group` command. See the [creating clean dev conntent](../developer/creating-clean-dev-content.md) doc for more information. There is a case-module option that creates generic case forms. You may also use your own custom group forms. 
+You may create a group for testing using the `create-group` command. See [Content sets](content-sets.md) and [Local development](local-development.md). Case generation is legacy, to be upgraded. It needs a group with case forms and a `case-export.json` in the group directory.
 
-Case generation uses a case-export.json file placed in the group directory as the template for record generation. To create this json file, generate a PWA and create a new case. While viewing the case, open the javascript console and use the `copy(await this.caseService.export())` command to copy the json. Then paste this data into a case-export.json file. Please note that some groups, such as those created by the case-module mentioned earlier, already have a case-export.json file; however, you may be testing for different scenarios so feel free to create your own. 
+Case generation uses a case-export.json file placed in the group directory as the template for record generation. To create this json file, generate a PWA and create a new case. While viewing the case, open the javascript console and use the `copy(await this.caseService.export())` command to copy the json. Then paste this data into a case-export.json file. Some content sets already include a case-export.json file. You can create your own for other scenarios. 
 
 Create or modify the custom-generators.js file if you have different variable substitutions. This file exports:
 - customGenerators: An object that has custom functions you may define

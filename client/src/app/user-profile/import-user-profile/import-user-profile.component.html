@@ -1,13 +1,3 @@
-<p>
-  <paper-input [disabled]="state === STATE_SYNCING" name="user-short-code" label="{{'Enter the provided import code'|translate}}" #userShortCode></paper-input>
-  <paper-button [disabled]="state === STATE_SYNCING" (click)="onSubmit()">{{'submit'|translate}}</paper-button>
-</p>
-<p *ngIf="state === STATE_SYNCING">
-  {{'Synced'|translate}} {{processedDocs}} {{'of'|translate}} {{totalDocs}}
-</p>
-<p *ngIf="state === STATE_NOT_FOUND" class="err">
-  {{'Record with import code'|translate}} {{shortCode}}  {{'not found.'|translate}}
-</p>
-<p *ngIf="state === STATE_ERROR" class="err">
-  {{'Import not successful. Click Submit to retry.' |translate}}
+<p class="err">
+  {{'Profile import is no longer available on this sync setting. Install the latest app and ask your administrator to turn on Upload + own records sync.'|translate}}
 </p>

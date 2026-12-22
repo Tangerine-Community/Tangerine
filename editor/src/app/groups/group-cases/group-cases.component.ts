@@ -26,13 +26,14 @@ export const FORM_TYPES_INFO = [
 ]
 
 @Component({
+  standalone: false,
   selector: 'app-group-cases',
   templateUrl: './group-cases.component.html',
   styleUrls: ['./group-cases.component.css']
 })
 export class GroupCasesComponent implements OnInit {
 
-  title = 'Cases'
+  title = _TRANSLATE('Cases')
   breadcrumbs:Array<Breadcrumb> = []
   formsInfo:Array<FormInfo>
   formTypesInfo:Array<any>

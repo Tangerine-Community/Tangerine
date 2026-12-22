@@ -1,6 +1,6 @@
 import { GroupDevice } from './../../shared/classes/group-device.class';
 import { GroupDeviceService } from './../../shared/services/group-device/group-device.service';
-import { Controller, All, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body } from '@nestjs/common';
 const log = require('tangy-log').log
 
 @Controller('group-device-manage')
@@ -10,40 +10,41 @@ export class GroupDeviceManageController {
     private readonly groupDeviceService: GroupDeviceService
   ) { }
 
-  @All('list/:groupId')
+  @Get('list/:groupId')
   async list(@Param('groupId') groupId) {
     return await this.groupDeviceService.list(groupId)
   }
 
-  @All('create/:groupId')
+  @Post('create/:groupId')
   async create(@Param('groupId') groupId:string, @Body('deviceData') deviceData:any):Promise<GroupDevice> {
     return await this.groupDeviceService.create(groupId, deviceData)
   }
 
-  @All('read/:groupId/:deviceId')
+  @Get('read/:groupId/:deviceId')
   async read(@Param('groupId') groupId, @Param('deviceId') deviceId) {
     return await this.groupDeviceService.read(groupId, deviceId)
   }
 
-  @All('update/:groupId')
+  @Post('update/:groupId')
   async update(@Param('groupId') groupId, @Body('device') device:GroupDevice) {
     const freshDevice = await this.groupDeviceService.update(groupId, device)
     return freshDevice
   }
 
-  @All('reset/:groupId/:deviceId')
+  // POST only: a GET would let a link or <img> on any same-site page spend the admin's cookie (run-4 #9).
+  @Post('reset/:groupId/:deviceId')
   async reset(@Param('groupId') groupId, @Param('deviceId') deviceId) {
     const freshDevice = await this.groupDeviceService.reset(groupId, deviceId)
     return freshDevice
   }
 
-  @All('delete/:groupId/:deviceId')
+  @Post('delete/:groupId/:deviceId')
   async delete(@Param('groupId') groupId:string, @Param('deviceId') deviceId:string) {
     await this.groupDeviceService.delete(groupId, deviceId)
     return {} 
   }
 
-  @All('did-sync/:groupId/:deviceId/:token/:version')
+  @Post('did-sync/:groupId/:deviceId/:token/:version')
   async didSync(@Param('groupId') groupId, @Param('deviceId') deviceId, @Param('token') token, @Param('version') version) {
     try {
       if (!await this.groupDeviceService.tokenDoesMatch(groupId, deviceId, token)) {
@@ -58,7 +59,7 @@ export class GroupDeviceManageController {
     }
   }
 
-  @All('did-sync-error/:groupId/:deviceId/:token/:version/:error')
+  @Post('did-sync-error/:groupId/:deviceId/:token/:version/:error')
   async didSyncError(@Param('groupId') groupId, @Param('deviceId') deviceId, @Param('token') token, @Param('version') version, @Param('error') error) {
     try {
       if (!await this.groupDeviceService.tokenDoesMatch(groupId, deviceId, token)) {
@@ -73,7 +74,7 @@ export class GroupDeviceManageController {
     }
   }
 
-  @All('did-update/:groupId/:deviceId/:token/:version')
+  @Post('did-update/:groupId/:deviceId/:token/:version')
   async didUpdate(@Param('groupId') groupId, @Param('deviceId') deviceId, @Param('token') token, @Param('version') version) {
     try {
       if (!await this.groupDeviceService.tokenDoesMatch(groupId, deviceId, token)) {
@@ -88,7 +89,7 @@ export class GroupDeviceManageController {
     }
   }
 
-  @All('register/:groupId/:deviceId/:token')
+  @Post('register/:groupId/:deviceId/:token')
   async register(@Param('groupId') groupId:string, @Param('deviceId') deviceId:string, @Param('token') token:string) {
     try {
       if (!await this.groupDeviceService.tokenDoesMatch(groupId, deviceId, token)) {
@@ -103,7 +104,7 @@ export class GroupDeviceManageController {
     }
   }
 
-  @All('unregister/:groupId/:deviceId/:token')
+  @Post('unregister/:groupId/:deviceId/:token')
   async unregister(@Param('groupId') groupId:string, @Param('deviceId') deviceId:string, @Param('token') token:string) {
     try {
       if (!await this.groupDeviceService.tokenDoesMatch(groupId, deviceId, token)) {

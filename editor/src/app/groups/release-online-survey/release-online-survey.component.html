@@ -1,34 +1,34 @@
-<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'online-survey'"></app-breadcrumb>
 <div style="margin-left: 15px;">
-  <h2>Instructions: </h2>
+  <h2>{{ 'Instructions:' | translate }}</h2>
 
   <div>
-    In the <strong>Published Surveys</strong> section, use the link
+    {{ 'In the' | translate }} <strong>{{ 'Published Surveys' | translate }}</strong> {{ 'section, use the link' | translate }}
     <button class="info-button">
       <i class="material-icons tangy-location-list-icon">link</i>
     </button> 
-    to share the survey with users.
-      Use the
+    {{ 'to share the survey with users.' | translate }}
+      {{ 'Use the' | translate }}
       <button class="info-button">
         <i class="material-icons tangy-location-list-icon">unpublished</i>
       </button>
-      button to "Un-publish" an online survey.
-      The 
+      {{ 'button to "Un-publish" an online survey.' | translate }}
+      {{ 'The' | translate }}
       <button class="info-button">
         <i class="material-icons tangy-location-list-icon">lock</i>
-      </button> button appears for surveys that require a Device User and Access Code.
+      </button> {{ 'button appears for surveys that require a Device User and Access Code.' | translate }}
   </div>
 
   <div>
-    In the <strong>Unpublish Surveys</strong> section, click the
+    {{ 'In the' | translate }} <strong>{{ 'Unpublish Surveys' | translate }}</strong> {{ 'section, click the' | translate }}
     <button class="info-button">
       <i class="material-icons tangy-location-list-icon">published_with_changes</i>
     </button>
-    button to "Publish" an online survey. It will then be listed in the Published Surveys section.
-    To 'Publish' a survey and require a Device User to provide an Access Code, click the 
+    {{ 'button to "Publish" an online survey. It will then be listed in the Published Surveys section.' | translate }}
+    {{ 'To \'Publish\' a survey and require a Device User to provide an Access Code, click the' | translate }}
     <button class="info-button">
       <i class="material-icons tangy-location-list-icon">lock</i>
-    </button> button.
+    </button> {{ 'button.' | translate }}
   </div>
 
   <div>
@@ -50,7 +50,7 @@
     <span>{{form.updatedOn|date :'medium'}}
     </span>
 
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'" style="width: 5em">
+    <span *appHasAPermission="let i;group:group._id; permission:'can_access_releases'" style="width: 5em">
       <button mat-icon-button (click)="unPublishSurvey(form.id)" class="unpublished-button">
         <i class="material-icons mat-32 tangy-location-list-icon">unpublished</i>
       </button>
@@ -66,7 +66,7 @@
     <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
     <span class="tangy-spacer" [innerHTML]="form|formTitleFromInfo|unsanitizeHtml"></span>
     <span >{{form.updatedOn|date :'medium'}}
-    <span *appHasAPermission="let i;group:group._id; permission:'can_manage_forms'">
+    <span *appHasAPermission="let i;group:group._id; permission:'can_access_releases'">
       <button mat-icon-button (click)="publishSurvey(form.id, form.title, false)">
         <i class="material-icons mat-32 tangy-location-list-icon">published_with_changes</i>
       </button>

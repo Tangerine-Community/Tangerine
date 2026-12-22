@@ -6,6 +6,7 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 
 @Component({
+  standalone: false,
   selector: 'app-update-group-roles',
   templateUrl: './update-group-roles.component.html',
   styleUrls: ['./update-group-roles.component.css']
@@ -27,7 +28,7 @@ export class UpdateGroupRolesComponent implements OnInit {
     this.groupId = this.route.snapshot.paramMap.get('groupId');
     this.role = await this.authenticationService.findRoleByName(this.groupId, this.roleName);
     this.title = `${_TRANSLATE('Update Role:')} ${this.role.role}`
-    const permissions = await this.authenticationService.getPermissionsList();
+    const permissions = await this.authenticationService.getGroupPermissionsList(this.groupId);
     this.permissionsList = permissions['groupPermissions'].sort();
     this.breadcrumbs = [
       <Breadcrumb>{
@@ -53,8 +54,13 @@ export class UpdateGroupRolesComponent implements OnInit {
     }
   }
   async submit() {
-    this.authenticationService.updateRoleInGroup(this.groupId, this.role);
-    this.errorHandler.handleError('Role Updated Successfully');
-    this.router.navigate([`groups/${this.groupId}/configure/security`]);
+    try {
+      // Awaited: it used to announce success before the save even returned.
+      await this.authenticationService.updateRoleInGroup(this.groupId, this.role);
+      this.errorHandler.handleError('Role Updated Successfully');
+      this.router.navigate([`groups/${this.groupId}/configure/security`]);
+    } catch (error) {
+      console.error(error);
+    }
   }
 }

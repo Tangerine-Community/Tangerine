@@ -1,4 +1,16 @@
 # Bootstrapping Tangerine
 
-During a recent Angular 8 upgrade process, we had to change how Tangerine initializes. If Tangerine is running inside a Cordova app, it must wait until the 'deviceReady' event is emitted. Our earlier method of doing this in main.ts is no longer possible; therefore, we are intercepting the Service initialization process by using APP_INITIALIZER to pause the app while Cordova loads. Here is the [relevant comit](https://github.com/Tangerine-Community/Tangerine/commit/14ae469e15292e34515a67737d347bca80b966c1). For more information, view the [Predefined tokens and multiple provider](https://angular.io/guide/dependency-injection-providers#predefined-tokens-and-multiple-providers) section in the Angular documentation.
+Tangerine pauses Angular start-up until the platform is ready. Inside a Cordova app it waits for the `deviceready` event. It then starts SQLCipher or CryptoPouch if the device uses one, reads `changes_batch_size` from the app config and configures the update channel.
 
+The pause is an `APP_INITIALIZER` provider in `client/src/app/app.module.ts`. It calls `AppInit.Init()` in `client/src/app/app-init.ts`. Angular does not create the root component until that promise resolves.
+
+```ts
+providers: [
+  AppInit,
+  { provide: APP_INITIALIZER, useFactory: initializeApp1, deps: [AppInit], multi: true }
+]
+```
+
+In a browser (not Cordova) `Init()` does not wait for `deviceready`. It still starts CryptoPouch when the device is set up for it, and reads `changes_batch_size` from the app config.
+
+If you add start-up work that must finish before any screen renders, put it in `AppInit.Init()`. For Angular's description of the token, see [APP_INITIALIZER](https://angular.dev/api/core/APP_INITIALIZER).

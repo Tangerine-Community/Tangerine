@@ -24,6 +24,7 @@ interface ParticipantInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-event',
   templateUrl: './event.component.html',
   styleUrls: ['./event.component.css'],

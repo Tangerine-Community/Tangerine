@@ -6,7 +6,7 @@ const fs = require('fs');
 const readFile = promisify(fs.readFile);
 const tangyModules = require('../index.js')()
 const createGroupDatabase = require('../../create-group-database.js')
-const groupsList = require('/tangerine/server/src/groups-list.js')
+const groupsList = require('../../groups-list.js')
 
 module.exports = {
   name: 'rshiny',

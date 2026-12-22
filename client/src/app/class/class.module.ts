@@ -19,6 +19,7 @@ import {MatToolbarModule} from '@angular/material/toolbar';
 import {CdkTableModule} from "@angular/cdk/table";
 import {SharedModule} from "../shared/shared.module";
 import {DashboardService} from "./_services/dashboard.service";
+import {TeachApiService} from "./_services/teach-api.service";
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatPaginatorModule} from '@angular/material/paginator';
 import {MatPaginationIntlService} from "./_services/mat-pagination-intl.service";
@@ -53,6 +54,7 @@ import { AttendanceScoresComponent } from './attendance/attendance-scores/attend
 import { BehaviorCheckComponent } from './attendance/behavior-check/behavior-check.component';
 import { StudentDetailsComponent } from './attendance/student-details/student-details.component';
 import {MatBottomSheetModule} from '@angular/material/bottom-sheet';
+import { ClassHeaderComponent } from './class-header/class-header.component';
 
 // Locale support
 import { registerLocaleData } from '@angular/common';
@@ -92,11 +94,8 @@ registerLocaleData(localeEsGt);
     //   useFactory: adapterFactory,
     // }),
   ],
-  declarations: [DashboardComponent, StudentSubtestReportComponent, StudentGroupingReportComponent, FeedbackDialog, PageNotFoundComponent, StudentProgressTableComponent, TaskReportComponent, ClassConfigComponent, ClassFormComponent, ClassFormsPlayerComponent, AttendanceComponent, GradesComponent, ProgressBarColor, AttendanceDashboardComponent, AttendanceCheckComponent, AttendanceNavComponent, AttendanceScoresComponent, BehaviorCheckComponent, StudentDetailsComponent],
-  entryComponents: [
-    StudentDetailsComponent
-  ],
-  providers: [UserService, ClassFormService, DashboardService, {
+  declarations: [DashboardComponent, StudentSubtestReportComponent, StudentGroupingReportComponent, FeedbackDialog, PageNotFoundComponent, StudentProgressTableComponent, TaskReportComponent, ClassConfigComponent, ClassFormComponent, ClassFormsPlayerComponent, AttendanceComponent, GradesComponent, ProgressBarColor, AttendanceDashboardComponent, AttendanceCheckComponent, AttendanceNavComponent, AttendanceScoresComponent, BehaviorCheckComponent, StudentDetailsComponent, ClassHeaderComponent],
+  providers: [UserService, ClassFormService, DashboardService, TeachApiService, {
     provide: MatPaginatorIntl,
     useFactory: (translate) => {
       const service = new MatPaginationIntlService();

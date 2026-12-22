@@ -7,6 +7,7 @@ import { AppContext } from 'src/app/app-context.enum';
 import { TangyFormService } from 'src/app/tangy-forms/tangy-form.service';
 
 @Component({
+  standalone: false,
   selector: 'app-new-issue',
   templateUrl: './new-issue.component.html',
   styleUrls: ['./new-issue.component.css']

@@ -1,36 +1,33 @@
 #!/usr/bin/env node
-const Nano = require('nano');
-var Base64 = require('base-64');
+// CouchDB access rewritten from `nano` to the server's modern `axios` so that
+// the unmaintained nano/request dependency tree can be dropped. The CouchDB
+// HTTP API calls used here (destroy database, get doc, delete doc) map 1:1.
+const axios = require('axios');
 const fs = require('fs');
 const { exec } = require('child_process');
 const path = require('path');
 
-const url = process.env.T_COUCHDB_ENDPOINT;
+const url = (process.env.T_COUCHDB_ENDPOINT || '').replace(/\/$/, '');
 
-const opts = {
-	url: url,
-	parseUrl: false,
-	requestDefaults: {
-		// timeout: 10000,
-		headers: {
-			'User-Agent': 'couchmigrate',
-			'x-cloudant-io-priority': 'low'
-		}
+const couch = axios.create({
+	baseURL: url,
+	headers: {
+		'User-Agent': 'couchmigrate',
+		'x-cloudant-io-priority': 'low'
 	}
-}
-
-
-const nano = Nano(opts);
-const nanoGroups = Nano(opts);
+});
 
 const currentDate = new Date();
 const oneYearAgo = new Date(currentDate.getFullYear() - 1, currentDate.getMonth(), currentDate.getDate());
 var sum = 0
 
-let groupsToRemove = [
-	'group-770e11c3-8c49-4894-b16e-2a6291c74cfe',
-	'group-268d69ff-85af-40a9-a99d-83697931bc3d'
-]
+// Group ids come from the command line: `node remove-group.js <groupId> [<groupId> ...]`.
+// The caller (docker exec ... remove-group.js <groupId>) passes one id per invocation.
+let groupsToRemove = process.argv.slice(2)
+if (groupsToRemove.length === 0) {
+	console.error('Usage: node remove-group.js <groupId> [<groupId> ...]')
+	process.exit(1)
+}
 
 //for (var g=0; g < groupsToRemove.length; g++) {
 	
@@ -74,10 +71,10 @@ let groupsToRemove = [
 	//remnove db with provided name
 	async function removeDatabase(dbName) {
 		try {
-			const response = await nano.db.destroy(dbName);
+			await couch.delete('/' + encodeURIComponent(dbName));
 			console.log('Database removed:', dbName);
 		} catch (err) {
-			console.log('Error removing database:', err.reason);
+			console.log('Error removing database:', err.response ? err.response.data : err.message);
 		}
 	}
 
@@ -193,27 +190,20 @@ let groupsToRemove = [
 
 
 		 ////remove group from groups db
-		 nanoGroups.use('groups').get(dbName, async (err, doc) => {
-			if (err) {
-			  console.log(err.reason);
-			  return;
-			}
-		  
-			nanoGroups.use('groups').destroy(dbName, doc._rev, async (err, body) => {
-			  if (err) {
-				console.log(err.reason);
-				return;
-			  }
-		  
-			  console.log(`10. Document ${dbName} has been removed successfully.`);
-			});
-		  });
+		 try {
+			const { data: doc } = await couch.get('/groups/' + encodeURIComponent(dbName));
+			await couch.delete('/groups/' + encodeURIComponent(dbName) + '?rev=' + doc._rev);
+			console.log(`10. Document ${dbName} has been removed successfully.`);
+		 } catch (err) {
+			console.log(err.response ? err.response.data : err.message);
+		 }
 		
 		 // Remove all groups for this dbName
 		 console.log(`11. Removing all ${dbName}*.`);
 		 await removeDatabase(dbName);
 		 await removeDatabase(dbName + '-conflict-revs');
 		 await removeDatabase(dbName + '-devices');
+		 await removeDatabase(dbName + '-accounts');
 		 await removeDatabase(dbName + '-log');
 		 await removeDatabase(dbName + '-reporting');
 		 await removeDatabase(dbName + '-reporting-sanitized');

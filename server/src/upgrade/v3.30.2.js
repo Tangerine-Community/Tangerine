@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const fs = require('fs-extra')
+const { writeFormsList } = require('../forms/forms-list.js')
 const groupsList = require('/tangerine/server/src/groups-list.js')
 const util = require('util');
 const exec = util.promisify(require('child_process').exec)
@@ -32,7 +33,7 @@ async function go() {
           : [],
         ...forms
       ]
-      await fs.writeJson(`/tangerine/client/content/groups/${groupName}/forms.json`, forms)
+      writeFormsList(`/tangerine/client/content/groups/${groupName}/forms.json`, forms)
 
     } catch (e) {
       console.log(`Failed to update forms.json for group ${groupName}`)

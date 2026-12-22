@@ -42,7 +42,7 @@ describe('DeviceSetupComponent', () => {
       declarations: [  ]
     })
     .compileComponents();
-    languagesService = TestBed.get(LanguagesService)
+    languagesService = TestBed.inject(LanguagesService)
   }));
 
   beforeEach(async () => {

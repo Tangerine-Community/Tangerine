@@ -1,10 +1,78 @@
-@import '~@angular/material/theming';
+@use '@angular/material' as mat;
 
-$tangerine-app-primary: mat-palette($mat-blue, 700);
-$tangerine-app-accent:  mat-palette($mat-orange, 800);
-$tangerine-app-warn:    mat-palette($mat-red);
-$tangy-app-foreground:mat-palette($mat-green);
-$tangy-foreground-error-message:red;
-$tangy-foreground-success-message:green;
-$tangy-foreground-primary: #3c5b8d;
-$tangy-app-name:white
+/* RTI brand palettes (per Tangerine Visual Guidance).
+   Primary = RTI Blue #1E4F96 (900 = Navy #002E5F); Accent = Deep Orange #F26F10. */
+$md-rti-blue: (
+  50: #edf0f7,
+  100: #d2dbea,
+  200: #a5b8d5,
+  300: #7895c0,
+  400: #4b72ab,
+  500: #1E4F96,
+  600: #1b4787,
+  700: #183e76,
+  800: #143665,
+  900: #002E5F,
+  A100: #a6c1ff,
+  A200: #739dff,
+  A400: #4079ff,
+  A700: #2668ff,
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #000000,
+    400: #ffffff,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #ffffff,
+    A700: #ffffff
+  )
+);
+
+$md-rti-orange: (
+  50: #fdeee2,
+  100: #fbd4b7,
+  200: #f9b788,
+  300: #f69a58,
+  400: #f48534,
+  500: #f26f10,
+  600: #f0670e,
+  700: #ee5c0c,
+  800: #ec5209,
+  900: #e84005,
+  A100: #ffffff,
+  A200: #ffe4dd,
+  A400: #ffbcaa,
+  A700: #ffa791,
+  contrast: (
+    50: #000000,
+    100: #000000,
+    200: #000000,
+    300: #ffffff,
+    400: #ffffff,
+    500: #ffffff,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #000000,
+    A200: #000000,
+    A400: #000000,
+    A700: #000000
+  )
+);
+
+$tangerine-app-primary: mat.m2-define-palette($md-rti-blue, 500);
+$tangerine-app-accent:  mat.m2-define-palette($md-rti-orange, 500);
+$tangerine-app-warn:    mat.m2-define-palette(mat.$m2-red-palette);
+$tangy-app-foreground:  mat.m2-define-palette(mat.$m2-green-palette);
+$tangy-foreground-error-message: red;
+$tangy-foreground-success-message: green;
+$tangy-foreground-primary: #1E4F96;
+$tangy-app-name: white;

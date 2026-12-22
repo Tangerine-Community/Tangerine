@@ -1,24 +1,17 @@
-@import '~@angular/material/theming';
-@import './_tangy-app-variables.scss';
+@use '@angular/material' as mat;
+@use './tangy-app-variables' as vars;
 // Plus imports for other components in your app.
 
-// Include the common styles for Angular Material. We include this here so that you only
-// have to load a single css file for Angular Material in your app.
-// Be sure that you only ever include this mixin once!
-@include mat-core();
-
-// Define the palettes for your theme using the Material Design palettes available in palette.scss
-// (imported above). For each palette, you can optionally specify a default, lighter, and darker
-// hue.
+// Note: mat.core() is included once in src/custom-theme.scss.
 
 // Create the theme object (a Sass map containing all of the palettes).
-$tangerine-app-theme: mat-light-theme(
-  $tangerine-app-primary,
-  $tangerine-app-accent,
-  $tangerine-app-warn
-);
+$tangerine-app-theme: mat.m2-define-light-theme((
+  color: (
+    primary: vars.$tangerine-app-primary,
+    accent: vars.$tangerine-app-accent,
+    warn: vars.$tangerine-app-warn,
+  )
+));
 
 // Include theme styles for core and each component used in your app.
-// Alternatively, you can import and @include the theme mixins for each component
-// that you are using.
-@include angular-material-theme($tangerine-app-theme);
+@include mat.all-component-themes($tangerine-app-theme);

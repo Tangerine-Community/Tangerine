@@ -29,7 +29,7 @@ table.observations {
     background: -moz-linear-gradient(top, #f5934c 0%, #f37d28 66%, #F26F10 100%);
     background: -webkit-linear-gradient(top, #f5934c 0%, #f37d28 66%, #F26F10 100%);
     background: linear-gradient(to bottom, #f5934c 0%, #f37d28 66%, #F26F10 100%);
-    border-bottom: 0px solid #3C5B8D;
+    border-bottom: 0px solid #1E4F96;
   }
   table.observations thead th {
     font-size: 13px;
@@ -44,7 +44,7 @@ table.observations {
     background: -moz-linear-gradient(top, #dcebf7 0%, #d4e6f6 66%, #D0E4F5 100%);
     background: -webkit-linear-gradient(top, #dcebf7 0%, #d4e6f6 66%, #D0E4F5 100%);
     background: linear-gradient(to bottom, #dcebf7 0%, #d4e6f6 66%, #D0E4F5 100%);
-    border-top: 0px solid #3C5B8D;
+    border-top: 0px solid #1E4F96;
   }
   table.observations tfoot td {
     font-size: 14px;

@@ -6,7 +6,6 @@ tanerine-env-vars.sh
 .history
 certs
 
-content-sets/content-sets.json
 translations/*.csv
 
 tangerine-preview/app/
@@ -17,9 +16,6 @@ data
 .data
 config.env
 /package-lock.json
-editor/package-lock.json
-client/package-lock.json
-server/package-lock.json
 server/src/scripts/generate-uploads/package-lock.json
 
 couchdb.stdout
@@ -64,3 +60,23 @@ scripts/apk-build.sh
 .secrets
 ._.DS_Store
 /.lh
+/content-sets/*
+!/content-sets/default
+!/content-sets/README.md
+!/content-sets/content-sets.json
+!/content-sets/content-sets-example.json
+
+
+# Compiled server build output — regenerable, never track.
+/server/dist
+
+# Security findings register + review log are kept LOCAL only, off the shared remote.
+.claude/security/
+/.playwright-mcp
+/.claude
+/scratchpad
+/CLAUDE.md
+/build.log
+/start.log
+/git_diff.txt
+/scratch-archive-after.png

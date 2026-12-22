@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-associate-user-profile',
   templateUrl: './associate-user-profile.component.html',
   styleUrls: ['./associate-user-profile.component.css']

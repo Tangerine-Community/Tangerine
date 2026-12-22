@@ -1,18 +1,21 @@
 # Globals in Tangerine
 
+## The window.T global
+
+In the client, `window.T` exposes services and two public facades, `T.teach` and `T.coach`, to custom apps and to the JavaScript console. The full member list is in [Facades for custom apps](facades.md#the-core-windowt). It is assembled in `client/src/app/app.component.ts`.
+
 ## Globals in memory
 
-In-memory globals won't survive refreshing the browser. 
+In-memory globals do not survive a browser refresh.
 
-We are caching important configuration files (app-config.json, forms.json, location-list.json) to avoid having to keep fetching those docs from the db.
+Important configuration (app-config.json, forms.json, location-list.json) is cached so the app does not fetch those documents from the database each time. Use these calls to benefit from the cache:
 
-Use the following code to take advantage of this caching:
-      - `await this.appConfigService.getLocationList();`
-      - `await this.tangyFormsInfoService.getFormsInfo();`
-      - `await this.appConfigService.getAppConfig;`
-      - `await this.tangyFormService.getFormMarkup(this.eventFormDefinition.formId);`
-    
-CaseDefinitionsService also has implements of caseDefinitions, but that is not exposed publicly. More info in this PR: https://github.com/Tangerine-Community/Tangerine/pull/1991
+```js
+await this.appConfigService.getLocationList()
+await this.tangyFormsInfoService.getFormsInfo()
+await this.appConfigService.getAppConfig()
+await this.tangyFormService.getFormMarkup(formId)
+```
 
 ## Globals that are stored in a database
 
@@ -32,7 +35,7 @@ await this.variableService.get('tangerine-device-is-registered')
 
 ### Server
 
-They are not globals, but they are mighty useful. The TangerineConfigService provides variables set in config.sh. Expose it in your constructor:
+They are not globals, but they are widely used. The TangerineConfigService provides variables set in `config.sh`. Expose it in your constructor:
 
 ```js
 private readonly configService: TangerineConfigService,
@@ -45,4 +48,4 @@ const userOneUsername = this.configService.config().userOneUsername
 
 ### Client
 
-Use `await this.appConfigService.getAppConfig;` to fetch app-config.json settings in client.
+Use `await this.appConfigService.getAppConfig()` to fetch app-config.json settings in the client.

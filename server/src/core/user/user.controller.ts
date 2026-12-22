@@ -12,8 +12,8 @@ export class UserController {
   @Get('permission/can-manage-sitewide-users')
   permissionCanManageSitewideUsers(@Request() request) {
     const user = <User>request.user
-    const user1Only = this.configService.config().user1ManagedServerUsers
-    if (user1Only === false || (user1Only === true && request.user && request.user.name === 'user1')) {
+    const { user1ManagedServerUsers: user1Only, userOneUsername } = this.configService.config()
+    if (user1Only === false || (user1Only === true && !!userOneUsername && request.user && request.user.name === userOneUsername)) {
       return 'true'
     } else {
       return 'false'

@@ -17,6 +17,7 @@ import {ReplicationStatus} from "../../../sync/classes/replication-status.class"
 export const VARIABLE_FINISH_UPDATE_ON_LOGIN = 'VARIABLE_FINISH_UPDATE_ON_LOGIN'
 
 @Component({
+  standalone: false,
   selector: 'app-update',
   templateUrl: './update.component.html',
   styleUrls: ['./update.component.css']
@@ -26,6 +27,7 @@ export class UpdateComponent implements AfterContentInit {
   message = _TRANSLATE('Checking For Updates...');
   totalUpdatesApplied = 0;
   needsUpdating = false;
+  needsLogin = false;
   complete = false;
 
   constructor(
@@ -64,9 +66,18 @@ export class UpdateComponent implements AfterContentInit {
       }
     }
 
+    // Login is required before completing the update. If not logged in, set VAR_UPDATE_IS_RUNNING
+    // so LoginComponent redirects back here, then stop.
+    if (!this.userService.isLoggedIn()) {
+      await this.variableService.set(VAR_UPDATE_IS_RUNNING, true)
+      this.message = _TRANSLATE('Please log in to complete the update.')
+      this.needsLogin = true
+      return
+    }
+
 
     /*
-     * SP1
+     * SP1 (reached only when logged in)
      */
 
     if (
@@ -87,21 +98,11 @@ export class UpdateComponent implements AfterContentInit {
     }
 
     /*
-     * SP2
+     * SP2 (reached only when logged in)
      */
 
     if (
-      await this.appConfigService.syncProtocol2Enabled() &&
-      !this.userService.isLoggedIn()
-    ) {
-      // Set VAR__UPDATE_IS_RUNNING so LoginComponent knows to redirect back to here after authenticating.
-      await this.variableService.set(VAR_UPDATE_IS_RUNNING, true)
-      this.message = _TRANSLATE('Please log in to complete the update.')
-    }   
-    
-    if (
-      await this.appConfigService.syncProtocol2Enabled() &&
-      this.userService.isLoggedIn()
+      await this.appConfigService.syncProtocol2Enabled()
     ) {
       await this.updateService.sp2_processUpdates()
       await this.variableService.set(VAR_UPDATE_IS_RUNNING, false)

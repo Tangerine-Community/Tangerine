@@ -16,7 +16,7 @@ export class ProfileService {
     user_id: string;
 
     constructor(public http: HttpClient) {
-        this.token = localStorage.getItem('token');
+        // token no longer lives in localStorage (httpOnly cookie); it was never used on these calls.
         this.password = localStorage.getItem('password');
         this.user_id = localStorage.getItem('user_id');
     }

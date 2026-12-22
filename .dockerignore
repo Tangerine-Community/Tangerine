@@ -2,7 +2,24 @@
 .git
 data
 
-node_modules
+# Build outputs — generated INSIDE the image. Never copy host build artifacts in:
+# the final `ADD ./ /tangerine` would otherwise overwrite the freshly-built dist
+# with stale host output (e.g. old hashed polyfills/main bundles -> "process is
+# not defined" kept coming back because the served bundle was the old host one).
+**/dist
+editor/dist
+client/dist
+online-survey-app/dist
+server/dist
+
+# MUST be `**/node_modules`, not `node_modules`: a bare pattern only matches the
+# top-level folder, so host-installed node_modules in VENDORED SUB-APPS
+# (editor/src/app/couchdb-conflict-manager, content-sets/*/editor,
+# server/src/scripts/generate-form-json, tangerine-preview) leaked into the build
+# context. Combined with the `**/dist` rule above that was corrupting: a package
+# like uuid@11 (whose entire code lives in dist/) arrived as a bare package.json
+# with no code, so the editor `ng build` died with `Could not resolve "uuid"`.
+**/node_modules
 editor/node_modules
 online-survey-app/node_modules
 client/node_modules
@@ -13,3 +30,20 @@ server/node_modules
 scripts/generate-csv/node_modules
 scripts/generate-uploads/node_modules
 config.sh
+
+# Tests are a development concern only -- they add weight to the image and are never executed there.
+# jest and ts-jest are already devDependencies, so nothing at runtime needs them; excluding the spec
+# files and their fixtures keeps the built image to shipped code. Run them on the host with
+# `cd server && npx jest` (or `npm test`).
+**/*.spec.js
+**/*.spec.ts
+**/__fixtures__
+**/__tests__
+**/.angular
+config.sh.*
+net1.txt
+assess-grid.png
+git_diff.txt
+.claude
+scratchpad
+server/csv_datasets

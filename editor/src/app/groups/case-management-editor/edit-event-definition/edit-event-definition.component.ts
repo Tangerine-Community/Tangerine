@@ -5,8 +5,10 @@ import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.
 import { Subscription } from 'rxjs';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { CaseManagementEditorService } from '../case-management-editor.service';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-edit-event-definition',
   templateUrl: './edit-event-definition.component.html',
   styleUrls: ['./edit-event-definition.component.css']
@@ -31,7 +33,8 @@ export class EditEventDefinitionComponent implements OnInit, OnDestroy {
     private groupsService: GroupsService,
     private router: Router,
     private caseService: CaseManagementEditorService,
-    private errorHandler: TangyErrorHandler) {
+    private errorHandler: TangyErrorHandler,
+    private appDialog: AppDialogService) {
     this.groupId = this.route.snapshot.paramMap.get('groupName');
   }
 
@@ -61,7 +64,7 @@ export class EditEventDefinitionComponent implements OnInit, OnDestroy {
   }
   async deleteEventDefinition() {
     try {
-      const shouldDelete = confirm(`Delete Event Definition: ${this.eventForm.name}?`);
+      const shouldDelete = await this.appDialog.confirm(`${_TRANSLATE('Delete Event Definition:')} ${this.eventForm.name}?`);
       if (shouldDelete) {
         this.caseStructure.eventDefinitions = this.caseStructure.eventDefinitions.filter(e => e.id !== this.eventDefinitionId);
         await this.groupsService.saveFileToGroupDirectory(this.groupId, this.caseStructure, `./${this.caseDetailId}.json`);

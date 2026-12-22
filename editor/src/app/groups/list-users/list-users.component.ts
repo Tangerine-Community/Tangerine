@@ -4,8 +4,10 @@ import { ActivatedRoute } from '@angular/router';
 import { GroupsService } from '../services/groups.service';
 import { _TRANSLATE } from '../../shared/_services/translation-marker';
 import { TangyErrorHandler } from '../../shared/_services/tangy-error-handler.service';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-list-users',
   templateUrl: './list-users.component.html',
   styleUrls: ['./list-users.component.css']
@@ -19,7 +21,8 @@ export class ListUsersComponent implements OnInit {
   groupId:string
   constructor(
     private groupsService: GroupsService,
-    private errorHandler: TangyErrorHandler
+    private errorHandler: TangyErrorHandler,
+    private appDialog: AppDialogService
   ) {
     this.groupId = window.location.hash.split('/')[2]
   }
@@ -42,7 +45,7 @@ export class ListUsersComponent implements OnInit {
 
   async removeUserFromGroup(username: string) {
     try {
-      const removeUser = confirm(`Remove user: ${username} from Group: ${this.groupId}`);
+      const removeUser = await this.appDialog.confirm(`${_TRANSLATE('Remove user:')} ${username} ${_TRANSLATE('from Group:')} ${this.groupId}`);
       if (removeUser) {
         const result = await this.groupsService.removeUserFromGroup(this.groupId, username);
         this.errorHandler.handleError(_TRANSLATE('User Removed from Group Successfully'));
@@ -50,6 +53,7 @@ export class ListUsersComponent implements OnInit {
       }
     } catch (error) {
       console.log(error);
+      this.errorHandler.handleError(_TRANSLATE('Could not remove user from group.'));
     }
   }
 }

@@ -10,9 +10,11 @@ import { AppConfigService } from '../../../shared/_services/app-config.service';
 import { UserService } from '../../../shared/_services/user.service';
 import { _TRANSLATE } from '../../../shared/translation-marker';
 import { UserSignup } from 'src/app/shared/_classes/user-signup.class';
+import { sanitizeNewUsername, validateNewUsername, usernameProblemMessage } from '../../../../../../shared/identity/username-rule';
 
 
 @Component({
+  standalone: false,
     selector: 'app-registration',
     templateUrl: './registration.component.html',
     styleUrls: ['./registration.component.css']
@@ -22,6 +24,9 @@ export class RegistrationComponent implements OnInit {
     userSignup:UserSignup = new UserSignup({})
     requiresAdminPassword = false
     isUsernameTaken: boolean;
+    // True when the name she TYPED carried a space and the folded name is one the rule
+    // accepts. Drives the notice under the field; never stored, and never a second username.
+    usernameAdjusted = false
     returnUrl: string;
     statusMessage = { type: '', message: '' };
     disableSubmit = false;
@@ -54,7 +59,7 @@ export class RegistrationComponent implements OnInit {
         this.securityQuestionText = appConfig.securityQuestionText;
         this.passwordPolicy = appConfig.passwordPolicy;
         this.passwordRecipe = appConfig.passwordRecipe;
-        this.passwordIsNotStrong.message = this.passwordIsNotStrong.message + ' ' + this.passwordRecipe
+        this.passwordIsNotStrong.message = this.passwordIsNotStrong.message + ' ' + _TRANSLATE(this.passwordRecipe)
         this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || homeUrl;
         if (this.userService.isLoggedIn()) {
             this.router.navigate([this.returnUrl]);
@@ -64,10 +69,25 @@ export class RegistrationComponent implements OnInit {
     async register() {
         this.disableSubmit = true
         if (!this.userSignup.username) {
-            this.statusMessage = _TRANSLATE(`Username is required`)
+            // THE OBJECT FORM, like the refusal below. The template renders
+            // `statusMessage.message` inside `[id]="statusMessage.type"`, so a bare string put the
+            // sentence where nothing reads it and an empty field was refused in silence.
+            this.statusMessage = { type: 'error', message: _TRANSLATE(`Username is required`) }
             this.disableSubmit = false
             return
         }
+        // The character rule for a NEW username, from shared/ so this screen and the server agree on
+        // what the name IS. A typed space becomes an underscore rather than an error; anything else
+        // outside the rule is reported here instead of reaching a document id.
+        const named = validateNewUsername(this.userSignup.username)
+        if (!named.ok) {
+            // Object form, not a string: the template reads `statusMessage.message` and `.type`.
+            // Translate each piece whole; `t()` is an exact lookup, so fragments fall back to English.
+            this.statusMessage = { type: 'error', message: usernameProblemMessage(named, _TRANSLATE) }
+            this.disableSubmit = false
+            return
+        }
+        this.userSignup.username = named.username
         if (!this.noPassword && !this.userSignup.password) {
             this.statusMessage = _TRANSLATE(`Password is required`) 
             this.disableSubmit = false
@@ -103,7 +123,7 @@ export class RegistrationComponent implements OnInit {
         if (!this.isUsernameTaken) {
             try {
                 await this.userService.create(this.userSignup)
-                this.loginUserAfterRegistration(this.userSignup.username, this.userSignup.password);
+                await this.loginUserAfterRegistration(this.userSignup.username, this.userSignup.password);
             } catch (error) {
                 console.log(error);
                 if (error.message === 'Malformed UTF-8 data') {
@@ -120,9 +140,16 @@ export class RegistrationComponent implements OnInit {
     }
 
     async doesUserExist(user) {
-      this.userSignup.username = user.replace(/\s/g, ''); // Remove all whitespaces including spaces and tabs
+      // Probe the name that will be stored: `sanitizeNewUsername` folds whitespace to an underscore,
+      // as the server does.
+      const asTyped = String(user || '');
+      const probed = sanitizeNewUsername(user);
+      this.userSignup.username = probed;
+      // Tell the user when a space was folded; capitals are not reported (login folds case).
+      // Test the name as typed, not a before/after comparison, and skip names `register()` refuses.
+      this.usernameAdjusted = /\s/.test(asTyped) && validateNewUsername(probed).ok;
       try {
-        let data = await this.userService.doesUserExist(user.replace(/\s/g, ''));
+        let data = await this.userService.isUsernameTaken(probed);
         this.isUsernameTaken = data;
         this.isUsernameTaken ?
             this.statusMessage = this.userNameUnavailableMessage :
@@ -140,8 +167,20 @@ export class RegistrationComponent implements OnInit {
     }
 
     async loginUserAfterRegistration(username, password) {
-        await this.userService.login(username, password)
+        // The account exists by now; a login that fails (throws OR answers false) must say so
+        // rather than move on to the profile screen as if signed in.
+        let loggedIn = false
+        try {
+            loggedIn = await this.userService.login(username, password)
+        } catch (error) {
+            console.error('Login after registration failed', error)
+        }
+        if (!loggedIn) {
+            this.statusMessage = this.loginUnsucessfulMessage
+            return false
+        }
         this.router.navigate(['' + '/manage-user-profile']);
+        return true
     }
 
 }

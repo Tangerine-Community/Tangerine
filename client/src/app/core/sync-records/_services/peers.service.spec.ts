@@ -272,7 +272,7 @@ describe('PeersService', () => {
         ]
       });
       // this.peerService = pService;
-      const service = TestBed.get(PeersService);
+      const service = TestBed.inject(PeersService);
 
       PouchDB.plugin(window['PouchReplicationStream'].plugin);
       PouchDB.adapter('writableStream', window['PouchReplicationStream'].adapters.writableStream);
@@ -370,13 +370,13 @@ describe('PeersService', () => {
   });
 
   it('should be created', () => {
-    const service: PeersService = TestBed.get(PeersService);
+    const service: PeersService = TestBed.inject(PeersService);
     expect(service).toBeTruthy();
   });
 
 
   it('got permissions', async () => {
-    const service: PeersService = TestBed.get(PeersService);
+    const service: PeersService = TestBed.inject(PeersService);
     const message: Message = await service.getTangyP2PPermissions();
     expect(message.message).toEqual('OK');
   });
@@ -384,7 +384,7 @@ describe('PeersService', () => {
   // it('start advertising', inject([UserService, PeersService], async(uService: UserService, realPeersService: PeersService)  => {
   it('start advertising', async()  => {
     // this.peerService = realPeersService;
-    const service: PeersService = TestBed.get(PeersService);
+    const service: PeersService = TestBed.inject(PeersService);
     endpoints = [];
     await service.startAdvertising(endpoints);
     // this.endpoints = message.object;
@@ -397,7 +397,7 @@ describe('PeersService', () => {
   // endpoints: [{"id":"tab1","endpointName":"tab1"},{"id":"tab2","endpointName":"tab2"},{"id":"tab3","endpointName":"tab3"}]
 
   it('transfer data to tab1', async() => {
-    const service: PeersService = TestBed.get(PeersService);
+    const service: PeersService = TestBed.inject(PeersService);
     const ep1 = {'id': 'tab1', 'endpointName': 'tab1'};
     // const message: Message = await service.connectToEndpoint(this.endpoints[0]);
     const message: Message = await service.connectToEndpoint(ep1);
@@ -410,7 +410,7 @@ describe('PeersService', () => {
   });
 
   // it('get data from tab 1', async() => {
-  //   const service: PeersService = TestBed.get(PeersService);
+  //   const service: PeersService = TestBed.inject(PeersService);
   //   this.endpoints = [];
   //   await service.startAdvertising(this.endpoints);
   //   // this.endpoints = message.object;
@@ -419,7 +419,7 @@ describe('PeersService', () => {
   // });
 
   // it('transfer data to tab2', async() => {
-  //   const service: PeersService = TestBed.get(PeersService);
+  //   const service: PeersService = TestBed.inject(PeersService);
   //   const message: Message = await service.connectToEndpoint(this.endpoints[1]);
   //   let hasDoc = false;
   //   await tab2.get('supercat').then(function (doc) {
@@ -430,7 +430,7 @@ describe('PeersService', () => {
   // });
   //
   // it('transfer data to tab3', async() => {
-  //   const service: PeersService = TestBed.get(PeersService);
+  //   const service: PeersService = TestBed.inject(PeersService);
   //   const message: Message = await service.connectToEndpoint(this.endpoints[2]);
   //   let hasDoc = false;
   //   await tab3.get('supercat').then(function (doc) {

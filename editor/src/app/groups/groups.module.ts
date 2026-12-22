@@ -3,6 +3,10 @@ import { GroupIssuesComponent } from './group-issues/group-issues.component';
 import { TangyFormsModule } from './../tangy-forms/tangy-forms.module';
 import { NgTangyFormEditorModule } from './../ng-tangy-form-editor/ng-tangy-form-editor.module';
 import { GroupFormsSyncComponent } from './group-forms-sync/group-forms-sync.component';
+import { GroupSyncSetupComponent } from './group-sync-setup/group-sync-setup.component';
+import { GroupSyncHubComponent } from './group-sync-hub/group-sync-hub.component';
+import { GroupUserSyncScopeComponent } from './group-user-sync-scope/group-user-sync-scope.component';
+import { GroupImprovedDevicesComponent } from './group-improved-devices/group-improved-devices.component';
 import { GroupFormsCsvComponent } from './group-forms-csv/group-forms-csv.component';
 import { MatTableModule } from '@angular/material/table';
 import { TangyFormService } from './../tangy-forms/tangy-form.service';
@@ -24,6 +28,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTreeModule } from '@angular/material/tree';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatRadioModule } from '@angular/material/radio';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { GroupComponent } from './group/group.component';
 import { GroupsRoutingModule } from './groups-routing.module';
@@ -80,7 +85,7 @@ import { ConfigureGroupSecurityComponent } from './configure-group-security/conf
 import { BrowserModule } from '@angular/platform-browser';
 import { ExportLocationListComponent } from './export-location-list/export-location-list.component';
 import { GroupDashboardComponent } from './group-dashboard/group-dashboard.component';
-import { PrintFormBackupComponent } from './print-form-backup/print-form-backup.component';
+import { ModuleHostComponent } from './module-host/module-host.component';
 import { PrintStimuliScreenComponent } from './print-stimuli-screen/print-stimuli-screen.component';
 import { ReleaseOnlineSurveyComponent } from './release-online-survey/release-online-survey.component';
 import { GroupSearchComponent } from './group-search/group-search.component';
@@ -97,9 +102,12 @@ import { GroupCsvTemplatesComponent } from './group-csv-templates/group-csv-temp
 import { GroupDatabaseConflictsComponent } from './group-database-conflicts/group-database-conflicts.component';
 import { DownloadStatisticalFileComponent } from './download-statistical-file/download-statistical-file.component';
 import { GroupDevicePasswordPolicyComponent } from './group-device-password-policy/group-device-password-policy.component';
+import { GroupAppSettingsComponent } from './group-app-settings/group-app-settings.component';
+import { GroupDataExportsComponent } from './group-data-exports/group-data-exports.component';
 import { GroupLocationListsComponent } from './group-location-lists/group-location-lists.component';
 import { GroupLocationListNewComponent } from './group-location-list-new/group-location-list-new.component';
 import { GroupUploadsEditComponent } from './group-uploads-edit/group-uploads-edit.component';
+import { ModulesAdminComponent } from './modules-admin/modules-admin.component';
 
 
 @NgModule({
@@ -129,6 +137,7 @@ import { GroupUploadsEditComponent } from './group-uploads-edit/group-uploads-ed
         MatSelectModule,
         MatFormFieldModule,
         MatSlideToggleModule,
+        MatRadioModule,
         TangyFormsModule,
         SharedModule,
         NgTangyFormEditorModule,
@@ -168,9 +177,14 @@ import { GroupUploadsEditComponent } from './group-uploads-edit/group-uploads-ed
     GroupAuthorComponent,
     GroupDataComponent,
     GroupConfigureComponent,
+    ModulesAdminComponent,
     GroupFormsComponent,
     GroupFormsCsvComponent,
     GroupFormsSyncComponent,
+    GroupSyncSetupComponent,
+    GroupSyncHubComponent,
+    GroupUserSyncScopeComponent,
+    GroupImprovedDevicesComponent,
     GroupReleasesComponent,
     GroupFormsEditComponent,
     GroupLocationListComponent,
@@ -191,7 +205,7 @@ import { GroupUploadsEditComponent } from './group-uploads-edit/group-uploads-ed
     ConfigureGroupSecurityComponent,
     ExportLocationListComponent,
     GroupDashboardComponent,
-    PrintFormBackupComponent,
+    ModuleHostComponent,
     PrintStimuliScreenComponent,
     ReleaseOnlineSurveyComponent,
     GroupSearchComponent,
@@ -206,6 +220,8 @@ import { GroupUploadsEditComponent } from './group-uploads-edit/group-uploads-ed
     GroupDatabaseConflictsComponent,
     DownloadStatisticalFileComponent,
     GroupDevicePasswordPolicyComponent,
+    GroupAppSettingsComponent,
+    GroupDataExportsComponent,
     GroupUploadsEditComponent
   ],
   providers: [GroupsService, FilesService, TangerineFormsService, GroupDevicesService, TangyFormService ],

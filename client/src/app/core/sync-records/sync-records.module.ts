@@ -15,6 +15,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import {MatButtonToggleModule} from '@angular/material/button-toggle';
 import {MatProgressBarModule} from "@angular/material/progress-bar";
 import {MatIconModule} from "@angular/material/icon";
+import {MatSlideToggleModule} from "@angular/material/slide-toggle";
 
 @NgModule({
   imports: [
@@ -31,7 +32,8 @@ import {MatIconModule} from "@angular/material/icon";
     MatButtonToggleModule,
     SharedModule,
     MatProgressBarModule,
-    MatIconModule
+    MatIconModule,
+    MatSlideToggleModule
   ],
   declarations: [SyncRecordsComponent],
   providers: [SyncingService, HttpClientModule],

@@ -1,11 +1,13 @@
 import { SyncSessionService } from './modules/sync/services/sync-session/sync-session.service';
-import { Injectable, HttpService } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
 const DB = require('./db')
 import { TangerineConfigService } from './shared/services/tangerine-config/tangerine-config.service';
 import { GroupService } from './shared/services/group/group.service';
 import { TangerineConfig } from './shared/classes/tangerine-config';
 import { ModulesDoc } from './shared/classes/modules-doc.class';
 import createSitewideDatabase = require('./create-sitewide-database');
+import { sweepSessions } from './security/session-expiry';
 import {spawn} from "child_process";
 const reportingWorker = require('./reporting/reporting-worker')
 const log = require('tangy-log').log
@@ -16,6 +18,7 @@ const tangyModules = require('./modules/index.js')()
 const enableModule = require('./modules/enable-module.js')
 const disableModule = require('./modules/disable-module.js')
 const respawn = require('respawn')
+const { ensureSshKey } = require('./ssh-key.js')
 
 @Injectable()
 export class AppService {
@@ -90,34 +93,18 @@ export class AppService {
     await this.appDb.put({_id: 'installed', value: true})
     await this.appDb.put({_id: 'version', value: process.env.TANGERINE_VERSION})
     await exec('git config --system user.name "tangerine"')
-    await exec(`ssh-keygen -t rsa -b 4096 -f /root/.ssh/id_rsa-tmp -P "" -C "tangerine@${process.env.T_HOST_NAME}"`)
-    await exec(`cat /root/.ssh/id_rsa-tmp > /root/.ssh/id_rsa`)
-    await exec(`cat /root/.ssh/id_rsa-tmp.pub > /root/.ssh/id_rsa.pub`)
-    await exec(`chmod 600 /root/.ssh/id_rsa`)
+    log.info(`SSH key: ${await ensureSshKey({ host: process.env.T_HOST_NAME, exec })}`)
     log.info('Installed')
   }
 
   async keepAliveReportingWorker() {
-    let groupsList = await this.groupService.listGroups()
-    const newGroupQueue = []
-    this.groupService.groups$.subscribe({
-      next: (group) => {
-        log.debug('Queueing report database(s) processing for ' + group._id + ': ')
-        // console.log(group)
-        newGroupQueue.push(group)
-      }
-    })
+    const groupsList = await this.groupService.listGroups()
     await reportingWorker.prepare(groupsList)
     let workerState = await reportingWorker.getWorkerState()
     // Keep alive.
     // while (true) {
       try {
         // workerState = await reportingWorker.getWorkerState()
-        // Add new groups if there are entries in the newGroupQueue array.
-        while (newGroupQueue.length > 0) {
-          await reportingWorker.addGroup(newGroupQueue.pop())
-          groupsList = await this.groupService.listGroups()
-        }
         log.info("Spawning new reporting-worker node process. Sleep set to : " + this.config.reportingDelay)
         // const result = await spawn('reporting-worker-batch')
         const monitor = respawn(['reporting-worker-batch', ''], {
@@ -199,18 +186,11 @@ export class AppService {
   }
 
   async keepAliveSessionSweeper() {
-    const config = await this.configService.config()
-    if (config.enabledModules.includes('sync-protocol-2')) {
-      setInterval(() => {
-        try {
-          this.syncSessionService.expireSyncSessions()
-          this.groupService.expireAdminCouchdbSessions()
-        } catch (e) {
-          log.error(e)
-          console.log(e)
-        }
-      }, 60*60*1000)
-    }
+    // Unconditional on every installation: session expiry is a security control, not tied to sync-protocol-2.
+    setInterval(() => sweepSessions([
+      () => this.syncSessionService.expireSyncSessions(),
+      () => this.groupService.expireAdminCouchdbSessions()
+    ], log), 60*60*1000)
   }
   
 }

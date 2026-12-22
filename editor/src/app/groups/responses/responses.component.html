@@ -1,5 +1,5 @@
 <div id="filter" *ngIf="!hideFilterBy">
-  <tangy-select name="form" label="Filter by form" (change)="filterByForm($event)">
+  <tangy-select name="form" [label]="'Filter by form' | translate" (change)="filterByForm($event)">
     <option value="*">*</option>
     <option *ngFor="let form of forms" value="{{form.id}}">{{form|formTitleFromInfo}}</option>
   </tangy-select>
@@ -10,7 +10,7 @@
 <div id="search-results" #searchResults>
 </div>
 <div class="table" *ngIf="ready">
-  <app-dynamic-table [showArchiveButton]="showArchiveButton" [data]="responses" (rowEdit)="onRowEdit($event)" (rowDelete)="onRowDelete($event)" (rowClick)="onRowClick(($event))" (rowArchive)="onRowArchive($event)"></app-dynamic-table>
+  <app-dynamic-table [showArchiveButton]="showArchiveButton" [showSyncScopeAction]="showSyncScope" [data]="responses" (rowEdit)="onRowEdit($event)" (rowDelete)="onRowDelete($event)" (rowClick)="onRowClick(($event))" (rowArchive)="onRowArchive($event)" (rowSyncScope)="onRowSyncScope($event)"></app-dynamic-table>
 </div>
 <paper-button *ngIf="this.skip !== 0" (click)="previousPage()">< back</paper-button>
 <paper-button  (click)="nextPage()">next ></paper-button>

@@ -7,7 +7,7 @@ import { FormInfo } from 'src/app/tangy-forms/classes/form-info.class';
 import { Router } from '@angular/router';
 //import { SearchBarcodeComponent } from './search-barcode/search-barcode.component';
 import { t } from 'tangy-form/util/t.js'
-import { subscribeToPromise } from 'rxjs/internal-compatibility';
+import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 
 // @TODO Turn this into a service that gets this info from a hook.
 export const FORM_TYPES_INFO = [
@@ -26,6 +26,7 @@ export const FORM_TYPES_INFO = [
 ]
 
 @Component({
+  standalone: false,
   selector: 'app-group-search',
   templateUrl: './group-search.component.html',
   styleUrls: ['./group-search.component.css']
@@ -61,7 +62,7 @@ export class GroupSearchComponent implements OnInit {
     this.onSearch$
       .pipe(debounceTime(300))
       .subscribe((searchString:string) => {
-        this.searchResults.nativeElement.innerHTML = 'Searching...'
+        this.searchResults.nativeElement.innerHTML = _TRANSLATE('Searching...')
         this.onSearch(searchString)
       })
     this
@@ -102,7 +103,7 @@ export class GroupSearchComponent implements OnInit {
   private async searchAndRender(searchString) {
     const searchType = this.viewArchived.nativeElement.hasAttribute('checked') ? 'archived' : 'search'
     this.isSearching$.next(true)
-    this.searchResults.nativeElement.innerHTML = "Loading..."
+    this.searchResults.nativeElement.innerHTML = _TRANSLATE('Loading...')
     this.searchDocs = <Array<any>>await this.httpClient.post(`/group-responses/search/${window.location.pathname.split('/')[2]}`, {
       phrase: searchString,
       index: searchType

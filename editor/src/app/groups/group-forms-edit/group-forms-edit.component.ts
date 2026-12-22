@@ -4,6 +4,7 @@ import { Breadcrumb } from './../../shared/_components/breadcrumb/breadcrumb.com
 import { Component, OnInit } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-group-forms-edit',
   templateUrl: './group-forms-edit.component.html',
   styleUrls: ['./group-forms-edit.component.css']

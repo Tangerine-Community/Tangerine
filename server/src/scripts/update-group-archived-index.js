@@ -2,6 +2,7 @@
 
 const fs = require('fs-extra')
 const DB = require('../db.js')
+const { getOrNull } = require('../util/couch-docs.js')
 
 const updateGroupArchivedIndex = async function (GROUP_ID) {
   console.log('')
@@ -57,21 +58,26 @@ const updateGroupArchivedIndex = async function (GROUP_ID) {
       }
     }
   }
+  // Only a 404 means "no design doc yet". Any other read failure must not fall through to a put
+  // without _rev (CouchDB answers 409); report it so the CLI exits non-zero.
   let existingArchivedDoc = null
   try {
-    existingArchivedDoc = await db.get('_design/archived')
-    updatedArchivedDoc['_rev'] = existingArchivedDoc._rev
-  } 
-  catch (e) {
+    existingArchivedDoc = await getOrNull(db, '_design/archived')
+    if (existingArchivedDoc) updatedArchivedDoc['_rev'] = existingArchivedDoc._rev
+  } catch (e) {
+    console.error(`Could not read _design/archived for group ${GROUP_ID}: ${e && (e.message || e)}`)
+    return false
   }
   try {
-      if (!existingArchivedDoc || (existingArchivedDoc && existingArchivedDoc.views.archived.map !== updatedArchivedDoc.views.archived.map)) {
+    if (!existingArchivedDoc || existingArchivedDoc.views.archived.map !== updatedArchivedDoc.views.archived.map) {
       console.log(`Created or updated archived index for group ${GROUP_ID}`)
       await db.put(updatedArchivedDoc)
     }
   } catch (e) {
-    console.error("Error while updating (via put) search design doc. Message: " + JSON.stringify(e))
+    console.error("Error while updating (via put) archived design doc. Message: " + JSON.stringify(e))
+    return false
   }
+  return true
 }
 
 /*
@@ -86,6 +92,8 @@ if (process.argv[2] === '--help') {
 if (process.argv[1].includes('update-group-archived-index')) {
   const GROUP_ID = process.argv[2]
   updateGroupArchivedIndex(GROUP_ID)
+    .then(ok => { if (!ok) process.exitCode = 1 })
+    .catch(e => { console.error(e); process.exitCode = 1 })
 }
 
 /*

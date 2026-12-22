@@ -5,6 +5,9 @@
   <h1 *ngIf="needsUpdating">
     {{'Total Updates Applied'|translate}}: {{totalUpdatesApplied}}
   </h1>
+  <paper-button routerLink="/login" *ngIf="needsLogin" mat-raised-button>
+    {{'LOGIN'|translate}}
+  </paper-button>
   <paper-button routerLink="/home" *ngIf="complete" mat-raised-button>
     {{'continue'|translate}}
   </paper-button>

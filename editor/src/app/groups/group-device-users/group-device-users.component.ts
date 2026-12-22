@@ -7,6 +7,7 @@ import { TangyFormResponseModel } from 'tangy-form/tangy-form-response-model';
 import {GroupsService} from "../services/groups.service";
 
 @Component({
+  standalone: false,
   selector: 'app-group-device-users',
   templateUrl: './group-device-users.component.html',
   styleUrls: ['./group-device-users.component.css']
@@ -41,7 +42,7 @@ export class GroupDeviceUsersComponent implements OnInit {
   ngOnInit() {
     this.breadcrumbs = [
       <Breadcrumb>{
-        label: 'Device Users',
+        label: _TRANSLATE('Device Users'),
         url: 'device-users'
       }
     ]

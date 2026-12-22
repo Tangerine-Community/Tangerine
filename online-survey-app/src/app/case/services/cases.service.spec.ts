@@ -240,18 +240,18 @@ describe('CasesService', () => {
   }));
 
   it('should be created', () => {
-    const service:CasesService = TestBed.get(CasesService);
+    const service:CasesService = TestBed.inject(CasesService);
     expect(service).toBeTruthy();
   });
 
   it('should be give events by date', async() => {
-    const service:CasesService = TestBed.get(CasesService);
+    const service:CasesService = TestBed.inject(CasesService);
     const result = await service.getEventsByDate(5, 15, false)
     expect(result.length).toEqual(1)
   })
 
   it('should be give events by date with estimates excluded', async() => {
-    const service:CasesService = TestBed.get(CasesService);
+    const service:CasesService = TestBed.inject(CasesService);
     const result = await service.getEventsByDate(5, 15, true)
     expect(result.length).toEqual(1)
   })

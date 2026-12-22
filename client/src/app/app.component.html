@@ -8,6 +8,18 @@
   </div>
 </div>
 
+<div id="update-prompt" *ngIf="showUpdatePrompt">
+  <div id="update-prompt-inner">
+    <img src="../logo.svg">
+    <h2>{{'Update Available'|translate}}</h2>
+    <p>{{'An update is available. We recommend syncing your data first if you have not already. You can update now or delay 30 minutes — the update icon stays in the top bar until you update.'|translate}}</p>
+    <div class="update-prompt-actions">
+      <button mat-raised-button color="primary" (click)="updateApp(true)">{{'Update Now'|translate}}</button>
+      <button mat-button (click)="delayUpdate()">{{'Delay 30 minutes'|translate}}</button>
+    </div>
+  </div>
+</div>
+
 <mat-toolbar *ngIf="installed && !kioskModeEnabled" dir="{{languageDirection}}" color="primary" class="mat-typography mat-tangy-custom-toolbar">
   <span class="home-icon" *ngIf="isLoggedIn">
     <a class="tangy-no-text-decoration tangy-app-name" routerLink="/home">
@@ -15,11 +27,27 @@
     </a>
   </span>
 
-  <span>
-    <a class="tangy-no-text-decoration tangy-app-name" routerLink="home"></a>
-  </span>
+  <!-- One text binding, updated in place: an *ngIf/else pair here left each swapped-out text behind. -->
+  <span class="tangy-app-greeting" *ngIf="isLoggedIn && (headerText || username)">{{ (headerText || 'Welcome')|translate }}{{ headerText ? '' : ' ' + username }}</span>
   <span class="tangy-spacer"></span>
-  <app-class-nav-bar *ngIf="isLoggedIn && showClassNavBar"></app-class-nav-bar>
+  <!-- Class selection moved into <app-class-header> (unified Grade→Class→Subject bar). -->
+
+  <button *ngIf="isOffline && !isInForm()" mat-icon-button class="tangy-offline-indicator"
+          title="{{'No internet connection — connect to sync'|translate}}"
+          attr.aria-label="{{'No internet connection'|translate}}">
+    <mat-icon class="material-icons">signal_wifi_off</mat-icon>
+  </button>
+
+  <button *ngIf="autoSyncRunning" mat-icon-button class="tangy-auto-sync-running"
+          title="{{'Syncing…'|translate}}" attr.aria-label="{{'Syncing'|translate}}">
+    <mat-icon class="material-icons tangy-spin">sync</mat-icon>
+  </button>
+
+  <button *ngIf="showUpdateAppLink && !isUpdating()" mat-icon-button class="tangy-update-available"
+          (click)="updateApp()" title="{{'Update available — tap to update'|translate}}"
+          attr.aria-label="{{'Update available'|translate}}">
+    <mat-icon class="material-icons">system_update_alt</mat-icon>
+  </button>
 
   <paper-icon-button icon="more-vert" [matMenuTriggerFor]="appMenu" class="hamburger-menu"></paper-icon-button>
   <mat-menu #appMenu="matMenu">
@@ -79,6 +107,60 @@
 
 </mat-toolbar>
 
-<div class="tangerine-app-content mat-typography " [ngClass]="{'has-topbar': !kioskModeEnabled}">
+<div class="tangerine-app-content mat-typography " [ngClass]="{'has-topbar': !kioskModeEnabled, 'has-bottom-nav': showBottomNav}">
   <router-outlet *ngIf="ready"></router-outlet>
 </div>
+
+<nav class="tangy-bottom-nav" *ngIf="showBottomNav" dir="{{languageDirection}}">
+  <a routerLink="/" class="tangy-bottom-nav__item" [class.tangy-bottom-nav__item--active]="isHomeActive()">
+    <i class="material-icons">home</i>
+    <span>{{'Home'|translate}}</span>
+  </a>
+  <a routerLink="/sync-records" class="tangy-bottom-nav__item" [class.tangy-bottom-nav__item--active]="isNavActive('/sync-records')">
+    <span class="tangy-bottom-nav__icon-wrap">
+      <i class="material-icons">autorenew</i>
+      <span class="tangy-bottom-nav__badge" *ngIf="pendingSyncCount > 0">{{ pendingSyncCount > 99 ? '99+' : pendingSyncCount }}</span>
+    </span>
+    <span>{{'Sync'|translate}}</span>
+  </a>
+  <!-- Reports (replaces Profile; Profile stays in the top hamburger menu).
+       Teach groups open the same menu as the class-header cog → Reports;
+       regular groups open the /case-details report page directly. -->
+  <!-- A custom app can override this button's action (window.T.navOverrides.reports). -->
+  <button *ngIf="reportsNav === 'override'" class="tangy-bottom-nav__item"
+          (click)="runNavOverride('reports')" [class.tangy-bottom-nav__item--active]="isNavActive('/reports')">
+    <i class="material-icons">assessment</i>
+    <span>{{'Reports'|translate}}</span>
+  </button>
+  <button *ngIf="reportsNav === 'teach-menu'" class="tangy-bottom-nav__item" [matMenuTriggerFor]="bottomReportsMenu"
+          (menuOpened)="loadReportContext()" [class.tangy-bottom-nav__item--active]="isNavActive('/reports')">
+    <i class="material-icons">assessment</i>
+    <span>{{'Reports'|translate}}</span>
+  </button>
+  <a *ngIf="reportsNav === 'case-details'" routerLink="/case-details" [queryParams]="{view:'reports'}"
+     class="tangy-bottom-nav__item" [class.tangy-bottom-nav__item--active]="isNavActive('/case-details')">
+    <i class="material-icons">assessment</i>
+    <span>{{'Reports'|translate}}</span>
+  </a>
+</nav>
+
+<mat-menu #bottomReportsMenu="matMenu">
+  <button mat-menu-item
+          [routerLink]="['/reports/grouping', reportSubtaskId, reportClassId, reportCurriculumId]"
+          *ngIf="reportSubtaskId && reportClassId && reportCurriculumId">
+    {{'Subtask Report'|translate}}
+  </button>
+  <button mat-menu-item routerLink="/reports/studentSubtestReport/{{reportClassId}}" *ngIf="reportClassId">
+    {{'Student Subtest Report'|translate}}
+  </button>
+  <button mat-menu-item routerLink="/reports/taskReport/{{reportClassId}}" *ngIf="reportClassId">
+    {{'Task Report'|translate}}
+  </button>
+  <button mat-menu-item routerLink="/reports/attendance/{{reportClassId}}"
+          *ngIf="reportClassId && reportUseAttendanceFeature">
+    {{'Attendance Report'|translate}}
+  </button>
+  <button mat-menu-item disabled *ngIf="!reportClassId">
+    {{'Select a class first'|translate}}
+  </button>
+</mat-menu>

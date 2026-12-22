@@ -1,0 +1,215 @@
+<div *ngIf="ready" class="improved-devices">
+  <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'improved-devices'"></app-breadcrumb>
+
+  <p class="empty" *ngIf="devices.length === 0">
+    {{'No improved devices yet. A device appears here after it first syncs in Improved mode.'|translate}}
+  </p>
+  <!-- FINDING 52: a device that is being REFUSED now has a row, so "no devices" no longer means
+       "nothing is happening". Say which it is. -->
+
+  <!-- Client-only toolbar: search (deviceId or username) + per-USER bulk trust. Lock and Block are
+       both per-user (the device stays usable for other users): Lock = temporary suspend (data kept),
+       Block = permanent off-board (device wipes the user's local data), Confirm = restore. -->
+  <div class="devices-toolbar" *ngIf="devices.length > 0">
+    <mat-form-field class="search" appearance="outline">
+      <mat-label>{{'Search by device ID or user'|translate}}</mat-label>
+      <input matInput [ngModel]="filterText" (ngModelChange)="applyFilter($event)"
+             placeholder="{{'e.g. teacher'|translate}}">
+    </mat-form-field>
+
+    <span class="toolbar-spacer"></span>
+
+    <div class="bulk-group" title="{{'Lock/Block are per user — the device stays usable for others.'|translate}}">
+      <label class="select-all">
+        <input type="checkbox" [checked]="allFilteredUsersSelected" (change)="toggleSelectAllUsers()">
+        {{'All users'|translate}} ({{ filteredUserIds.length }})
+      </label>
+      <button mat-stroked-button color="accent" [disabled]="selectedUserCount === 0 || bulkBusy" (click)="bulkSetTrust('locked')">
+        <mwc-icon>lock</mwc-icon>&nbsp;{{'Lock'|translate}} <span *ngIf="selectedUserCount">({{ selectedUserCount }})</span>
+      </button>
+      <button mat-raised-button color="warn" [disabled]="selectedUserCount === 0 || bulkBusy" (click)="bulkSetTrust('blocked')">
+        <mwc-icon>block</mwc-icon>&nbsp;{{'Block'|translate}} <span *ngIf="selectedUserCount">({{ selectedUserCount }})</span>
+      </button>
+      <button mat-stroked-button color="primary" [disabled]="selectedUserCount === 0 || bulkBusy" (click)="bulkSetTrust('trusted')">
+        {{'Confirm'|translate}}
+      </button>
+    </div>
+
+    <a mat-stroked-button class="export-csv" download href="/app/{{groupId}}/improved-devices/export.csv">
+      <mwc-icon>download</mwc-icon>&nbsp;{{'Export CSV'|translate}}
+    </a>
+  </div>
+
+  <div class="pager" *ngIf="devices.length > 0">
+    <button mat-icon-button [disabled]="page === 0" (click)="prevPage()"><mwc-icon>chevron_left</mwc-icon></button>
+    <span>{{'Page'|translate}} {{ page + 1 }} / {{ totalPages }} &nbsp;·&nbsp; {{ filtered.length }} {{'device(s)'|translate}}</span>
+    <button mat-icon-button [disabled]="page >= totalPages - 1" (click)="nextPage()"><mwc-icon>chevron_right</mwc-icon></button>
+  </div>
+
+  <p class="empty" *ngIf="devices.length > 0 && filtered.length === 0">
+    {{'No devices match your search.'|translate}}
+  </p>
+
+  <mat-card class="mat-elevation-z3 card" *ngFor="let device of paged">
+    <!-- Everything about the device (id, last seen, users-count, inventory) lives in the header on
+         one row; the body below is just the user list. Keeps a device with many users compact. -->
+    <mat-card-header>
+      <mat-card-title class="device-title">
+        <mwc-icon>tablet_android</mwc-icon>
+        <span class="device-id">{{ device.deviceId }}</span>
+        <span *ngIf="device.locked" class="locked-tag">{{'LOCKED'|translate}}</span>
+        <span class="inventory">
+          <span class="chip"><b>{{'Android'|translate}}</b> {{ device.inventory.androidVersion || '—' }}</span>
+          <span class="chip"><b>{{'App'|translate}}</b> {{ device.inventory.appVersion || '—' }}</span>
+          <span class="chip"><b>{{'Browser'|translate}}</b> {{ device.inventory.browserVersion || '—' }}</span>
+          <span class="chip"><b>{{'WebView'|translate}}</b> {{ device.inventory.webviewVersion || '—' }}</span>
+        </span>
+      </mat-card-title>
+      <mat-card-subtitle>
+        {{'Last seen:'|translate}} {{ lastSeen(device) || ('never'|translate) }}
+        &nbsp;·&nbsp; {{'Users on this device'|translate}} ({{ device.authorizedUsers.length }})
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+
+      <table class="users" *ngIf="device.authorizedUsers.length > 0">
+        <tr>
+          <th></th>
+          <th>{{'User'|translate}}</th>
+          <th>{{'Status'|translate}}</th>
+          <th>{{'Sync scope'|translate}}</th>
+          <th>{{'Last access'|translate}}</th>
+          <th>{{'Last sync'|translate}}</th>
+          <th>{{'Records'|translate}}</th>
+          <th></th>
+        </tr>
+        <!-- The refusal row below MUST share this ngFor's scope. As a plain sibling of the user
+             row it read `user` off the component, where it is undefined, so refusalNote() threw and
+             Angular abandoned the change-detection pass: the user row and the "No device assigned"
+             card both rendered their structure with every binding left blank. -->
+        <ng-container *ngFor="let user of device.authorizedUsers">
+        <tr>
+          <td class="user-check-cell">
+            <input type="checkbox" [checked]="isUserSelected(user.userProfileId)"
+                   (change)="toggleUser(user.userProfileId)" title="{{'Select user (for Block)'|translate}}">
+          </td>
+          <td>
+            <!-- Clickable: opens this user's profile (Device Users → user). -->
+            <a class="user-link" (click)="goToUserProfile(user)">{{ user.username }}</a>
+          </td>
+          <td>
+            <span [ngSwitch]="user.trustState" class="trust-badge">
+              <span *ngSwitchCase="'trusted'" class="trusted">{{ trustedLabel(user) }}</span>
+              <span *ngSwitchCase="'locked'" class="blocked">{{'Locked — logged out, data kept'|translate}}</span>
+              <span *ngSwitchCase="'blocked'" class="blocked">{{'Blocked — logged out, data wiped'|translate}}</span>
+              <span *ngSwitchDefault class="unconfirmed">{{ unconfirmedLabel(user) }}</span>
+            </span>
+          </td>
+          <td class="scope-cell">{{ scopeSummary(user) }}</td>
+          <td class="access-cell">{{ userLastAccess(user) || ('never'|translate) }}</td>
+          <td class="access-cell">{{ userLastSync(user) || ('never'|translate) }}</td>
+          <td class="records-cell">{{ user.recordCount == null ? '—' : user.recordCount }}</td>
+          <td class="row-actions">
+            <button mat-stroked-button color="accent" (click)="goToSyncScope(user)">
+              <mwc-icon>sync_alt</mwc-icon>&nbsp;{{'Sync scope'|translate}}
+            </button>
+            <!-- FINDING 55: Confirm passes the DEVICE, because confirming this row admits this
+                 tablet once — trust alone left it refused with `sign_in_required`. And it stays
+                 enabled for a trusted user who has never been issued a credential HERE: that is
+                 exactly the live case where trust had landed, the button was greyed out, and the
+                 admin had no way left to let the tablet in. -->
+            <button mat-raised-button color="primary"
+                    [disabled]="savingKey === user.userProfileId || (user.trustState === 'trusted' && !neverIssued(user))"
+                    (click)="setTrust(user, 'trusted', device)">{{'Confirm'|translate}}</button>
+            <button mat-stroked-button color="accent"
+                    [disabled]="savingKey === user.userProfileId || user.trustState === 'locked'"
+                    (click)="setTrust(user, 'locked')">{{'Lock'|translate}}</button>
+            <button mat-stroked-button color="warn"
+                    [disabled]="savingKey === user.userProfileId || user.trustState === 'blocked'"
+                    (click)="setTrust(user, 'blocked')">{{'Block'|translate}}</button>
+          </td>
+        </tr>
+        <!-- FINDING 52: why the server refused this user's last attempt on this device, and what to
+             do about it. Only rendered when there IS a refusal to explain. -->
+        <tr *ngIf="refusalNote(user)" class="refusal-row">
+          <td></td>
+          <td colspan="6" class="refusal-note">
+            <mwc-icon>error_outline</mwc-icon>
+            <span>{{ refusalNote(user)|translate }}</span>
+            <span class="never-issued" *ngIf="neverIssued(user)">{{'Never registered on this device.'|translate}}</span>
+          </td>
+        </tr>
+        </ng-container>
+      </table>
+      <p class="empty" *ngIf="device.authorizedUsers.length === 0">{{'No users bound yet.'|translate}}</p>
+
+    </mat-card-content>
+  </mat-card>
+
+  <!-- FINDING 52: users with NO improved device document at all - still on the old sync, or never
+       synced. A device row can never show them, and the per-user trust control used to live only
+       inside a device row, so these users could not be approved at all. Same actions, no device. -->
+  <mat-card class="mat-elevation-z3 card unassigned-card">
+    <mat-card-header>
+      <mat-card-title class="device-title">
+        <mwc-icon>person_outline</mwc-icon>
+        <span class="device-id">{{'No device assigned'|translate}}</span>
+        <span class="chip" *ngIf="unassignedLoaded">{{ unassignedTotal }}</span>
+        <button mat-icon-button (click)="toggleUnassigned()"
+                title="{{'Show or hide users with no device'|translate}}">
+          <mwc-icon>{{ showUnassigned ? 'expand_less' : 'expand_more' }}</mwc-icon>
+        </button>
+      </mat-card-title>
+      <mat-card-subtitle>
+        {{'These are user profiles that have not been assigned to a device yet. They can be older users from before the group used Improved mode, or new users waiting to register.'|translate}}
+        {{'These users have never registered a device in Improved mode. Confirming one here sets their trust in advance, so their next sync resolves without a group entry code.'|translate}}
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content *ngIf="showUnassigned">
+
+      <p class="empty" *ngIf="unassignedLoading">{{'Loading...'|translate}}</p>
+      <p class="empty" *ngIf="unassignedTruncated">
+        {{'Showing'|translate}} {{ unassignedUsers.length }} {{'of'|translate}} {{ unassignedTotal }}. {{'The list is longer than shown; the search box searches only the users shown.'|translate}}
+      </p>
+
+      <table class="users" *ngIf="unassignedFiltered.length > 0">
+        <tr>
+          <th>{{'User'|translate}}</th>
+          <th>{{'Name'|translate}}</th>
+          <th>{{'Status'|translate}}</th>
+          <th>{{'Sync scope'|translate}}</th>
+          <th></th>
+        </tr>
+        <tr *ngFor="let user of unassignedFiltered">
+          <td>
+            <a class="user-link" (click)="goToUnassignedProfile(user)">{{ user.username || user.userProfileId }}</a>
+          </td>
+          <td>{{ user.name || '-' }}</td>
+          <td>
+            <span [ngSwitch]="user.trustState" class="trust-badge">
+              <span *ngSwitchCase="'trusted'" class="trusted">{{ trustedLabel(user) }}</span>
+              <span *ngSwitchCase="'locked'" class="blocked">{{'Locked'|translate}}</span>
+              <span *ngSwitchCase="'blocked'" class="blocked">{{'Blocked'|translate}}</span>
+              <span *ngSwitchDefault class="unconfirmed">{{ unconfirmedLabel(user) }}</span>
+            </span>
+          </td>
+          <td class="scope-cell">{{ scopeSummary(user) }}</td>
+          <td class="row-actions">
+            <button mat-stroked-button color="accent" (click)="goToUnassignedSyncScope(user)">
+              <mwc-icon>sync_alt</mwc-icon>&nbsp;{{'Sync scope'|translate}}
+            </button>
+            <button mat-raised-button color="primary"
+                    [disabled]="savingKey === user.userProfileId || user.trustState === 'trusted'"
+                    (click)="setUnassignedTrust(user, 'trusted')">{{'Confirm'|translate}}</button>
+            <button mat-stroked-button color="warn"
+                    [disabled]="savingKey === user.userProfileId || user.trustState === 'blocked'"
+                    (click)="setUnassignedTrust(user, 'blocked')">{{'Block'|translate}}</button>
+          </td>
+        </tr>
+      </table>
+      <p class="empty" *ngIf="unassignedUsers.length > 0 && unassignedFiltered.length === 0">{{'No users match your search.'|translate}}</p>
+      <p class="empty" *ngIf="unassignedLoaded && unassignedUsers.length === 0">{{'Every user profile has a device.'|translate}}</p>
+
+    </mat-card-content>
+  </mat-card>
+</div>

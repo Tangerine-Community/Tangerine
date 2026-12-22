@@ -1,12 +1,13 @@
-import { rendererTypeName } from '@angular/compiler';
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UserService } from 'src/app/core/auth/_services/user.service';
 import { TangyFormService } from 'src/app/tangy-forms/tangy-form.service';
 import { TangyFormResponseModel } from 'tangy-form/tangy-form-response-model';
 import { CaseService } from '../../services/case.service';
+import { escapeHtml } from 'src/app/shared/html-escape';
 
 @Component({
+  standalone: false,
   selector: 'app-edit-issue',
   templateUrl: './edit-issue.component.html',
   styleUrls: ['./edit-issue.component.css']
@@ -47,7 +48,7 @@ export class EditIssueComponent implements OnInit {
             name="title"
             label="Issue Label"
             inner-label=" "
-            value="${issueLabel}"
+            value="${escapeHtml(issueLabel)}"
             required
           >
           </tangy-input>
@@ -55,41 +56,41 @@ export class EditIssueComponent implements OnInit {
             name="description"
             label="Issue Description"
             inner-label=" "
-            value="${issueDescription}"
+            value="${escapeHtml(issueDescription)}"
           >
           </tangy-input>
           <tangy-input
             name="case_id"
             label="Case ID"
-            value="${issue.caseId}"
+            value="${escapeHtml(issue.caseId)}"
             disabled
           >
           </tangy-input>
           <tangy-input
             name="case_event_id"
             label="Case Event ID"
-            value="${issue.eventId}"
+            value="${escapeHtml(issue.eventId)}"
             disabled
           >
           </tangy-input>
           <tangy-input
             name="event_form_id"
             label="Event Form ID"
-            value="${issue.eventFormId}"
+            value="${escapeHtml(issue.eventFormId)}"
             disabled
           >
           </tangy-input>
             <tangy-input
             name="form_response_id"
             label="Form Response ID"
-            value="${issue.formResponseId}"
+            value="${escapeHtml(issue.formResponseId)}"
             disabled
           >
           </tangy-input>
           <tangy-location
             name="location"
             label="Location"
-            value='${JSON.stringify(Object.getOwnPropertyNames(caseInstance.location).map(level => { return { level, value: caseInstance.location[level] } }))}'
+            value='${escapeHtml(JSON.stringify(Object.getOwnPropertyNames(caseInstance.location).map(level => { return { level, value: caseInstance.location[level] } })))}'
             disabled
           >
           </tangy-location>
@@ -120,7 +121,7 @@ export class EditIssueComponent implements OnInit {
             label="Device ID"
             inner-label=" "
             show-if="getValue('send_to') === 'device_by_id'"
-            value="${issue.sendToDeviceById || ''}"
+            value="${escapeHtml(issue.sendToDeviceById || '')}"
             required
           >
           </tangy-input>

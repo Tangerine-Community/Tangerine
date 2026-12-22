@@ -1,6 +1,7 @@
 import {environment} from './../../../environments/environment';
 import {FormInfo, FormTemplate} from 'src/app/tangy-forms/classes/form-info.class';
 import {TangyFormResponseModel} from 'tangy-form/tangy-form-response-model.js';
+import {fillAltTemplate} from '../../../../../shared/html/fill-alt-template';
 import {Subject} from 'rxjs';
 import {TangyFormsInfoService} from 'src/app/tangy-forms/tangy-forms-info-service';
 import {Component, ViewChild, ElementRef, Input, OnInit} from '@angular/core';
@@ -8,12 +9,15 @@ import {_TRANSLATE} from '../../shared/translation-marker';
 import {TangyFormService} from '../tangy-form.service';
 import {AppConfigService} from "../../shared/_services/app-config.service";
 import {VariableService} from "../../shared/_services/variable.service";
+import {MediaQueueService} from "../../sync/media-queue.service";
+import { mediaBaseName, recordingExtension, savesToFile } from '../../sync/media-filename';
 
 const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true), milliseconds))
 
 declare const cordova: any;
 
 @Component({
+  standalone: false,
   selector: 'app-tangy-forms-player',
   templateUrl: './tangy-forms-player.component.html',
   styleUrls: ['./tangy-forms-player.component.css']
@@ -45,25 +49,75 @@ export class TangyFormsPlayerComponent implements OnInit {
   rendered = false
   _inject = {}
 
+  // Live "how far through the form" indicator: current open section / total visible sections.
+  formProgress = 0
+  showFormProgress = false
+
   formInfo: FormInfo
   formTemplatesInContext: Array<FormTemplate>
   formEl: any
 
   throttledSaveLoaded
   throttledSaveFiring
+  // True while the most recent save failed; a later save that lands clears it.
+  lastSaveFailed = false
   mediaFilesDir: string
   mediaFilesDirEntry
   appConfig
   window: any;
+  // APK: one write chain per media file, so audio pieces land in order.
+  private mediaFileWrites = new Map<string, Promise<void>>()
   @ViewChild('container', {static: true}) container: ElementRef;
 
   constructor(
     private tangyFormsInfoService: TangyFormsInfoService,
     private tangyFormService: TangyFormService,
     private appConfigService: AppConfigService,
-    private variableService: VariableService
+    private variableService: VariableService,
+    private mediaQueueService: MediaQueueService
   ) {
     this.window = window
+  }
+
+  // The input behind a media event: detail.value, or the target. An input that has left the page
+  // (section closed, form exited) sends its event on the form, so the target is the form then.
+  private mediaEventInput(event: any): any {
+    const fromDetail = event.detail && event.detail.value
+    return fromDetail && fromDetail.tagName ? fromDetail : event.target
+  }
+
+  private chainMediaWrite(filename: string, write: () => Promise<void>): void {
+    const next = (this.mediaFileWrites.get(filename) || Promise.resolve())
+      .then(write)
+      .catch(e => console.error(`Failed to save a piece of ${filename}`, e))
+    this.mediaFileWrites.set(filename, next)
+  }
+
+  private async mediaWritesSettled(filename: string): Promise<void> {
+    await (this.mediaFileWrites.get(filename) || Promise.resolve())
+    this.mediaFileWrites.delete(filename)
+  }
+
+  // APK: write a blob to the group's media folder, appended to the file or replacing it.
+  private async writeMediaFile(filename: string, blob: Blob, append: boolean): Promise<void> {
+    if (!this.mediaFilesDirEntry) {
+      this.mediaFilesDirEntry = await new Promise((resolve, reject) =>
+        this.window.resolveLocalFileSystemURL(this.mediaFilesDir, resolve, reject))
+    }
+    const fileEntry: any = await new Promise((resolve, reject) =>
+      this.mediaFilesDirEntry.getFile(filename, {create: true, exclusive: false}, resolve, reject))
+    const writer: any = await new Promise((resolve, reject) => fileEntry.createWriter(resolve, reject))
+    const run = (start: (w: any) => void) => new Promise<void>((resolve, reject) => {
+      writer.onwriteend = () => resolve()
+      writer.onerror = (e) => reject(e)
+      start(writer)
+    })
+    if (append) {
+      writer.seek(writer.length)
+    } else if (writer.length > 0) {
+      await run(w => w.truncate(0))
+    }
+    await run(w => w.write(blob))
   }
 
   async ngOnInit() {
@@ -85,7 +139,13 @@ export class TangyFormsPlayerComponent implements OnInit {
         directory.getDirectory('Documents', {create: true}, (dirEntry) => {
           dirEntry.getDirectory('Tangerine', {create: true}, (dirEntry) => {
             dirEntry.getDirectory('media', {create: true}, (dirEntry) => {
-              dirEntry.getDirectory(groupId, {create: true}, resolve, reject);
+              dirEntry.getDirectory(groupId, {create: true}, (groupDirEntry) => {
+                // Keep the navigated DirectoryEntry so the write below does not have to
+                // resolveLocalFileSystemURL() the full path string, which throws
+                // SECURITY_ERR (FileError code 2) under Android scoped storage.
+                this.mediaFilesDirEntry = groupDirEntry;
+                resolve(groupDirEntry);
+              }, reject);
             }, this.onErrorGetDir);
           }, this.onErrorGetDir);
         })
@@ -141,7 +201,7 @@ export class TangyFormsPlayerComponent implements OnInit {
     this.formTemplatesInContext = this.formInfo.templates ? this.formInfo.templates.filter(template => template.appContext === environment.appContext) : []
     if (this.templateId) {
       let templateMarkup = await this.tangyFormsInfoService.getFormTemplateMarkup(this.formId, this.templateId)
-      eval(`this.container.nativeElement.innerHTML = \`${templateMarkup}\``)
+      fillAltTemplate(this, templateMarkup, this.response, TangyFormResponseModel)
     } else {
       let formVersionId
       if (window.location.hostname === 'localhost') {
@@ -157,10 +217,7 @@ export class TangyFormsPlayerComponent implements OnInit {
         // We are resuming a Form Response with the version set. Use that.
         formVersionId = formResponse["formVersionId"]
       } else if (!formResponse["formVersionId"]) {
-        // We are resuming a Form Response that has never heard of form versions. Use the FIRST form version listed.
-        // This is useful for projects that did not start with using Form Versions. To get started, create two Form Versions
-        // where the first form version is for Form Responses before Form Versions, and the second version is the new version
-        // for all new form responses.
+        // Response predates form versions: use the first listed version.
         formVersionId = this.formInfo.formVersions[0].id
       }
       let formHtml = await this.tangyFormService.getFormMarkup(this.formId, formVersionId)
@@ -169,6 +226,13 @@ export class TangyFormsPlayerComponent implements OnInit {
       container.innerHTML = formHtml
       let formEl = container.querySelector('tangy-form')
       this.formEl = formEl;
+      // tangy-form sets these labels in English and never translates them; a new `t` object so Polymer re-renders.
+      formEl.t = {
+        summary: _TRANSLATE('summary'),
+        response: _TRANSLATE('response'),
+        openAllItems: _TRANSLATE('Open All Items'),
+        closeAllItems: _TRANSLATE('Close All Items')
+      }
       for (let name of Object.keys(this._inject)) {
         this.formEl.inject(name, this._inject[name])
       }
@@ -184,6 +248,9 @@ export class TangyFormsPlayerComponent implements OnInit {
         }
       }
       this.response = formEl.response
+      // Drive the bottom progress bar; updates on every state change (incl. section nav).
+      this.updateFormProgress(formEl.store.getState())
+      formEl.addEventListener('TANGY_FORM_UPDATE', _ => this.updateFormProgress(_.target.store.getState()))
       // Listen up, save in the db.
       if (!this.skipSaving) {
         await this.variableService.set('incomplete-response-id', this.response._id);
@@ -191,15 +258,38 @@ export class TangyFormsPlayerComponent implements OnInit {
           let response = _.target.store.getState()
           this.throttledSaveResponse(response)
         })
-        formEl.addEventListener('TANGY_MEDIA_UPDATE', async _ => {
+        // Audio/video recordings arrive in 5 s pieces; the whole file replaces them on TANGY_MEDIA_UPDATE.
+        // A resumed recording sends `part`, written to its own file (`_p<n>`).
+        formEl.addEventListener('TANGY_MEDIA_CHUNK', (event: any) => {
+          const input = this.mediaEventInput(event)
+          if (input.tagName !== 'TANGY-AUDIO-RECORDING' && input.tagName !== 'TANGY-VIDEO-CAPTURE') return
+          const filename = mediaBaseName(input.name, this.response._id, event.detail.part) + recordingExtension(input.tagName)
+          const type = input.tagName === 'TANGY-VIDEO-CAPTURE' ? 'video/webm' : 'audio/webm'
+          const { index, data } = event.detail
+          if (this.window.isCordovaApp) {
+            this.chainMediaWrite(filename, async () => {
+              if (index === 0) this.mediaQueueService.startRecording(filename)
+              await this.writeMediaFile(filename, data, index > 0)
+              if (index === 0) {
+                await this.mediaQueueService.enqueueFileRef(filename, `${this.mediaFilesDir}${filename}`, type, this.response._id)
+              }
+            })
+          } else {
+            this.mediaQueueService.appendPart(filename, index, data, this.response._id)
+              .catch(e => console.error(`Failed to save a piece of ${filename}`, e))
+          }
+        }, true)
+        formEl.addEventListener('TANGY_MEDIA_UPDATE', async event => {
+          // An input that has left the page sends its media on the form itself; the input is in detail.value.
+          const input = this.mediaEventInput(event)
 
-          // _.preventDefault()
-          // Always save TANGY-VIDEO-CAPTURE to file; probably would be better to create a property for the input to declare 'always save as file'
-          if (_.target.tagName === 'TANGY-VIDEO-CAPTURE' || (this.appConfig.mediaFileStorageLocation && this.appConfig.mediaFileStorageLocation === 'file')) {
-            let filename = _.target.name + '_' + this.response?._id
-            const domString = _.target.value
+          // Not cancelling the event is what keeps an answer a file: the input checks the event's result
+          // as soon as it is dispatched, and only a cancelled event makes it write base64 into the response.
+          if (savesToFile(input.tagName, this.appConfig.mediaFileStorageLocation)) {
+            let filename = mediaBaseName(input.name, this.response._id, event.detail && event.detail.part)
+            const domString = input.value
             console.log("Caught TANGY_MEDIA_UPDATE event at: " + filename)
-            if (this.window.isCordovaApp) {
+            {
               async function getBlob() {
                 return new Promise((resolve, reject) => {
                   function reqListener() {
@@ -250,37 +340,62 @@ export class TangyFormsPlayerComponent implements OnInit {
                 })
               }
 
-              let blob = await getBlob()
+              let blob = await getBlob() as Blob
 
-              try {
-                this.mediaFilesDirEntry = await new Promise((resolve, reject) =>
-                  this.window.resolveLocalFileSystemURL(this.mediaFilesDir, resolve, reject)
-                );
-              } catch (e) {
-                let message = "Unable to access " + this.mediaFilesDir + " Error: " + JSON.stringify(e);
-                console.error(message)
-                alert(message)
-              }
-              if (this.mediaFilesDirEntry) {
-                this.mediaFilesDirEntry.getFile(filename, {create: true, exclusive: false}, (fileEntry) => {
-                  fileEntry.createWriter((fileWriter) => {
-                    fileWriter.onwriteend = (data) => {
-                      console.log(`Media file stored at ${this.mediaFilesDir}${filename}`)
-                    };
-                    fileWriter.onerror = (e) => {
-                      alert(`${_TRANSLATE('Write Failed')}` + e.toString());
-                    };
-                    fileWriter.write(blob);
+              if (this.window.isCordovaApp) {
+                // APK: write the blob to Documents/Tangerine/media/<group>/ for media sync.
+                // Prefer the DirectoryEntry from ngOnInit; resolveLocalFileSystemURL can throw code 2.
+                if (!this.mediaFilesDirEntry) {
+                  try {
+                    this.mediaFilesDirEntry = await new Promise((resolve, reject) =>
+                      this.window.resolveLocalFileSystemURL(this.mediaFilesDir, resolve, reject)
+                    );
+                  } catch (e) {
+                    let message = "Unable to access " + this.mediaFilesDir + " Error: " + JSON.stringify(e);
+                    console.error(message)
+                    alert(message)
+                  }
+                }
+                if (this.mediaFilesDirEntry) {
+                  // Let the last audio pieces land before the whole file replaces them.
+                  await this.mediaWritesSettled(filename)
+                  this.mediaFilesDirEntry.getFile(filename, {create: true, exclusive: false}, (fileEntry) => {
+                    fileEntry.createWriter((fileWriter) => {
+                      fileWriter.onwriteend = (data) => {
+                        console.log(`Media file stored at ${this.mediaFilesDir}${filename}`)
+                        // Record the file in the per-group media queue so sync can find it
+                        // WITHOUT listing the directory (scoped storage blocks readEntries).
+                        this.mediaQueueService.enqueueFileRef(filename, `${this.mediaFilesDir}${filename}`, this.response.type, this.response._id)
+                          .then(() => this.mediaQueueService.finishRecording(filename))
+                          .then(() => console.log(`Media file ref queued: ${filename}`))
+                          .catch((e) => console.error('Failed to queue media file ref', e))
+                      };
+                      fileWriter.onerror = (e) => {
+                        alert(`${_TRANSLATE('Write Failed')}` + e.toString());
+                      };
+                      fileWriter.write(blob);
+                    });
+                  },(error) => {
+                    alert("Error: " + error)
+                    console.error(error)
                   });
-                },(error) => {
-                  alert("Error: " + error)
-                  console.error(error)
-                });
+                }
+              } else {
+                // PWA: stage the blob in the local-only media queue (never replicated) for media sync.
+                // The response keeps the blob URL, not a data URL.
+                try {
+                  await this.mediaQueueService.enqueue(filename, blob, this.response._id)
+                  await this.mediaQueueService.finishRecording(filename)
+                  console.log(`Media file staged in PWA media queue: ${filename}`)
+                } catch (e) {
+                  console.error('Failed to stage media file in PWA media queue', e)
+                  alert(`${_TRANSLATE('Failed to save media file')}: ` + JSON.stringify(e))
+                }
               }
             }
           } else {
             console.log("Saving media files to database.")
-            _.preventDefault()
+            event.preventDefault()
           }
         }, true)
       }
@@ -293,28 +408,60 @@ export class TangyFormsPlayerComponent implements OnInit {
       })
       formEl.addEventListener('after-submit', async (event) => {
         if (this.preventSubmit) event.preventDefault()
-        while (this.throttledSaveFiring === true) {
-          await sleep(1000)
-        }
+        if (!(await this.savesSettled())) return
         this.$afterSubmit.next(true)
       })
       formEl.addEventListener('resubmit', async (event) => {
         if (this.preventSubmit) event.preventDefault()
-        while (this.throttledSaveFiring === true) {
-          await sleep(1000)
-        }
+        if (!(await this.savesSettled())) return
         this.$resubmit.next(true)
       })
       formEl.addEventListener('after-resubmit', async (event) => {
         if (this.preventSubmit) event.preventDefault()
-        while (this.throttledSaveFiring === true) {
-          await sleep(1000)
-        }
+        if (!(await this.savesSettled())) return
         this.$afterResubmit.next(true)
       })
     }
     this.$rendered.next(true)
     this.rendered = true
+  }
+
+  // Progress: last open section / sections not disabled by skip logic (filter on `disabled`, not `hidden`).
+  // Single-section forms fall back to an input-fill ratio.
+  updateFormProgress(state) {
+    const sections = (state && state.items)
+      ? state.items.filter(item => item && !item.disabled)
+      : []
+    const total = sections.length
+    this.showFormProgress = true
+    if (total > 1) {
+      let index = -1
+      for (let i = total - 1; i >= 0; i--) {
+        if (sections[i].open) { index = i; break }
+      }
+      if (index < 0) {
+        index = (state.form && state.form.complete) ? total - 1 : 0
+      }
+      this.formProgress = Math.round(((index + 1) / total) * 100)
+      return
+    }
+    // Single-section (or no sections): use filled visible inputs / total visible inputs.
+    if (state && state.form && state.form.complete) {
+      this.formProgress = 100
+      return
+    }
+    let totalInputs = 0
+    let filled = 0
+    sections.forEach(item => (item.inputs || []).forEach(input => {
+      if (!input || input.hidden) return
+      totalInputs++
+      const value = input.value
+      const hasValue = Array.isArray(value)
+        ? value.length > 0
+        : (value !== undefined && value !== null && value !== '')
+      if (hasValue) filled++
+    }))
+    this.formProgress = totalInputs > 0 ? Math.round((filled / totalInputs) * 100) : 0
   }
 
   setTemplate(templateId) {
@@ -333,10 +480,25 @@ export class TangyFormsPlayerComponent implements OnInit {
       while (this.throttledSaveFiring) await sleep(200)
       this.throttledSaveLoaded = false
     }
-    // Fire it.
+    // Fire it. Callers are event listeners that do not await, so the failure is shown here (once per
+    // run of failures, not on every keystroke) and the flag is always cleared, or autosave stops.
     this.throttledSaveFiring = true
-    await this.saveResponse(response)
-    this.throttledSaveFiring = false
+    try {
+      await this.saveResponse(response)
+      this.lastSaveFailed = false
+    } catch (e) {
+      console.error('Saving the form response failed', e)
+      if (!this.lastSaveFailed) alert(_TRANSLATE('Error saving. Please try again.'))
+      this.lastSaveFailed = true
+    } finally {
+      this.throttledSaveFiring = false
+    }
+  }
+
+  // Wait for an in-flight save. False when the last save failed: submit must not go on as if saved.
+  async savesSettled() {
+    while (this.throttledSaveFiring === true) await sleep(1000)
+    return !this.lastSaveFailed
   }
 
   async saveResponse(state) {

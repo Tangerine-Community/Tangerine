@@ -1,121 +1,122 @@
 # User management
 
-Tangerine offers comprehensive, role-based access management features. By default, the user1 account can do everything but this access can be delegated to other users. The User menu can be accessed by going to the main group listing page and the selecting the Users menu on the left side. 
+Tangerine® gives each user only the access they need. Sitewide permissions control the whole site; roles
+control what a user can do in each group. By default the user1 account can do everything, and it can share
+that access with other users.
+
+## The side menu
+
+From the group listing page, the side menu shows:
+
+- **Groups**: the list of groups.
+- **Modules**: turn modules on and off. Shown only with the sitewide permission `can_administer_modules`.
+  See [Turning modules on and off](modules.md).
+- **Users**: the list of users on the site.
 
 ## Add user
 
-To add a user press the "+" button at the bottom and enter this user's details.
+Open **Users** and press the **+** button at the bottom. Enter the user's details.
 
- <img src="../media/userMan1.png" width="500">
+<img src="../media/userMan1.png" alt="Adding a user" width="500">
 
- 
+A new user can reach no group until you assign them to one. See
+[Assign a user to a group](#assign-a-user-to-a-group).
+
 ## Delegate user1/admin roles to other users
 
-The main Admin user, namely user1, has access to the full Tangerine backend functionality by default. Some of this user’s responsibilities can be shared with other users through the user management interface. To assign responsibilities to other users click the Shield icon next to the username. 
- 
-It will bring up the site-wide permissions screen: 
+To share user1's sitewide responsibilities, click the shield icon next to a username. The sitewide
+permissions screen opens.
 
- <img src="../media/userMan2.png" width="500">
+<img src="../media/userMan2.png" alt="The sitewide permissions screen" width="500">
 
- 
+Grant sitewide permissions with care: they reach every group and every user on the site.
 
-We recommends taking great care in assigning such sitewide permissions to other users, including to ensure data privacy and security. Roles that can be assigned sitewide, include: 
-
-Can create groups – users with this role can create new groups on the site 
-
-Can view users list – user can access the listing of all users on the site 
-
-Can create users – allows new users to be created 
-
-Can edit users – users with this permission can update other users’ details and passwords 
-
-Can manage site wide permissions – users with this role can grant those site wide permissions on other users.  
-
+| Permission | What it allows |
+|---|---|
+| `can_create_group` | Create new groups. |
+| `can_view_users_list` | See the list of all users on the site. |
+| `can_create_users` | Create new users. |
+| `can_edit_users` | Change other users' details and passwords. |
+| `can_manage_users_site_wide_permissions` | Grant sitewide permissions to other users. |
+| `can_administer_modules` | Open the **Modules** page and turn modules on and off for every group. |
 
 ## User roles
 
-The role-based access in Tangerine can be refined and adjusted on a per group basis. By default, Tangerine comes with two user roles:
+Roles are set per group. A new group comes with two roles:
 
- - Admin, who can access everything in that group
- - Member, who has access to the data but cannot modify the forms. 
+- **Admin**: can do everything in the group.
+- **Member**: can open forms and data and download spreadsheets, but cannot change forms or users. Data
+  analysts often get this role.
 
-The Admin role can be assigned to more advanced users, and those who need to update forms or other content. The Member role is, e.g., often given to data analysts. This user can generate a data export file and can access the metadata for each form in the group but cannot edit forms or change other users’ permissions. 
- 
 ## Assign a user to a group
 
-Assigning a user to a group is done for each group independently in Tangerine. This function is under the Configure tap, by selecting Users and Roles, and using the “+” button at the bottom right to assign a user to the group. Type the username and select the role before clicking Add user to Group.  
- 
- <img src="../media/userMan3.png" width="500">
+Open the group, then **Configure → Users and Roles**. Press the **+** button at the bottom right. Type the
+username, choose a role, and click **Add User to Group**.
 
- 
-All additional users are created using the User Management screen. If only creating a user under the User Management section, this user has no access to the site’s content (groups). The user must first be assigned to a group. This is to ensure that the correct access is given to each user. Custom user roles are created when necessary and assigned to some users. The default two roles have their group permissions pre-configured upon group creation.  
+<img src="../media/userMan3.png" alt="Adding a user to a group" width="500">
+
+A changed role, or a changed sitewide permission, applies after the user logs out and logs in again.
 
 ## Add a new role
 
-!!! warning 
-    Roles in Tangerine exist on per group bases. You have to add roles to each group if using custom roles
+!!! warning
+    Roles exist per group. Add a custom role to each group that needs it.
 
-To add a new role in Tangerine, press the “+” button at the bottom right corner and check the required permissions. Here’s a list of possible permissions: 
+On the **Roles** tab of **Users and Roles**, press the **+** button at the bottom right, tick the
+permissions, and click **Add Role**.
 
-  <img src="../media/userMan4.png" width="500">
+<img src="../media/userMan4.png" alt="Adding a role" width="500">
 
-Can access author – gives access to the Author tab where the forms listing is  
+### Group permissions
 
-Can access cases – not use in this setup – allows access to the case browser 
+| Permission | What it allows |
+|---|---|
+| `can_access_author` | The **Author** page. |
+| `can_access_forms` | The **Forms** page under Author. |
+| `can_manage_forms` | Create, edit, copy, archive and delete forms. |
+| `can_access_media` | The media library under Author. |
+| `can_manage_media` | Upload and delete media files. |
+| `can_access_data` | The **Data** page. |
+| `can_access_dashboard` | The **Dashboard** card on Data. |
+| `can_access_download_csv` | **Download Data/Exports** on Data, and **Configure → Data exports**. |
+| `can_access_uploads` | **Uploads** on Data. |
+| `can_access_mysql_api` | The MySQL export's data API. |
+| `can_access_database_conflicts` | **Database Conflicts** on Data, in groups on the legacy sync. |
+| `can_access_configure` | The **Configure** page. |
+| `can_access_configure_location_list` | **Configure → Location Lists**. |
+| `can_access_configure_sync` | **Configure → Sync**. |
+| `can_access_security` | **Configure → Users and Roles** and the device password policy. |
+| `can_manage_group_users` | Add users to the group and change their roles. |
+| `can_manage_group_roles` | Create and change roles. |
+| `can_access_deploy` | The **Deploy** page. |
+| `can_access_device_users` | **Deploy → Device users**. |
+| `can_access_devices` | **Improved Devices**, and **Devices** in groups on the legacy sync. |
+| `can_access_releases` | Releases, online surveys and **Configure → App settings**. |
+| `can_administer_modules` | Turn modules on and off for this group. |
+| `can_administer_couchdb_server` | Direct access to the group's database, used by the conflict tools. |
 
-Can access configure – gives access to this very screen 
+Modules add their own permissions when they are on:
 
-Can access configure location list – can modify the location screen for that group  
+| Permission | Module | What it allows |
+|---|---|---|
+| `can_view_roster` | Roster | Open the Roster. |
+| `can_import_roster` | Roster | Run roster imports. |
+| `can_read_integration` | Integration | Open the Integration screen. |
+| `can_configure_integration` | Integration | Change integration pipelines. |
+| `can_import_export_forms` | XLSForm | Import and export XLSForm workbooks. |
+| `can_view_shared_forms` | Form Library | Browse the form library. |
+| `can_copy_shared_forms` | Form Library | Copy library forms into the group. Also needs `can_manage_forms`. |
+| `can_manage_form_sharing` | Form Library | Enter or replace the group's library key. |
 
-Can access configure sync – not used in this setup – can access sync 2 protocol settings 
+### Case Module permissions
 
-Can access dashboard – can access the dashboard tab 
+The Case Module is temporarily not maintained. These permissions apply only to it: `can_access_cases`,
+`can_delete_cases`, `can_archive_cases`, `can_unarchive_cases`, `can_archive_events`,
+`can_unarchive_events`, `can_archive_forms`, `can_unarchive_forms`, `can_restore_conflict_event` and
+`can_access_issues`.
 
-Can access data – can access the data tab 
+## See also
 
-Can access database conflicts – not used in this setup – can access case conflicts and resolve them  
-
-Can access deploy – can access deployments tab 
-
-Can access device users – can access the listing of device users – these are the user profiles linked to each device/tablet 
-
-Can access devices – not used in this setup – can manage device setup 
-
-Can access download csv – can access the csv export 
-
-Can access forms – can access the forms tap 
-
-Can access issues – not used in this setup – can access and create issues on case forms 
-
-Can access media – can access the media upload under the Author tab 
-
-Can access releases – can create new releases 
-
-Can access security – can access the security/users and roles screen 
-
-Can access uploads – can access the uploads screen under data  
-
-Can administer couchdb server – not used in this setup – can access backeneddb for case 
-
-Can archive cases – not used in this setup – can archive cases  
-
-Can archive events - not used in this setup – can archive events 
-
-Can archive forms - not used in this setup – can archive case forms 
-
-Can delete cases - not used in this setup – can delete cases 
-
-Can manage forms – can modify forms 
-
-Can manage group roles – can update group roles 
-
-Can manage group users – can update group users 
-
-Can restore conflict event - not used in this setup – can resolve event conflicts 
-
-Can unarchive cases - not used in this setup – can unarchive cases 
-
-Can unarchive events - not used in this setup – can unarchive events 
-
-Can unarchive forms - can forms cases 
-
+- [Turning modules on and off](modules.md)
+- [Improved Devices](improved-devices.md)
+- [Sync settings](sync-configuration.md)

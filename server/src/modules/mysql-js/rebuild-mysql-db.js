@@ -1,4 +1,5 @@
 const groupsList = require('../../groups-list.js')
+const { qualifiedTable, showColumnsSql } = require('./sql-ident.js')
 const DB = require(`../../db.js`)
 const {log} = require("tangy-log");
 const util = require("util");
@@ -7,7 +8,7 @@ const sanitize = require('sanitize-filename');
 // const SqlString = require('sqlstring');
 async function getColumns(knex, tableName, mysqlDbName) {
   let infoOriginal = []
-  const results = await knex.raw('SHOW COLUMNS IN ' + tableName + ' FROM ' + mysqlDbName)
+  const results = await knex.raw(showColumnsSql(tableName, mysqlDbName))
   // const values = results[0][0]
   if (results) {
     const fieldsArray = results[0]
@@ -73,7 +74,7 @@ async function insertDocument(groupId, knex, tableName, data, primaryKey) {
     log.info("Inserting the data - or upserting - to " + tableName + "  for id: " + data[primaryKey])
     // log.info("Inserting the data - or upserting - to " + tableName + "  for id: " + data[primaryKey] + " primaryKey: " + primaryKey + " data: " + JSON.stringify(data))
     const mysqlDbName = groupId.replace(/-/g, '')
-    await knex(mysqlDbName + '.' + tableName).insert(data).onConflict(primaryKey).merge()
+    await knex(qualifiedTable(mysqlDbName, tableName)).insert(data).onConflict(primaryKey).merge()
   } catch (e) {
     if (e.code && e.code === 'ER_DUP_ENTRY') {
       log.error(`Duplicate record for participantID ${participantId}`)
@@ -389,7 +390,7 @@ async function createTable(knex, groupId, tableName, docType, createFunction, pr
   if (!tableExists) {
     log.info(`Table ${tableName} does not exist. Creating...`)
     try {
-      const results = await knex.schema.createTable(groupId.replace(/-/g, '') + '.' + tableName, createFunction);
+      const results = await knex.schema.createTable(qualifiedTable(groupId.replace(/-/g, ''), tableName), createFunction);
       log.info("Table create results: " + JSON.stringify(results))
     } catch (e) {
       log.error(`Error creating table ${tableName} Error: ${e}`)

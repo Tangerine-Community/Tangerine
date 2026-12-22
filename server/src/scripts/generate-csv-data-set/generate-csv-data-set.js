@@ -1,18 +1,24 @@
 const util = require('util');
 const spawn = require('child_process').spawn
-const exec = util.promisify(require('child_process').exec)
+// execFile with an argument array, never a command string: request values and template headers are
+// untrusted and `sanitize-filename` does not remove shell metacharacters.
+const execFile = util.promisify(require('child_process').execFile)
 const fs = require('fs-extra');
 const sanitize = require('sanitize-filename');
 const axios = require('axios');
-const jsdom = require("jsdom");
 const writeFile = util.promisify(fs.writeFile);
 const log = require('tangy-log').log
-const { JSDOM } = jsdom;
-class NodeJSDOMParser {
-  parseFromString(s, contentType = 'text/html') {
-    return new JSDOM(s, {contentType}).window.document;
-  }
+const path = require('path')
+const { addCsvFiles } = require('../../util/csv-files.js')
+// The CSV file is named after the plain-text form title, or the form id when there is none (a t-lang
+// title uses English, else its first language; other tags are stripped).
+function formTitleOf(formInfo, formId) {
+  const title = (formInfo && typeof formInfo.title === 'string') ? formInfo.title : ''
+  const lang = title.match(/<t-lang\s+en\b[^>]*>([\s\S]*?)<\/t-lang>/i) || title.match(/<t-lang\b[^>]*>([\s\S]*?)<\/t-lang>/i)
+  const plain = (lang ? lang[1] : title).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  return plain ? plain.replace(/ /g, '_') : formId
 }
+
 async function getUser1HttpInterface() {
   const body = await axios.post('http://localhost/login', {
     username: process.env.T_USER1,
@@ -23,7 +29,7 @@ async function getUser1HttpInterface() {
     headers: {
       authorization: token
     },
-    baseUrl: 'http://localhost'
+    baseURL: 'http://localhost'
   })
   return http
 }
@@ -47,16 +53,17 @@ function generateCsv(dbName, formId, outputPath, year = '*', month = '*', csvTem
     }
     const batchSize = (process.env.T_CSV_BATCH_SIZE) ? process.env.T_CSV_BATCH_SIZE : 5
     const sleepTimeBetweenBatches = 0
-    let cmd = `cd /tangerine/server/src/scripts/generate-csv/ && ./bin.js ${dbName} ${formId} "${outputPath}" ${batchSize} ${sleepTimeBetweenBatches}`
+    const args = [dbName, formId, outputPath, String(batchSize), String(sleepTimeBetweenBatches)]
     if (year !== '*' && month !== '*') {
-      cmd += ` ${sanitize(year)} ${sanitize(month)}`
+      args.push(sanitize(year), sanitize(month))
     } else {
-      cmd += ` '' '' `
+      // Two empty positional arguments, which the shell version spelled `'' ''`.
+      args.push('', '')
     }
-    log.debug(`generate-csv ${csvTemplate ? `with headers from ${csvTemplateId}` : ''}: ${cmd}`)
-    cmd = `${cmd} ${csvTemplate ? `"${csvTemplate.headers.join(',')}"` : ''}`
+    if (csvTemplate) { args.push(csvTemplate.headers.join(',')) }
+    log.debug(`generate-csv ${csvTemplate ? `with headers from ${csvTemplateId}` : ''}: ${dbName} ${formId} -> ${outputPath}`)
     const maxBuffer = 1024 * 1024 * 100;
-    exec(cmd, { maxBuffer }).then(status => {
+    execFile('./bin.js', args, { cwd: '/tangerine/server/src/scripts/generate-csv/', maxBuffer }).then(status => {
       resolve(status)
     }).catch(error => {
       log.error("Error when exec-ing generate-csv: " + error)
@@ -110,19 +117,20 @@ async function generateCsvDataSet(groupId = '', formIds = [], outputPath = '', y
     } else {
       state.csvs.find(csv => csv.formId === formId).inProgress = true
       await writeState(state)
-      let formTitle;
-      if(!formInfo.title) formTitle = formId;
-      if(!formInfo.title.includes('t-lang')) formTitle = formInfo.title.replace(/ /g, '_');
-      if(formInfo.title.includes('t-lang')) {
-        const titleDomString = new NodeJSDOMParser().parseFromString(formInfo.title, 'text/html')
-        const formTitleEnglish = titleDomString.querySelector('t-lang[en]')
-        formInfo.title = formTitleEnglish ? formTitleEnglish.textContent : titleDomString.querySelector('t-lang').textContent
-        formTitle = formInfo.title.replace(/ /g, '_')
-      }
+      const formTitle = formTitleOf(formInfo, formId)
       const groupFormname = sanitize(groupLabel + '-' + formTitle, options)
       const fileName = `${groupFormname}${excludePii ? '-sanitized' : ''}-${Date.now()}.csv`.replace(/'/g, "_")
       const csvOutputPath = `/csv/${fileName.replace(/['",]/g, "_")}`
       const csvStatePath = `${csvOutputPath.replace('.csv', '')}.state.json`
+      // The /csv download gate admits only files a csv_datasets doc lists (audit run-1 #18): add this
+      // CSV to the doc that lists the zip. A failure leaves the CSV undownloadable, not the export broken.
+      try {
+        if (!await addCsvFiles(path.basename(outputPath), [path.basename(csvOutputPath), path.basename(csvStatePath)])) {
+          log.warn(`No csv_datasets doc lists ${path.basename(outputPath)}; ${path.basename(csvOutputPath)} will not be downloadable`)
+        }
+      } catch (error) {
+        log.error(error)
+      }
       generateCsv(state.dbName, formId, csvOutputPath, year, month, csv.csvTemplateId)
       while (!await fs.pathExists(csvStatePath)) {
         await sleep(1*1000)
@@ -175,3 +183,4 @@ async function generateCsvDataSet(groupId = '', formIds = [], outputPath = '', y
 }
 
 module.exports = generateCsvDataSet
+module.exports.formTitleOf = formTitleOf

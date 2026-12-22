@@ -1,3 +1,165 @@
+/* ── cm-* design system (matching case-management landing) ──────────────── */
+:host {
+  --cm-blue: #1E4F96;
+  --cm-navy: #002E5F;
+  --cm-blue-tint: #B5D4F4;
+  --cm-orange: #F26F10;
+  --cm-orange-dark: #CC5500;
+  --cm-orange-tint: #FCEFE4;
+  --cm-gray: #6D6E71;
+  --cm-gray-light: #A7A9AC;
+  --cm-surface: #FFFFFF;
+  --cm-bg: #F1EFE8;
+  --cm-border: #E8E8E8;
+  --cm-ink: #050505;
+
+  display: block;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.cm-home {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.cm-panel { padding: 0 16px; }
+
+.cm-section-label {
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--cm-gray);
+  margin: 12px 4px;
+}
+
+.cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cm-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.cm-card:hover {
+  border-color: var(--cm-orange);
+  background: #FFFBF7;
+}
+.cm-card:active { transform: scale(.985); }
+
+.cm-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--cm-orange-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.cm-card__icon .material-icons {
+  color: var(--cm-orange);
+  font-size: 24px;
+}
+.cm-card__icon--student {
+  background: var(--cm-blue-tint);
+}
+.cm-card__icon--student .material-icons {
+  color: var(--cm-blue);
+}
+
+.cm-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cm-card__title {
+  font-size: 15px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--cm-ink);
+}
+.cm-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--cm-gray-light);
+  margin-top: 2px;
+}
+.cm-card__chevron {
+  color: var(--cm-gray-light);
+  font-size: 22px;
+  flex: 0 0 auto;
+}
+.cm-card__action {
+  flex: 0 0 auto;
+}
+.cm-card__status-icon {
+  font-size: 16px;
+}
+.cm-card__status-icon--done {
+  color: #2E7D32;
+}
+.cm-card__status-icon--pending {
+  color: var(--cm-gray-light);
+}
+
+.cm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  color: var(--cm-gray-light);
+  text-align: center;
+}
+.cm-empty .material-icons { font-size: 40px; }
+/* Keep the button's leading icon at normal size (not the 40px empty-state icon). */
+.cm-empty button .mat-icon,
+.cm-empty button .material-icons {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+/* Subtask bar */
+.ch-subtask-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+.ch-subtask-field {
+  flex: 1 1 auto;
+}
+.ch-reports-btn {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--cm-gray);
+}
+
+/* Checkbox */
+.ch-checkbox {
+  transform: scale(1.4);
+  cursor: pointer;
+  accent-color: var(--cm-blue);
+}
+
 html {
   box-sizing: border-box;
 }
@@ -281,4 +443,386 @@ mat-card-title {
   flex-basis: auto;
   align-self: auto;
   order: 0;
+}
+
+/* ── New dashboard UI elements ───────────────────────────────────────────── */
+.ch-card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+/* Status badge */
+.ch-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  padding: 2px 8px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+}
+.ch-status-badge--complete {
+  background: #2E7D32;
+  box-shadow: 0 1px 4px rgba(46, 125, 50, .2);
+}
+.ch-status-badge--in-progress {
+  background: var(--cm-orange);
+  box-shadow: 0 1px 4px rgba(242, 111, 16, .2);
+}
+.ch-status-badge--not-started {
+  background: var(--cm-gray-light);
+}
+
+/* Curriculum progress bar */
+.ch-curriculum-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+}
+.ch-curriculum-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--cm-border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.ch-curriculum-fill {
+  height: 100%;
+  background: var(--cm-blue);
+  border-radius: 3px;
+}
+.ch-curriculum-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cm-gray);
+  white-space: nowrap;
+}
+
+/* Section Scores Progress line */
+.ch-section-progress-line {
+  display: flex;
+  gap: 2px;
+  margin-top: 8px;
+  height: 4px;
+  width: 100%;
+}
+.ch-section-segment {
+  flex: 1;
+  height: 100%;
+  border-radius: 2px;
+  min-width: 8px;
+}
+.ch-segment--green {
+  background: #2E7D32;
+}
+.ch-segment--orange {
+  background: var(--cm-orange);
+}
+.ch-segment--red {
+  background: #D32F2F;
+}
+.ch-segment--grey {
+  background: var(--cm-border);
+}
+
+/* Modal Dialog Overlay */
+.ch-dialog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.ch-dialog {
+  background: var(--cm-surface);
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
+  animation: chDialogFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.ch-dialog-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cm-navy);
+}
+.ch-dialog-subtitle {
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--cm-gray);
+}
+.ch-dialog-field {
+  width: 100%;
+}
+.ch-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+@keyframes chDialogFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Subtask completion dots (matches attendance history-bar pattern) ───── */
+.ch-dashboard-history-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  width: 100%;
+}
+.ch-dashboard-history-bar {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ch-dashboard-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  transition: transform .15s ease;
+}
+.ch-dashboard-dot:hover {
+  transform: scale(1.5);
+}
+.ch-dot--great {
+  background: #4DCB97;
+  box-shadow: 0 0 0 2px rgba(77, 203, 151, .15);
+}
+.ch-dot--good {
+  background: #BDEE2B;
+  box-shadow: 0 0 0 2px rgba(189, 238, 43, .15);
+}
+.ch-dot--concerning {
+  background: #F25A5A;
+  box-shadow: 0 0 0 2px rgba(242, 90, 90, .15);
+}
+.ch-dot--grey {
+  background: var(--cm-border);
+}
+.ch-dashboard-history-text {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--cm-gray-light);
+  letter-spacing: .02em;
+}
+
+/* ── Subtask selection dialog (redesigned list) ──────────────────────────── */
+.ch-subtask-dialog {
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.ch-dialog-subtask-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 2px 0;
+}
+.ch-dialog-subtask-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 10px;
+  background: var(--cm-surface);
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, transform .1s ease;
+}
+.ch-dialog-subtask-item:hover {
+  border-color: var(--cm-blue);
+  background: #F5F9FF;
+}
+.ch-dialog-subtask-item:active {
+  transform: scale(0.98);
+}
+.ch-dialog-subtask-item--completed {
+  border-left: 3px solid #2E7D32;
+}
+
+.ch-subtask-item-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ch-subtask-item-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cm-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-subtask-item-status {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #2E7D32;
+}
+.ch-status--pending {
+  color: var(--cm-gray-light);
+}
+
+.ch-subtask-item-score {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ch-score-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cm-blue);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--cm-blue-tint);
+}
+
+.ch-subtask-chevron {
+  flex: 0 0 auto;
+  color: var(--cm-gray-light);
+  font-size: 20px;
+}
+
+/* Re-sit of a completed section: an action, so the border and icon wear the brand orange. The label is
+   black because #CC5500 text on white is 4.31:1, under AA for 13px. */
+.ch-subtask-retest {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #CC5500;
+  border-radius: 6px;
+  background: var(--cm-surface);
+  color: #000000;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ch-subtask-retest .material-icons { font-size: 18px; color: #CC5500; }
+.ch-subtask-retest:focus-visible { outline: 2px solid #CC5500; outline-offset: 2px; }
+
+/* An earlier sitting under its section: read only. */
+.ch-subtask-sitting {
+  display: flex;
+  justify-content: space-between;
+  margin: -2px 14px 0 28px;
+  padding: 4px 10px;
+  border-left: 2px solid var(--cm-border);
+  font-size: 12px;
+  color: #6D6E71;
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-dialog-cancel-btn {
+  color: var(--cm-gray) !important;
+}
+
+
+/* ── student log (assessment history inside the subtask dialog) ─────────────── */
+/* Collapsed by default: the subtask list is what the dialog is for, and history is
+   the second question, asked only when the first one is not enough. */
+.ch-student-log {
+  border-top: 1px solid var(--cm-border);
+  margin-top: 8px;
+  padding-top: 4px;
+}
+
+.ch-student-log__toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cm-ink);
+  text-transform: none;
+}
+
+.ch-student-log__toggle .material-icons { font-size: 18px; color: var(--cm-gray); }
+
+/* Capped and scrollable: a child assessed all year has more rows than a dialog can
+   hold, and a dialog that grows past the screen hides its own Cancel button. */
+.ch-student-log__rows {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.ch-student-log__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--cm-border);
+  font-size: 12px;
+  color: var(--cm-ink);
+}
+
+.ch-student-log__row:last-child { border-bottom: none; }
+
+.ch-student-log__date {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--cm-gray);
+}
+
+.ch-student-log__what {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ch-student-log__subject { font-weight: 600; }
+.ch-student-log__item { color: var(--cm-gray); }
+
+.ch-student-log__class {
+  flex: 0 0 auto;
+  color: var(--cm-gray);
+}
+
+/* The number is the row's point, so it is the one thing carrying the brand colour —
+   dark orange, which clears AA on white where the lighter oranges do not. */
+.ch-student-log__score {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--cm-orange-dark);
+  font-variant-numeric: tabular-nums;
 }

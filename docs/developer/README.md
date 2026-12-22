@@ -1,45 +1,57 @@
-# Developer Guide Contents
+# Developer guide
 
-- [Bullet points for Tangerine Development](development-bullet-points.md)
-- [i18n-translation.md](i18n-translation.md)
-- [modules.md](modules.md)
-- [tangerine-dev-tutorial-notes.md](tangerine-dev-tutorial-notes.md)
-- [Reverse Proxy for Developers](./reverse-proxy-for-developers.md)
+How to develop on Tangerine: set up a machine, build modules and content sets, extend the client, debug and test.
 
-## Application design
-- [Data Structures](data-structures.md)
-- [Bootstrapping Tangerine](bootstrapping-tangerine.md)
-- [Viewing Forms and Form Data](viewing-forms-and-data.md)
-- [Supporting custom elements](supporting-custom-elements.md)
-- [Tangerine Globals](tangerine-globals.md)
+## Setup
+
+- [Local development](local-development.md)
+- [Reverse proxy for developers](reverse-proxy-for-developers.md)
+- [Docker network issues](docker-network-issues.md)
 - [How Tangerine code is generated](how-tangerine-is-built.md)
+- [How to contribute documentation](../CONTRIBUTING.md)
+
+## Architecture
+
+- [Bootstrapping Tangerine](bootstrapping-tangerine.md)
+- [Tangerine globals](tangerine-globals.md)
+- [Data structures](data-structures.md)
+- [Viewing forms and form data](viewing-forms-and-data.md)
+- [How improved sync works (manifest, changes feed, conflicts)](improved-sync.md)
+- [Sync sessions](sync-sessions.md) (legacy)
+- [Deleting records](deletion-strategy.md)
+- [i18n and translation](i18n-translation.md)
+- [Mango query tips for reports](reporting-mango-tips.md)
+
+## Modules and content sets
+
+- [Building a module](modules.md)
+- [Content sets](content-sets.md)
+- [Supporting custom elements and external libraries](supporting-custom-elements.md)
+
+## Custom apps and facades
+
+- [Facades for custom apps (`T`, `T.teach`, `T.coach`)](facades.md)
+
+## Teach
+
+- [Teach data dictionary](teach-data-dictionary.md)
+- [Teach record IDs](teach-record-ids.md)
+- [Re-sitting a section](teach-repeat-assessments.md)
 
 ## Debugging
-- [Creating Clean Development Content](creating-clean-dev-content.md)
-- [debugging-reporting.md](debugging-reporting.md)
-- [debugging_node_apps.md](debugging_node_apps.md)
 
-## Managing Deployments
-- [Upgrades](../system-administrator/upgrades.md)
-- [Installing Multiple Tangerine apps on the same tablet](../system-administrator/install-multiple-apks-config.md)
-- [Deleting Records](deletion-strategy.md)
+- [Debugging the server and the reporting worker](debugging-reporting.md)
 
 ## Testing
-- [Load Testing](load-testing.md)
-- [Testing conflicts](testing-conflicts.md)
 
-## Developing Cordova Plugins
-- [cordova-plugin-development.md](cordova-plugin-development.md)
+- [Testing](../TESTING.md)
+- [Load testing](load-testing.md)
 
-## Tangerine Class Projects
-- [class-docs.md](class-docs.md)
-- [class-deletions.md](class-deletions.md)
+## Cordova
 
-## Troubleshooting
-- [Docker Network Issues](docker-network-issues.md)
+- [Cordova plugin development](cordova-plugin-development.md)
+- [Installing multiple Tangerine apps on the same tablet](../system-administrator/install-multiple-apks-config.md)
 
-## Administration
-- [Deleting Records](deletion-strategy.md)
+## Deployments
 
-
-
+- [Upgrades](../system-administrator/upgrades.md)

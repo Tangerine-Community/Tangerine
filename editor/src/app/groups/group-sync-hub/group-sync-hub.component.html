@@ -1,0 +1,36 @@
+<div *ngIf="ready" class="sync-hub">
+  <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+
+  <!-- Sync Setup — always available: this is where a group turns Improved on. -->
+  <mat-card class="is-link mat-elevation-z3 card" routerLink="../sync-setup" *appHasAPermission="let i;group:groupId; permission:'can_access_configure_sync'">
+    <mat-card-header>
+      <div mat-card-avatar>
+        <mwc-icon class="tangy-foreground-secondary">sync_alt</mwc-icon>
+      </div>
+      <mat-card-title><a>{{'Sync Setup'|translate}}</a></mat-card-title>
+      <mat-card-subtitle>{{'Choose As Is or Improved two-way sync, registration, and default trust/direction.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+  </mat-card>
+
+  <!-- Form Sync — per-form two-way toggle. Only meaningful once improved / protocol-2. -->
+  <mat-card class="is-link mat-elevation-z3 card" [hidden]="!syncProtocol2Enabled && !improvedEnabled" routerLink="forms" *appHasAPermission="let i;group:groupId; permission:'can_access_configure_sync'">
+    <mat-card-header>
+      <div mat-card-avatar>
+        <mwc-icon class="tangy-foreground-secondary">sync</mwc-icon>
+      </div>
+      <mat-card-title><a>{{'Form Sync'|translate}}</a></mat-card-title>
+      <mat-card-subtitle>{{'Manage which forms to enable two-way sync on.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+  </mat-card>
+
+  <!-- Improved Devices — per-user trust + scope. Only meaningful once improved / protocol-2. -->
+  <mat-card class="is-link mat-elevation-z3 card" [hidden]="!syncProtocol2Enabled && !improvedEnabled" routerLink="improved-devices" *appHasAPermission="let i;group:groupId; permission:'can_access_configure_sync'">
+    <mat-card-header>
+      <div mat-card-avatar>
+        <mwc-icon class="tangy-foreground-secondary">devices</mwc-icon>
+      </div>
+      <mat-card-title><a>{{'Improved Devices'|translate}}</a></mat-card-title>
+      <mat-card-subtitle>{{'Confirm devices and users, set per-user trust and sync scope.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+  </mat-card>
+</div>

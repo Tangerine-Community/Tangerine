@@ -7,7 +7,7 @@
   <div secondary>
     <span [innerHTML]="templateDescription|unsanitizeHtml" class="description"></span>
     <div class="confirm-correct-case-prompt" *ngIf="caseService.openCaseConfirmed === false">
-      <paper-button class="button" (click)="onOpenCaseConfirmButtonClick()">Confirm</paper-button>
+      <paper-button class="button" (click)="onOpenCaseConfirmButtonClick()">{{ 'Confirm' | translate }}</paper-button>
     </div>
   </div>
 </div>
@@ -17,7 +17,7 @@
   <mat-toolbar id="menu-container">
     <span class="tangy-spacer"></span>
     <mat-checkbox class="mat-small-checkbox-transform" [checked]="showArchivedSliderState"
-      (change)="showArchivedSliderChange()">Show Archived Events</mat-checkbox>
+      (change)="showArchivedSliderChange()">{{ 'Show Archived Events' | translate }}</mat-checkbox>
   </mat-toolbar>
   <div *ngFor="let eventInfo of caseEventsInfo">
     <app-case-event-list-item *ngFor="let caseEvent of eventInfo.caseEvents" [caseEvent]="caseEvent"
@@ -54,7 +54,7 @@
     <mat-expansion-panel *ngIf="issues.length > 0" [expanded]="step === 0" (opened)="setStep(0)">
       <mat-expansion-panel-header>
         <mat-panel-title>
-          Issues
+          {{ 'Issues' | translate }}
         </mat-panel-title>
       </mat-expansion-panel-header>
       <div *ngFor="let issue of issues" class="icon-list-item search-result" routerLink="/groups/{{groupId}}/data/issues/{{issue._id}}">
@@ -63,11 +63,11 @@
           <div><strong>{{issue.label}}</strong> {{moment(issue.tangerineModifiedOn).format('YYYY-MM-DD hh:mm a')}}
           </div>
           <div secondary>
-            Status: {{issue.status}}
-            <span *ngIf="issue.docType === 'case' && issue.events.length > 0 && issue.events[0].data.issue">Merged: {{issue.events[0].data.issue.merged}}</span>
-            <span class="secondarySpacer" *ngIf="issue.formResponseId">Response id: {{issue.formResponseId | slice:0:8}}</span>
-            <span class="secondarySpacer" *ngIf="issue.caseId">Case id: {{issue.caseId | slice:0:8}}</span>
-            Device: {{issue.tangerineModifiedByDeviceId | slice:0:8}}
+            {{ 'Status:' | translate }} {{issue.status}}
+            <span *ngIf="issue.docType === 'case' && issue.events.length > 0 && issue.events[0].data.issue">{{ 'Merged:' | translate }} {{issue.events[0].data.issue.merged}}</span>
+            <span class="secondarySpacer" *ngIf="issue.formResponseId">{{ 'Response id:' | translate }} {{issue.formResponseId | slice:0:8}}</span>
+            <span class="secondarySpacer" *ngIf="issue.caseId">{{ 'Case id:' | translate }} {{issue.caseId | slice:0:8}}</span>
+            {{ 'Device:' | translate }} {{issue.tangerineModifiedByDeviceId | slice:0:8}}
           </div>
         </div>
       </div>
@@ -78,7 +78,7 @@
   <mat-expansion-panel *ngIf="conflictingEvents.length > 0" [expanded]="step === 1" (opened)="setStep(1)">
     <mat-expansion-panel-header>
       <mat-panel-title>
-        Conflicting Events
+        {{ 'Conflicting Events' | translate }}
       </mat-panel-title>
     </mat-expansion-panel-header>
     <div *ngFor="let conflict of conflictingEvents" class="icon-list-item conflict">
@@ -87,9 +87,9 @@
         <div><strong>{{conflict.name}}</strong></div>
         <div>
           <div secondary>
-            Complete: {{conflict.complete}}
+            {{ 'Complete:' | translate }} {{conflict.complete}}
             <span *ngFor="let eventForm of conflict.eventForms">
-              ID: {{eventForm.formResponseId | slice:0:8}} Rev: {{conflict.conflictRevisionId| slice:0:8}}
+              {{ 'ID:' | translate }} {{eventForm.formResponseId | slice:0:8}} {{ 'Rev:' | translate }} {{conflict.conflictRevisionId| slice:0:8}}
             </span>
           </div>
           <div class="text-right">

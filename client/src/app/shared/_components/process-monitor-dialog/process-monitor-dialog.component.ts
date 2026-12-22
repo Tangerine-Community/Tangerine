@@ -8,6 +8,7 @@ interface DialogData {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-process-monitor-dialog',
   templateUrl: 'process-monitor-dialog.component.html',
 })

@@ -5,7 +5,8 @@ module.exports = function(req, res, next) {
   const errorMessage = `Permission denied at ${req.url}`;
   if (token && verifyJWT(token)) {
     const { username, permissions:{sitewidePermissions = [], groupPermissions = []} } = decodeJWT(token);
-    if (username !== 'user1') {
+    const superuser = process.env.T_USER1
+    if (!superuser || username !== superuser) {
       log.warn(errorMessage);
       res.status(401).send(errorMessage);
     } else {

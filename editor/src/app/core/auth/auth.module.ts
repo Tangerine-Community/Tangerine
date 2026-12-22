@@ -17,6 +17,7 @@ import { LoginGuard } from './_guards/login-guard.service';
 import { AuthenticationService } from './_services/authentication.service';
 import { UserService } from './_services/user.service';
 import { SuperAdminUserGuard } from './_guards/super-admin-user-guard.service';
+import { GroupPermissionGuard } from './_guards/group-permission-guard.service';
 import { ManageSitewidePermissionsComponent } from './_components/manage-sitewide-permissions/manage-sitewide-permissions.component';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { EditUserComponent } from './_components/edit-user/edit-user.component';
@@ -46,6 +47,6 @@ import { UpdateUserRoleComponent } from './_components/update-user-role/update-u
 
     ],
   declarations: [UserResgistrationComponent, LoginComponent, ManageUsersComponent, ManageSitewidePermissionsComponent, EditUserComponent, UpdatePersonalProfileComponent, AddRoleToGroupComponent, UpdateGroupRolesComponent, AddUserToAGroupComponent, UpdateUserRoleComponent],
-  providers: [AuthenticationService, LoginGuard, SuperAdminUserGuard, UserService]
+  providers: [AuthenticationService, LoginGuard, SuperAdminUserGuard, GroupPermissionGuard, UserService]
 })
 export class AuthModule { }

@@ -1,5 +1,13 @@
 # Skip Logic
 
+!!! warning "Check the skip logic after you copy a section or rename a variable"
+    When you copy a section, Tangerine renames the copied variables (for example `homework` becomes
+    `copy_of_homework_…`), but it does **not** change the names written inside the logic. The copied
+    **Skip if**, **Show if**, **Valid if**, **Warn if**, **on-open** and **on-change** code still reads the
+    original questions. The same happens when you change a variable name by hand, in a copied section or in a
+    copy of a form. After either one, open every question and section that has logic, correct the names, and
+    test each skip in **Preview**.
+
 Every instrument/form, section, and individual item provides an interface for adding logic, e.g. skip logic, that controls the interactivity and presentation of the instrument, section, or item.
 
 There are two types of skip logic that can be applied:
@@ -165,7 +173,45 @@ In this example the item "teachers_name" should only be shown if the participant
     else
     {itemHide('teachers_name')}
 
-The Logic interface offer syntax highlighting. This is handy when you have errors in your code. Below is an example of an error and sample message.
+### Show an "Other" question when Other is picked in a Location
+
+Your location list has a place named "Other school" for schools that are not listed. When the user picks it,
+ask for the school's name.
+
+`getValue()` does not suit a Location question, because the answer holds one place per level. Use
+`inputs.location.getSelectedLocation()`: it returns the place picked at the last level, with its `id` and
+`label`. It returns `false` until every level is picked.
+
+1. Add the **Location** question. Here its variable name is `location`.
+2. In the same section, add a **Text** question named `other_school`. Tick **Required** and **Hidden**.
+3. Open the section's settings and put one of the two versions below in **on-change logic**.
+
+**When the ID contains "other"**, for example `school_other_12`:
+
+    :::javascript
+    var selected = inputs.location.locationListLoaded && inputs.location.getSelectedLocation()
+    if (selected && selected.id.includes('other')) { itemShow('other_school') }
+    else { itemHide('other_school') }
+
+**When the label contains "Other"**, for example "Other school":
+
+    :::javascript
+    var selected = inputs.location.locationListLoaded && inputs.location.getSelectedLocation()
+    if (selected && selected.label.includes('Other')) { itemShow('other_school') }
+    else { itemHide('other_school') }
+
+<img src="../media/skip-location-other.png" alt="Other school is picked and the question Name of the school shows" width="570">
+
+If the user then picks another school, the question hides again.
+
+!!! note
+    `includes()` is case-sensitive: "Other" and "other" are different. Prefer the ID when you can, because a
+    label can be translated or corrected later. Auto-generated IDs do not contain "other", so give these
+    places your own ID. See [Location lists](location-lists.md#import).
+
+### Errors in the code
+
+The Logic interface offers syntax highlighting. This is handy when you have errors in your code. Below is an example of an error and sample message.
 
 <img src="../media/syntax_hilite.png" width="570">
 
@@ -213,3 +259,85 @@ This call will force a question to be displayed only when the rate of reading wa
 
 !!! note 
     All of the above functions can also be used to show or a hide an entire section page.
+
+## Skip several questions at once
+
+**Skip a whole group.** A group (Repeatable Group) has its own **Skip if** and **Show if** on its
+Conditional Display tab. When the group is skipped, every question inside it is skipped with it, and a
+required question inside it no longer blocks **Next**. Use this instead of writing the same condition on
+each question.
+
+**Hide the questions in between.** In a section's **on-change**, `itemHide('name')` hides one question and
+`itemShow('name')` shows it again. A hidden question does not block **Next**, even if it is required. To hide
+the questions between `has_children` and `next_section_intro` when the answer is No:
+
+    :::javascript
+    if (getValue('has_children') == '0') {
+      itemHide('children_count')
+      itemHide('children_ages')
+      itemHide('children_school')
+    } else {
+      itemShow('children_count')
+      itemShow('children_ages')
+      itemShow('children_school')
+    }
+
+Write one `itemHide` line and one `itemShow` line for each question.
+
+!!! note
+    A hidden question keeps its answer. If the user answers the questions and then changes `has_children` to No,
+    those answers stay in the data. To clear them too, use **Skip if** on each question's **Conditional
+    Display** tab.
+
+`itemHide()` and `itemShow()` reach only questions in the same section. To hide a whole section, use
+`sectionDisable('item_1')` at the form level (see the examples above).
+
+| Function | What it does |
+|---|---|
+| `itemHide('name')` / `itemShow('name')` | Hides / shows the question; the answer is kept. |
+| `itemDisable('name')` / `itemEnable('name')` | Greys out / enables the question. |
+
+## Skip logic inside a repeatable group
+A question inside a repeatable group is saved once per copy, named group.copy.question. In a group named 'person' with a question 'age', the first copy's answer is 'person.0.age', the second copy's is 'person.1.age', and so on. These functions help with logic on these questions. The editor shows them, with your group's name filled in, on the Conditional Display and Validation tabs of every question inside a group.
+
+The examples below come from a household form: a repeatable group named 'person' with the questions 'name', 'age', 'head_phone', 'school' and 'code'.
+
+**Show a question only in one copy**
+
+`groupIndex()` is the position of the copy the question is in, starting from 0. To ask for a phone number only for the first household member, put this in the Show If of 'head_phone':
+
+    :::javascript
+    groupIndex() === 0
+
+**Read another question of the same copy**
+
+To show 'school' only for a member younger than 18, read the 'age' of the same copy. Put this in the Show If of 'school':
+
+    :::javascript
+    Number(getValue('person.' + groupIndex() + '.age')) < 18
+
+In the screenshot below, the first member (age 34) gets the phone question and no school question.
+
+<img src="../media/group-skip-first-copy.png" width="570">
+
+The second member (age 12) gets the school question and no phone question.
+
+<img src="../media/group-skip-same-copy.png" width="570">
+
+**Count the copies**
+
+`groupCount('person')` is how many copies the group has. To ask why the household is large once three or more members were added, put this in the Show If of a question after the group:
+
+    :::javascript
+    groupCount('person') >= 3
+
+The question appears as soon as **Add another** creates the third member.
+
+<img src="../media/group-skip-count.png" width="570">
+
+**Use one question from every copy**
+
+Read each copy's answer by its number: `getValue('person.0.age')` for the first copy, `getValue('person.1.age')` for the second, and so on. For an example that adds them up, see [Validation inside a repeatable group](validation.md#validation-inside-a-repeatable-group).
+
+!!! note
+    Forms that already read the same copy with `context.replace(...)` or `context.split('.')` keep working; the functions above are a shorter way to write the same logic.

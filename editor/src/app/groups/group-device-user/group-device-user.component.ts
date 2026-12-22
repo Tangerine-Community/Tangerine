@@ -5,6 +5,7 @@ import { Breadcrumb } from './../../shared/_components/breadcrumb/breadcrumb.com
 import { Component, OnInit, ViewChild } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-group-device-user',
   templateUrl: './group-device-user.component.html',
   styleUrls: ['./group-device-user.component.css']

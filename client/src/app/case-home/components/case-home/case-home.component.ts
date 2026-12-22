@@ -3,6 +3,7 @@ import { AppConfigService } from 'src/app/shared/_services/app-config.service';
 import { CaseService } from '../../../case/services/case.service';
 
 @Component({
+  standalone: false,
   selector: 'app-case-home',
   templateUrl: './case-home.component.html',
   styleUrls: ['./case-home.component.css']

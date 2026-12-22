@@ -1,0 +1,7 @@
+{
+  "name": "uuid",
+  "version": "11.1.1",
+  "description": "Dependency-free, prototype-pollution/buffer-bounds-safe shim replacing uuid@3.2.1 (advisory GHSA-w5hq-g745-h8pq) for the pouchdb subtree, which only needs random v4 ids. Keeps uuid 3.x's default-export-with-.v4 shape so pouchdb-utils' `import uuid from 'uuid'` / `uuid.v4()` keeps working. The patched uuid@11 dropped the default export and is therefore incompatible here.",
+  "main": "index.js",
+  "license": "MIT"
+}

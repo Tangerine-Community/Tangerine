@@ -7,6 +7,7 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { CaseManagementEditorService } from '../case-management-editor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-create-event-definition',
   templateUrl: './create-event-definition.component.html',
   styleUrls: ['./create-event-definition.component.css']

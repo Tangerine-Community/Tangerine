@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 
 @Component({
+  standalone: false,
   //selector: 'app-verify',
   templateUrl: './verify.component.html',
   //styleUrls: ['./verify.component.css']

@@ -1,3 +1,4 @@
+import { isArchived } from '../../../shared/_services/is-archived';
 import { TangyFormResponseModel } from 'tangy-form/tangy-form-response-model.js';
 import { Component, OnInit, ViewChild, ElementRef, AfterContentInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -5,19 +6,20 @@ import { t } from 'tangy-form/util/t.js'
 import {VariableService} from "../../../shared/_services/variable.service";
 import {LanguagesService} from "../../../shared/_services/languages.service";
 import {AppConfigService} from "../../../shared/_services/app-config.service";
-import {DashboardService} from "../../../class/_services/dashboard.service";
+import {TeachApiService} from "../../../class/_services/teach-api.service";
 import {TangyFormsInfoService} from "../../../tangy-forms/tangy-forms-info-service";
-import {ClassFormService} from "../../../class/_services/class-form.service";
 import {_TRANSLATE} from "../../../shared/translation-marker";
 import {TangyFormResponse} from "../../../tangy-forms/tangy-form-response.class";
 import { AppInfo, DeviceService } from './../../../device/services/device.service';
 
 @Component({
+  standalone: false,
   selector: 'app-settings',
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.css']
 })
 export class SettingsComponent implements OnInit, AfterContentInit {
+  isArchived = isArchived;
 
   @ViewChild('container') container: ElementRef;
   translations:any
@@ -35,9 +37,8 @@ export class SettingsComponent implements OnInit, AfterContentInit {
     private variableService: VariableService,
     private languagesService:LanguagesService,
     private appConfigService:AppConfigService,
-    private dashboardService: DashboardService,
+    private teach: TeachApiService,
     private tangyFormsInfoService: TangyFormsInfoService,
-    private classFormService: ClassFormService,
     private deviceService:DeviceService
   ) { }
 
@@ -45,8 +46,8 @@ export class SettingsComponent implements OnInit, AfterContentInit {
     const appConfig = await this.appConfigService.getAppConfig()
     if (appConfig.homeUrl === 'dashboard' || appConfig.homeUrl === 'attendance-dashboard') {
       this.showClassConfig = true;
-      await this.classFormService.initialize();
-      this.classes = await this.dashboardService.getMyClasses();
+      await this.teach.initForms();
+      this.classes = await this.teach.listAllClasses();
     }
   }
 
@@ -108,32 +109,30 @@ export class SettingsComponent implements OnInit, AfterContentInit {
     const info = this.deviceService.getAppInfo()
     this.info = {
       ...info,
-      deviceId: info.deviceId ? info.deviceId.substr(0,6) : _TRANSLATE('Log in to see Device ID')
+      deviceId: info.deviceId ? info.deviceId : _TRANSLATE('Log in to see Device ID')
     }
     this.ready = true;
   }
 
   async toggleClass(id) {
     try {
-      const doc = await this.classFormService.getResponse(id)
-      const archived = doc.archive
-      if (archived) {
-        await this.dashboardService.enableDoc(id)
-      } else {
-        await this.dashboardService.archiveDoc(id)
-      }
+      const doc = await this.teach.getClassResponse(id)
+      // Currently archived → enable; currently enabled → archive.
+      await this.teach.setClassArchived(id, !isArchived(doc))
     } catch (error) {
-      console.log(_TRANSLATE('Could not Toggle Form. Error: ' + error));
+      // Not saved: say so, and re-read the list so the switch shows what is stored, not what was tapped.
+      console.error('Could not toggle class', error);
+      alert(_TRANSLATE('Error saving. Please try again.'));
+      this.classes = await this.teach.listAllClasses();
     }
-    await this.variableService.set('class-classIndex', null);
-    await this.variableService.set('class-currentClassId', null);
-    await this.variableService.set('class-curriculumId', null);
-    await this.variableService.set('class-currentItemId', null);
+    await this.teach.clearSelection();
   }
 
   getClassTitle(classResponse:TangyFormResponse) {
-    const gradeInput = classResponse.items[0].inputs.find(input => input.name === 'grade')
-    return gradeInput.value
+    // Show the class NAME (class_name, with fallbacks); the grade field's value can
+    // be an object, which rendered as "[object Object]". Fall back to the resolved
+    // grade LABEL (a string) so we never print an object.
+    return this.teach.getClassLabel(classResponse) || this.teach.getGradeLabel(classResponse) || '';
   }
 
 }

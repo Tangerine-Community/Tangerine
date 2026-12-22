@@ -1,5 +1,8 @@
 # Sync Protocol 2 (two-way sync)
 
+!!! warning "Legacy"
+    Sync Protocol 2 is legacy. This page is kept for sites that still use it.
+
 ## Background
 
 When Tangerine was originally created, devices would only use a one-way sync from the tablet to the server [sync-protocol-1 doc](./sync-protocol-1.md). Sync Protocol 2 was developed to enable two-way sync; typically, all data from the tablet is pushed to the server, and - in order to conserve bandwidth - only data from some forms is pulled to the tablet. 

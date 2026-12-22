@@ -1,95 +1,60 @@
-<mat-card class="tangy-card-content-container">
-  <div class="subtest-report-header">
-    <h1>{{'Subtest Report'|translate}} ({{ today }})</h1>
-    <p>
-      <mat-select id="studentSelect" placeholder="{{'Select Student'|translate}}" (selectionChange)="onStudentSelect($event)">
-        <mat-option value="none" selected>---</mat-option>
-        <mat-option *ngFor="let student of students" value="{{student.id}}">{{student.student_name}}</mat-option>
-      </mat-select>
-    </p>
-    <div #curriculumSelectPara id="curriculumSelectPara" >
-      <mat-button-toggle-group name="curriculumSelect" aria-label="Select Curr" (change)="onCurriculumSelect($event)">
-        <mat-button-toggle *ngFor="let subtestReport of subtestReports" value="{{subtestReport.cssName}}">{{subtestReport.label}}</mat-button-toggle>
-      </mat-button-toggle-group>
+<div class="rp-header">
+  <div class="rp-nav">
+    <button type="button" class="rp-nav-arrow rp-nav-arrow--left"
+      [class.rp-nav-arrow--hidden]="hub.scrollWidth <= hub.clientWidth"
+      (click)="hub.scrollBy({left: -hub.clientWidth * 0.7, behavior: 'smooth'})"
+      aria-label="Scroll left"><i class="material-icons">chevron_left</i></button>
+    <div class="rp-nav-hub" #hub>
+      <button *ngFor="let student of students"
+        class="rp-nav-btn" [class.rp-nav-btn--active]="selectedStudentId === student.id"
+        (click)="selectedStudentId = student.id; onStudentSelect({value: student.id})">
+        <i class="material-icons">person</i>
+        {{student.label}}
+      </button>
     </div>
+    <button type="button" class="rp-nav-arrow rp-nav-arrow--right"
+      [class.rp-nav-arrow--hidden]="hub.scrollWidth <= hub.clientWidth"
+      (click)="hub.scrollBy({left: hub.clientWidth * 0.7, behavior: 'smooth'})"
+      aria-label="Scroll right"><i class="material-icons">chevron_right</i></button>
+  </div>
+</div>
+
+<div class="rp-body">
+<mat-card class="tangy-card-content-container rp-card">
+  <!-- Page header — mirrors the main-page subheader (page label + small date). -->
+  <div class="rc-subheader">
+    <span class="rc-sub-page">{{'Subtest Report'|translate}}</span>
+    <span class="rc-sub-spacer"></span>
+    <span class="rc-sub-date"><i class="material-icons">calendar_today</i>{{ today }}</span>
   </div>
 
-  <div #subTestReport>
-    <div *ngFor="let subtestReport of subtestReports" class="subtest-report-section" id="curr-{{subtestReport.cssName}}" [ngStyle]="{'display': 'none'}">
-      <h2>{{subtestReport.label}}</h2>
+  <!-- Empty state before a student is picked -->
+  <div *ngIf="!subtestReports?.length" class="rc-empty">
+    {{'Select a student to view their report card.'|translate}}
+  </div>
 
-      <ng-container *ngIf="!subtestReport.noCategories">
-        <table class="subtest">
-          <tr>
-            <th>{{'Subtask'|translate}}</th>
-            <th>&nbsp;</th>
-            <th *ngFor="let category of subtestReport.categories">{{category}}</th>
-          </tr>
-          <tr>
-            <th>&nbsp;</th>
-            <th>{{'Totals'|translate}}</th>
-            <th *ngFor="let category of subtestReport.categories">{{subtestReport.totals[category]}}</th>
-          </tr>
-          <ng-container *ngFor="let student of subtestReport.studentCategorizedResults">
-            <!--<tr>-->
-              <!--<td>&nbsp;</td>-->
-              <!--<td>&nbsp;</td>-->
-              <!--<td *ngFor="let category of subtestReport.categories">&nbsp;</td>-->
-            <!--</tr>-->
-            <tr *ngFor="let item of generateArray(student.results)">
-              <td>{{item.key}}</td>
-              <td>&nbsp;</td>
-              <td *ngFor="let res of generateArray(item.value)">
-                <!--<span *ngFor="let res of generateArray(item.value)">-->
-                <span *ngIf="res.value">({{tNumber(res.value.rawScore)}}/{{tNumber(res.value.totalGridAnswers)}}) {{tNumber(res.value.percentage)}}
-               </span>
-                <!--</span>-->
-              </td>
-              <!--<td>-->
-              <!--<span *ngFor="let res of generateArray(item.value)">-->
-              <!--<span *ngIf="res.value">({{res.value.rawScore}}/{{res.value.totalGridAnswers}}) {{res.value.percentage}}-->
-              <!--</span>-->
-              <!--</span>-->
-              <!--</td>-->
+  <!-- One stacked block per subject: header (name + subject average side by side)
+       then a grid of report-card tiles, 5 per row, wrapping to more rows. -->
+  <div *ngFor="let subtestReport of subtestReports" class="rc-subject">
+    <div class="rc-subject__head">
+      <span class="rc-subject__name">{{subtestReport.label}}</span>
+      <span class="rc-subject__avg" *ngIf="subtestReport.average !== null"
+            [ngClass]="'rc-avg--' + subtestReport.averageColorClass">
+        {{'Average'|translate}} {{tNumber(subtestReport.average)}}%
+      </span>
+      <span class="rc-subject__avg rc-avg--none" *ngIf="subtestReport.average === null">
+        {{'No results yet'|translate}}
+      </span>
+    </div>
 
-              <ng-container *ngIf="isEmpty(item.value)">
-                <td *ngFor="let category of subtestReport.categories"></td>
-              </ng-container>
-            </tr>
-          </ng-container>
-        </table>
-      </ng-container>
-
-      <ng-container *ngIf="subtestReport.noCategories">
-        <table class="subtest">
-          <tr>
-            <th>{{'Subtask'|translate}}</th>
-            <th *ngFor="let category of subtestReport.categories">{{category}}</th>
-          </tr>
-          <ng-container *ngFor="let student of subtestReport.studentCategorizedResults">
-            <tr *ngFor="let item of generateArray(student.results)">
-              <!--<td>&nbsp;</td>-->
-              <td>{{item.key}}</td>
-              <ng-container *ngIf="subtestReport.noCategories">
-                <td>
-              <span *ngFor="let res of generateArray(item.value)">
-               <ng-container *ngIf="res.value">
-                 <ng-container *ngIf="res.value.percentage && !res.value.customScore">
-                 ({{tNumber(res.value.rawScore)}}/{{tNumber(res.value.totalGridAnswers)}}) {{tNumber(res.value.percentage)}}
-                 </ng-container>
-                 <ng-container *ngIf="res.value.customScore||res.value.customScore===0">
-                 {{(tNumber(res.value.customScore))|number : '1.2-2'}}%
-                 </ng-container>
-                 <!--<span *ngIf="res.value.totalCorrect">{{res.value.totalCorrect}}</span>-->
-               </ng-container>
-              </span>
-                </td>
-              </ng-container>
-            </tr>
-          </ng-container>
-        </table>
-      </ng-container>
+    <div class="rc-grid">
+      <div *ngFor="let card of subtestReport.cards" class="rc-card" [class.rc-card--empty]="!card.assessed">
+        <div class="rc-card__score">{{card.assessed ? tNumber(card.display) : '—'}}</div>
+        <div class="rc-card__title" [title]="card.title">{{card.title}}</div>
+        <div class="rc-card__bar" [ngClass]="'rc-bar--' + card.colorClass"></div>
+      </div>
     </div>
   </div>
 </mat-card>
+</div>
 

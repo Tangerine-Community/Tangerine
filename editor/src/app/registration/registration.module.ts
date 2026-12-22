@@ -1,4 +1,5 @@
 
+import { TranslateModule } from '@ngx-translate/core';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -22,6 +23,7 @@ import { ProfileService } from './services/profile.service';
 
 @NgModule({
   imports: [
+    TranslateModule,
     CommonModule,
     RegistrationRoutingModule,
     FormsModule,

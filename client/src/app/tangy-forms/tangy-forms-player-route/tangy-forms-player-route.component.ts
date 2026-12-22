@@ -5,6 +5,7 @@ import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { AppConfigService } from 'src/app/shared/_services/app-config.service';
 
 @Component({
+  standalone: false,
   selector: 'app-tangy-forms-player-route',
   templateUrl: './tangy-forms-player-route.component.html',
   styleUrls: ['./tangy-forms-player-route.component.css']

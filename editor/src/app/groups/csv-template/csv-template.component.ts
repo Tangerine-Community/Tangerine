@@ -5,9 +5,11 @@ import {Component, ElementRef, Input, OnInit, ViewChild} from '@angular/core';
 import { GroupsService } from '../services/groups.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TangerineFormInfo } from 'src/app/shared/_classes/tangerine-form.class';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 
 @Component({
+  standalone: false,
   selector: 'app-csv-template',
   templateUrl: './csv-template.component.html',
   styleUrls: ['./csv-template.component.css']
@@ -37,7 +39,8 @@ export class CsvTemplateComponent implements OnInit {
     private groupsService: GroupsService,
     private route: ActivatedRoute,
     private router: Router,
-    private formsService: TangerineFormsService
+    private formsService: TangerineFormsService,
+    private appDialog: AppDialogService
   ) { }
 
   async ngOnInit() {
@@ -54,7 +57,7 @@ export class CsvTemplateComponent implements OnInit {
       this.formsInfo = await this.formsService.getFormsInfo(this.groupId)
       this.breadcrumbs = [
         <Breadcrumb>{
-          label: 'Spreadsheet Templates',
+          label: _TRANSLATE('Spreadsheet Templates'),
           url: 'csv-templates'
         },
         <Breadcrumb>{
@@ -109,15 +112,15 @@ export class CsvTemplateComponent implements OnInit {
 
   async onSubmit() {
     if (!this.csvTemplateTitle && !this.formId) {
-      alert(_TRANSLATE('Please title this template and select a form to use it with.'))
+      await this.appDialog.alert(_TRANSLATE('Please title this template and select a form to use it with.'))
       return
     }
     else if (!this.csvTemplateTitle) {
-      alert(_TRANSLATE('Title is required.'))
+      await this.appDialog.alert(_TRANSLATE('Title is required.'))
       return
     }
     else if (!this.formId) {
-      alert(_TRANSLATE('Please select a form to use as a template.'))
+      await this.appDialog.alert(_TRANSLATE('Please select a form to use as a template.'))
       return
     }
     await this.formsService.updateCsvTemplate(this.groupId, {

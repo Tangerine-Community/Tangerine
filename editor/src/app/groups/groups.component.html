@@ -1,5 +1,5 @@
 
-<h1>Groups</h1>
+<h1>{{ 'Groups' | translate }}<app-help-link help="groups"></app-help-link></h1>
 <span *ngxPermissionsOnly="['can_create_group']"><paper-fab  mat-raised-button icon="add" color="accent" class="action" routerLink="/groups/new-group">
 </paper-fab>
 </span>
@@ -13,7 +13,11 @@
                     <mat-card-title>
                         <a>{{group.label}}</a>
                     </mat-card-title>
-                    <mat-card-subtitle>Created: {{moment(group.created).format('YYYY-MM-DD hh:mm a')}}</mat-card-subtitle>
+                    <mat-card-subtitle>{{ 'Created:' | translate }} {{moment(group.created).format('YYYY-MM-DD hh:mm a')}}</mat-card-subtitle>
+                    <span class="group-presence-chip" *ngIf="othersIn(group._id).length"
+                          [title]="('In use by'|translate) + ': ' + othersIn(group._id).join(', ')">
+                        <i class="material-icons">group</i>{{ othersIn(group._id).length }}
+                    </span>
                 </mat-card-header>
             </mat-card>
     </mat-grid-tile>

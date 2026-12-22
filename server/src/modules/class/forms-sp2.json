@@ -51,9 +51,81 @@
     }
   },
   {
+    "title": "Math (sample)",
+    "src": "./assets/form-d7e14877-252c-47b7-93e6-c057547e2aef/form.html",
+    "id": "form-d7e14877-252c-47b7-93e6-c057547e2aef",
+    "customSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "excludeIncomplete": false
+    },
+    "couchdbSyncSettings": {
+      "enabled": true,
+      "push": true,
+      "pull": false,
+      "filterByLocation": true
+    }
+  },
+  {
+    "title": "Language (sample)",
+    "src": "./assets/form-4eaabf26-7c3f-469b-be4a-c76a1c52722d/form.html",
+    "id": "form-4eaabf26-7c3f-469b-be4a-c76a1c52722d",
+    "customSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "excludeIncomplete": false
+    },
+    "couchdbSyncSettings": {
+      "enabled": true,
+      "push": true,
+      "pull": false,
+      "filterByLocation": true
+    }
+  },
+  {
     "title": "scores",
     "src": "./assets/daily-scores/form.html",
     "id": "scores",
+    "customSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "excludeIncomplete": false
+    },
+    "couchdbSyncSettings": {
+      "enabled": true,
+      "push": true,
+      "pull": false,
+      "filterByLocation": true
+    }
+  },
+  {
+    "title": "Behavior",
+    "src": "./assets/form-internal-behaviour/form.html",
+    "id": "form-internal-behaviour",
+    "type": "form",
+    "listed": false,
+    "customSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "excludeIncomplete": false
+    },
+    "couchdbSyncSettings": {
+      "enabled": true,
+      "push": true,
+      "pull": false,
+      "filterByLocation": true
+    }
+  },
+  {
+    "title": "Student Log",
+    "src": "./assets/student-log/form.html",
+    "id": "student-log",
+    "listed": false,
+    "archived": true,
     "customSyncSettings": {
       "enabled": false,
       "push": false,

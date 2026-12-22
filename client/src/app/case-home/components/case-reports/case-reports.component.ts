@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import {Component, OnInit, ViewChild, ElementRef, ChangeDetectorRef} from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-case-reports',
   templateUrl: './case-reports.component.html',
   styleUrls: ['./case-reports.component.css']

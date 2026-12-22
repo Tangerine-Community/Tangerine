@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const groupsListLegacy = require('/tangerine/server/src/groups-list.js')
+const { writeFormsList } = require('../forms/forms-list.js')
 const fs = require('fs-extra')
 
 async function go() {
@@ -24,7 +25,7 @@ async function go() {
           return form
         })
         if (hasFormIssues) {
-          await fs.writeJson(`/tangerine/client/content/groups/${groupId}/forms.json`, forms)
+          writeFormsList(`/tangerine/client/content/groups/${groupId}/forms.json`, forms)
         }
       } catch (e) {
         console.log(`Failed to update forms.json for group ${groupId}`)

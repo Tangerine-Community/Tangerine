@@ -7,7 +7,7 @@
       <mat-toolbar id="menu-container">
         <span class="tangy-spacer"></span>
         <mat-checkbox class="mat-small-checkbox-transform " [checked]="showArchivedSliderState"  
-          (change)="showArchivedSliderChange()">Show Archived Forms</mat-checkbox>
+          (change)="showArchivedSliderChange()">{{ 'Show Archived Forms' | translate }}</mat-checkbox>
       </mat-toolbar>
     </div>
     <app-event-form-list-item
@@ -45,7 +45,7 @@
     <mat-expansion-panel *ngIf="conflictingEventsExist" [expanded]="step === 0" (opened)="setStep(0)">
       <mat-expansion-panel-header>
         <mat-panel-title>
-          Conflicting Event Forms
+          {{ 'Conflicting Event Forms' | translate }}
         </mat-panel-title>
       </mat-expansion-panel-header>
       <ng-template>
@@ -55,9 +55,9 @@
             <div><strong>{{conflict.eventFormDefinitionId}}</strong></div>
             <div>
               <div secondary>
-                Complete: {{conflict.complete}}
+                {{ 'Complete:' | translate }} {{conflict.complete}}
                 <span *ngFor="let eventForm of conflict.eventForms">
-                  ID: {{eventForm.formResponseId | slice:0:8}} Rev: {{conflict.conflictRevisionId| slice:0:8}}
+                  {{ 'ID:' | translate }} {{eventForm.formResponseId | slice:0:8}} {{ 'Rev:' | translate }} {{conflict.conflictRevisionId| slice:0:8}}
                 </span>
               </div>
               <div class="text-right">

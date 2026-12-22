@@ -1,10 +1,10 @@
 <div id="menu-container" *ngIf="rendered && formInfo && response && response.complete">
-  <span *ngIf="response.archived" id="archive-span">Archived</span>
+  <span *ngIf="isArchived(response)" id="archive-span">{{ 'Archived' | translate }}</span>
   <mat-toolbar id="menu-container">
-    <span *ngIf="response.archived">
+    <span *ngIf="isArchived(response)">
       <mwc-icon *appHasAPermission="let i;group:groupId; permission:'can_unarchive_forms'" (click)="unarchive()" class="md-container-button">unarchive</mwc-icon>
     </span>
-    <span *ngIf="!response.archived">      
+    <span *ngIf="!isArchived(response)">      
       <mwc-icon *appHasAPermission="let i;group:groupId; permission:'can_archive_forms'" (click)="archive()" class="md-container-button">archive</mwc-icon>
     </span>
     <mwc-icon (click)="print()" class="print md-container-button">print</mwc-icon>
@@ -12,7 +12,7 @@
       <mwc-icon  [matMenuTriggerFor]="appMenu">chrome_reader_mode</mwc-icon>
       <mat-menu #appMenu="matMenu">
         <button mat-menu-item (click)="setTemplate('')">
-          Form
+          {{ 'Form' | translate }}
         </button>
         <button mat-menu-item *ngFor="let template of formTemplatesInContext" (click)="setTemplate(template.id)">
           {{template.label}}

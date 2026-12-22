@@ -1,0 +1,17 @@
+{
+  "id": "csv",
+  "version": null,
+  "type": "system",
+  "runtime": "hooks",
+  "requires": {
+    "core": "*"
+  },
+  "provides": [],
+  "uses": [],
+  "description": "Builds the spreadsheets (CSV) downloaded from Data, including the sanitized export without personal data. Every group's responses are turned into columns as they arrive.",
+  "kind": "system",
+  "name": "CSV export",
+  "needs": "Add csv to T_MODULES in config.sh, then run ./start.sh.",
+  "where": "Data > Download CSV, Request Spreadsheets",
+  "help": "csv-export"
+}

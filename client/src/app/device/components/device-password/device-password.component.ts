@@ -3,6 +3,7 @@ import { Subject } from 'rxjs';
 import { Component, OnInit, ElementRef, ViewChild } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-device-password',
   templateUrl: './device-password.component.html',
   styleUrls: ['./device-password.component.css']

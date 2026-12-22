@@ -7,6 +7,7 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 
 @Component({
+  standalone: false,
   selector: 'app-case-settings',
   templateUrl: './case-settings.component.html',
   styleUrls: ['./case-settings.component.css']

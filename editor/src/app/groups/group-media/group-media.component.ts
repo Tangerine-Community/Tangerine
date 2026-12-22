@@ -2,8 +2,10 @@ import { Breadcrumb } from './../../shared/_components/breadcrumb/breadcrumb.com
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { Component, OnInit, ViewChild, ElementRef, AfterContentChecked, AfterContentInit } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { MEDIA_ACCEPT } from '../../../../../shared/media/media-types';
 
 @Component({
+  standalone: false,
   selector: 'app-group-media',
   templateUrl: './group-media.component.html',
   styleUrls: ['./group-media.component.css']
@@ -11,6 +13,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 export class GroupMediaComponent implements AfterContentInit {
 
   title = _TRANSLATE('Media Library')
+  // The one media list (shared/media/media-types.js); the server refuses anything off it.
+  mediaAccept = MEDIA_ACCEPT
   breadcrumbs:Array<Breadcrumb> = []
  
   thereIsSelection = false

@@ -11,4 +11,123 @@
   font-size: larger;
 }
 
+/* ---- Redesigned SP1 sync page (RTI brand) ---- */
 
+.sync-page {
+  max-width: 640px;
+  margin: 1rem auto;
+  padding: 0 1rem 2rem;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.sync-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  background: #eef2f9;
+  border-left: 6px solid #1E4F96;
+  color: #002E5F;
+}
+.sync-status-banner.is-offline {
+  background: #fdecea;
+  border-left-color: #b00020;
+  color: #7a0014;
+}
+.sync-status-banner.is-syncing {
+  background: #eef2f9;
+  border-left-color: #1E4F96;
+}
+.sync-status-banner.is-success {
+  background: #e8f5e9;
+  border-left-color: #2e7d32;
+  color: #1b5e20;
+}
+.sync-status-banner.is-error {
+  background: #fdecea;
+  border-left-color: #b00020;
+  color: #7a0014;
+}
+.sync-status-banner .banner-icon {
+  font-size: 32px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+}
+.banner-text { display: flex; flex-direction: column; }
+.banner-title { font-size: 1.1rem; font-weight: 500; }
+.banner-subtitle { font-size: 0.9rem; opacity: 0.85; }
+
+.sync-action-button {
+  margin: 1rem 0;
+  width: 100%;
+}
+.sync-action-button .material-icons {
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+
+.sync-card {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.sync-card h3 {
+  margin: 0 0 0.75rem;
+  color: #1E4F96;
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.auto-sync-card .auto-sync-hint {
+  margin: 0 0 0.75rem;
+  color: #666;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.auto-sync-card p {
+  margin: 0.5rem 0;
+}
+
+/* Stats wrap onto two rows on phones so the last one (Complete %) is not pushed off screen. */
+.sync-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+.sync-stat { display: flex; flex-direction: column; min-width: 0; }
+.stat-number { font-size: 1.6rem; font-weight: 600; color: #002E5F; line-height: 1.1; }
+.stat-number.has-pending { color: #F26F10; }
+.sync-stat.has-failed { cursor: pointer; }
+.failed-icon { font-size: 1.1rem; width: 1.1rem; height: 1.1rem; vertical-align: middle; color: #EF4B28; }
+.failed-files { margin: 4px 0 8px; padding-left: 1.2rem; font-size: 0.85rem; color: #000; word-break: break-word; }
+.stat-label { font-size: 0.8rem; color: #6D6E71; text-transform: uppercase; letter-spacing: 0.03em; }
+
+.sync-note { font-size: 0.9rem; color: #6D6E71; margin: 0.5rem 0; }
+
+.sync-warning {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: #b00020;
+}
+.sync-warning .material-icons { font-size: 18px; width: 18px; height: 18px; }
+
+.progress { margin: 0.5rem 0; }
+
+.sync-details { margin-bottom: 1rem; }
+
+.sync-version { font-size: 0.8rem; color: #6D6E71; text-align: center; }
+
+.spin { animation: sync-spin 1.2s linear infinite; }
+@keyframes sync-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}

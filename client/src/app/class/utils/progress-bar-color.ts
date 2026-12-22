@@ -1,6 +1,7 @@
 import { Directive, Input, OnChanges, SimpleChanges, ElementRef } from '@angular/core';
 
 @Directive({
+  standalone: false,
   selector: '[appProgressBarColor]'
 })
 

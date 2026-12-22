@@ -4,6 +4,7 @@ import { AuthenticationService } from '../../_services/authentication.service';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 
 @Component({
+  standalone: false,
   selector: 'survey-login',
   templateUrl: './survey-login.component.html',
   styleUrls: ['./survey-login.component.css']

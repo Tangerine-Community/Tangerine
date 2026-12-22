@@ -1,0 +1,124 @@
+.modules-page {
+  padding: 16px;
+}
+
+.card {
+  margin: 8px 0;
+}
+
+/* Card headers match Sync Setup and Location Levels. */
+mat-card {
+  overflow: hidden;
+}
+mat-card-header {
+  background: var(--primary-color-lighter);
+  padding: 8px 16px;
+  margin-bottom: 0;
+  align-items: center;
+}
+mat-card-title {
+  color: var(--accent-text-color);
+}
+
+.mono {
+  font-family: monospace;
+  font-size: 0.8em;
+  margin-left: 8px;
+  opacity: 0.85;
+}
+
+.chips {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+/* White pills keep text at AA contrast on any header colour: black, or Dark Gray (#6D6E71, 5.0:1) for system. */
+.chip {
+  background: #FFFFFF;
+  color: #000000;
+  border-radius: 12px;
+  padding: 2px 10px;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.chip.system-on,
+.chip.system-off {
+  color: #6D6E71;
+}
+.chip.disabled {
+  color: #6D6E71;
+}
+
+.help {
+  color: var(--accent-text-color);
+  margin-left: 4px;
+}
+
+.card-body {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding-top: 12px;
+}
+
+.card-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.card-text p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.card-text .description {
+  color: #000000;
+}
+
+.card-text .divider {
+  border: 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  margin: 8px 0;
+}
+
+.card-text .meta,
+.system-note {
+  color: #6D6E71;
+  font-size: 13px;
+}
+
+.system-note {
+  font-style: italic;
+}
+
+/* Buttons stack on the right, set apart from the text by a rule. */
+.card-actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+/* Burnt Orange (#CC5500, 4.7:1) keeps the Disable label at AA on white; Deep Orange is 3:1. */
+.card-actions button[color="accent"] {
+  --mdc-outlined-button-label-text-color: #CC5500;
+  --mat-outlined-button-label-text-color: #CC5500;
+  color: #CC5500;
+}
+
+.card-actions:empty {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .card-body {
+    flex-direction: column;
+  }
+  .card-actions {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

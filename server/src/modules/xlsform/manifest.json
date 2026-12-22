@@ -1,0 +1,33 @@
+{
+  "id": "xlsform",
+  "version": null,
+  "type": "system",
+  "runtime": "hooks",
+  "requires": {
+    "core": "*"
+  },
+  "provides": [],
+  "uses": [],
+  "permissions": {
+    "group": [
+      "can_import_export_forms"
+    ],
+    "sitewide": []
+  },
+  "permission": "can_import_export_forms",
+  "ui": "ui/index.html",
+  "sections": [
+    {
+      "slot": "author",
+      "label": "XLSForm interoperability",
+      "icon": "swap_horiz",
+      "link": "/editor-modules/{groupId}/xlsform/index.html",
+      "permission": "can_import_export_forms"
+    }
+  ],
+  "description": "Export a group's listed forms as XLSForm workbooks (.xlsx) for other XLSForm tools or review in Excel, and import XLSForm workbooks as new unlisted forms.",
+  "name": "XLSForm",
+  "needs": "No server setup. Users need the can_import_export_forms permission; importing also needs can_manage_forms.",
+  "where": "Author page > XLSForm",
+  "help": "xlsform"
+}

@@ -1,3 +1,4 @@
+import { _TRANSLATE } from '../../shared/_services/translation-marker';
 import { Component, OnInit, Input } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -5,6 +6,7 @@ import { TangyErrorHandler } from '../../../app/shared/_services/tangy-error-han
 import { GroupsService } from '../services/groups.service';
 
 @Component({
+  standalone: false,
   selector: 'app-manage-location-list-levels',
   templateUrl: './manage-location-list-levels.component.html',
   styleUrls: ['./manage-location-list-levels.component.css']
@@ -40,7 +42,7 @@ export class ManageLocationListLevelsComponent implements OnInit {
       this.locationsLevels = data.locationsLevels;
       this.locationListData = data;
     } catch (error) {
-      this.errorHandler.handleError('Could Not Load Location List Data');
+      this.errorHandler.handleError(_TRANSLATE('Could Not Load Location List Data'));
     }
   }
 
@@ -49,7 +51,7 @@ export class ManageLocationListLevelsComponent implements OnInit {
     this.locationLabel = this.locationLabel.replace(/\W+/g, '_');
     const doesItemExist = this.locationListData.locationsLevels.indexOf(this.locationLabel.trim());
     if (doesItemExist >= 0) {
-      this.errorHandler.handleError('Level with same name found');
+      this.errorHandler.handleError(_TRANSLATE('Level with same name found'));
     } else {
       this.locationListData.locationsLevels.splice(index + 1, 0, this.locationLabel.trim());
       try {
@@ -73,7 +75,7 @@ export class ManageLocationListLevelsComponent implements OnInit {
 
         this.loadLocationLevels();
       } catch (error) {
-        this.errorHandler.handleError('Error Saving Location Lits File to disk');
+        this.errorHandler.handleError(_TRANSLATE('Error Saving Location Lits File to disk'));
       }
     }
   }

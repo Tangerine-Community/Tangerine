@@ -1,4 +1,4 @@
-<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'release'"></app-breadcrumb>
 <table class="release-table">
   <tr>
     <td colspan = "2" class="instructions">
@@ -15,12 +15,12 @@
           </p>
           <table>
             <tr>
-              <th>Release Type</th>
-              <th>Generate</th>
-              <th *ngIf="T_ARCHIVE_APKS_TO_DISK">List</th>
+              <th>{{'Release Type'|translate}}</th>
+              <th>{{'Generate'|translate}}</th>
+              <th *ngIf="T_ARCHIVE_APKS_TO_DISK">{{'List'|translate}}</th>
             </tr>
             <tr>
-              <td>Test</td>
+              <td>{{'Test'|translate}}</td>
               <td class="tangy-foreground-secondary link" routerLink="release-apk-test">
                 <iron-icon icon="assignment-late"></iron-icon> {{'Generate Test Release'|translate}}
               </td>
@@ -29,7 +29,7 @@
               </td>
             </tr>
             <tr>
-              <td>Live</td>
+              <td>{{'Live'|translate}}</td>
               <td class="tangy-foreground-secondary link" routerLink="release-apk-live">
                 <iron-icon icon="assignment-turned-in"></iron-icon> {{'Generate Live Release'|translate}}
               </td>
@@ -51,12 +51,12 @@
           </p>
           <table>
             <tr>
-              <th>Release Type</th>
-              <th>Generate</th>
-              <th *ngIf="T_ARCHIVE_PWAS_TO_DISK">List</th>
+              <th>{{'Release Type'|translate}}</th>
+              <th>{{'Generate'|translate}}</th>
+              <th *ngIf="T_ARCHIVE_PWAS_TO_DISK">{{'List'|translate}}</th>
             </tr>
             <tr>
-              <td>Test</td>
+              <td>{{'Test'|translate}}</td>
               <td class="tangy-foreground-secondary link" routerLink="release-pwa-test">
                 <iron-icon icon="assignment-late"></iron-icon> {{'Generate Test Release'|translate}}
               </td>
@@ -65,7 +65,7 @@
               </td>
             </tr>
             <tr>
-              <td>Live</td>
+              <td>{{'Live'|translate}}</td>
               <td class="tangy-foreground-secondary link" routerLink="release-pwa-live">
                 <iron-icon icon="assignment-turned-in"></iron-icon> {{'Generate Live Release'|translate}}
               </td>

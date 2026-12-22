@@ -1,8 +1,7 @@
 import { UserService } from 'src/app/shared/_services/user.service';
 import {Component, ElementRef, OnInit, ViewChild} from '@angular/core';
-import {ClassFormService} from '../../_services/class-form.service';
 import {ActivatedRoute, NavigationEnd, Router} from '@angular/router';
-import {DashboardService} from '../../_services/dashboard.service';
+import {TeachApiService} from '../../_services/teach-api.service';
 import {ClassUtils} from '../../class-utils';
 import {AppConfigService} from '../../../shared/_services/app-config.service';
 
@@ -18,6 +17,7 @@ export interface ClassProgressReport {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-student-progress-table',
   templateUrl: './student-progress-table.component.html',
   styleUrls: ['./student-progress-table.component.css']
@@ -47,9 +47,8 @@ export class StudentProgressTableComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private dashboardService: DashboardService,
+    private teach: TeachApiService,
     private userService: UserService,
-    private classFormService: ClassFormService
   ) { }
 
   async ngOnInit() {
@@ -72,10 +71,10 @@ export class StudentProgressTableComponent implements OnInit {
     const tangyFormItem = this.route.snapshot.paramMap.get('type');
     const classId = this.route.snapshot.paramMap.get('classId');
     const curriculumId = this.route.snapshot.paramMap.get('curriculumId');
-    const classDoc = await this.classFormService.getResponse(classId);
+    const classDoc = await this.teach.getClassResponse(classId);
 
     // Get data about this particular subtest
-    const curriculumFormHtml = await this.dashboardService.getCurriculaForms(curriculumId);
+    const curriculumFormHtml = await this.teach.getCurriculaForms(curriculumId);
     const curriculumFormsList = await this.classUtils.createCurriculumFormsList(curriculumFormHtml);
 
     const subtest = curriculumFormsList.filter(obj => {
@@ -83,9 +82,9 @@ export class StudentProgressTableComponent implements OnInit {
     });
     this.classProgressReport.subtestName = subtest[0].title;
 
-    const studentResponses = await this.classFormService.getResponsesByStudentId(studentId);
+    const studentResponses = await this.teach.getResponsesByStudentId(studentId);
     // now feed into transform
-    const transformedStudentResponses = this.dashboardService.transformResultSet(studentResponses, curriculumFormsList, null);
+    const transformedStudentResponses = this.teach.transformResultSet(studentResponses, curriculumFormsList, null);
     // @ts-ignore
     for (const result of transformedStudentResponses) {
       const formTitle = result.formTitle;
@@ -117,7 +116,7 @@ export class StudentProgressTableComponent implements OnInit {
     const observations = [];
     try {
       // find which class is selected
-      const studentResults = await this.dashboardService.getMyStudents(classId);
+      const studentResults = await this.teach.listStudents(classId);
       for (const result of studentResults) {
         const student = {};
         result.doc['items'][0].inputs.forEach(item => {
@@ -141,7 +140,7 @@ export class StudentProgressTableComponent implements OnInit {
   async getResultsByClass(selectedClass: any, curriculum, curriculumFormsList) {
     try {
       // find which class is selected
-      return await this.dashboardService.getResultsByClass(selectedClass, curriculum, curriculumFormsList, null);
+      return await this.teach.getResultsByClass(selectedClass, curriculum, curriculumFormsList, null);
     } catch (error) {
       console.error(error);
     }

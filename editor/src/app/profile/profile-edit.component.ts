@@ -7,6 +7,7 @@ import { Profile } from "./profile.model";
 import { StatesService } from "../registration/services/states.service";
 import { CountriesService } from "../registration/services/countries.service";
 @Component({
+  standalone: false,
     selector: 'profile-edit',
     templateUrl: './profile-edit.component.html',
     styleUrls: ['./profile-edit.component.css']

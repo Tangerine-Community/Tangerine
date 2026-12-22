@@ -4,6 +4,7 @@ import { TangyFormsPlayerComponent } from './../../../tangy-forms/tangy-forms-pl
 import { Subject } from 'rxjs';
 
 @Component({
+  standalone: false,
   selector: 'app-about',
   templateUrl: './about.component.html',
   styleUrls: ['./about.component.css']

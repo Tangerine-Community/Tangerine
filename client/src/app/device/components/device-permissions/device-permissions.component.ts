@@ -3,6 +3,7 @@ import { Subject } from 'rxjs';
 import { Component, OnInit, ElementRef, ViewChild } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-device-permissions',
   templateUrl: './device-permissions.component.html',
   styleUrls: ['./device-permissions.component.css']

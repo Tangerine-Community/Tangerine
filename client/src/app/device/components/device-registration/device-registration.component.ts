@@ -5,6 +5,7 @@ import {_TRANSLATE} from "../../../shared/translation-marker"
 import { Device } from '../../classes/device.class';
 
 @Component({
+  standalone: false,
   selector: 'app-device-registration',
   templateUrl: './device-registration.component.html',
   styleUrls: ['./device-registration.component.css']

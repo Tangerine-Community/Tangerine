@@ -5,6 +5,7 @@
 import {Pipe} from '@angular/core'
 
 @Pipe({
+  standalone: false,
   name: 'truncate2'
 })
 export class TruncatePipe2 {

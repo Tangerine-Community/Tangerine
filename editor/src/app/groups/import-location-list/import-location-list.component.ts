@@ -10,6 +10,7 @@ import { Loc } from 'tangy-form/util/loc.js';
 import { _ } from 'underscore';
 type AOA = any[][];
 @Component({
+  standalone: false,
   selector: 'app-import-location-list',
   templateUrl: './import-location-list.component.html',
   styleUrls: ['./import-location-list.component.css']
@@ -79,7 +80,7 @@ export class ImportLocationListComponent implements OnInit {
     try {
       const target: DataTransfer = <DataTransfer>(fileInput);
       if (target.files.length !== 1) {
-        this.errorHandler.handleError('Please select one file only');
+        this.errorHandler.handleError(_TRANSLATE('Please select one file only'));
       }
       const reader: FileReader = new FileReader();
       reader.onload = (e: any) => {
@@ -94,7 +95,7 @@ export class ImportLocationListComponent implements OnInit {
       this.csvImported = true;
     } catch (error) {
       console.error(error);
-      this.errorHandler.handleError('Could not Import File.');
+      this.errorHandler.handleError(_TRANSLATE('Could not Import File.'));
     }
   }
 
@@ -102,12 +103,11 @@ export class ImportLocationListComponent implements OnInit {
     try {
       const target: DataTransfer = <DataTransfer>(fileInput);
       if (target.files.length !== 1) {
-        this.errorHandler.handleError('Please select one file only');
+        this.errorHandler.handleError(_TRANSLATE('Please select one file only'));
       }
       const reader: FileReader = new FileReader();
       reader.onload = (e: any) => {
-        const binaryString: string = e.target.result;
-        this.generatedLocationList = JSON.parse(binaryString)
+        this.generatedLocationList = JSON.parse(e.target.result)
 
         const flatLocationList = Loc.flatten(this.generatedLocationList)
         const locationLevels = this.generatedLocationList["locationsLevels"]
@@ -122,10 +122,11 @@ export class ImportLocationListComponent implements OnInit {
 
         this.jsonImported = true;
       };
-      reader.readAsBinaryString(target.files[0]);
+      // The export is UTF-8 text; a binary string would split every non-ASCII character into bytes.
+      reader.readAsText(target.files[0], 'utf-8');
     } catch (error) {
       console.error(error);
-      this.errorHandler.handleError('Could not Import File.');
+      this.errorHandler.handleError(_TRANSLATE('Could not Import File.'));
     }
   }
 
@@ -139,13 +140,13 @@ export class ImportLocationListComponent implements OnInit {
     try {
       const headers: any = this.validateColumns();
       if (headers && !headers.isValid) {
-        this.errorHandler.handleError(`empty values on line: "${headers.row}" at column "${headers.column}"`);
+        this.errorHandler.handleError(`${_TRANSLATE('empty values on line:')} "${headers.row}" ${_TRANSLATE('at column')} "${headers.column}"`);
         return;
       }
       if (this.locationList.metadata) {
         const metadata: any = this.validateMetadata();
         if (metadata && !metadata.isValid) {
-          this.errorHandler.handleError(`check values on line: "${metadata.row}" at column "${metadata.column}"`);
+          this.errorHandler.handleError(`${_TRANSLATE('check values on line:')} "${metadata.row}" ${_TRANSLATE('at column')} "${metadata.column}"`);
           return;
         }
       }
@@ -261,8 +262,10 @@ export class ImportLocationListComponent implements OnInit {
             value = { ...value, [key]: item[metadataKey] };
           }
         }
-        const itemIndex = locations.findIndex(e => e.label === value.label && e.level === value.level && e.parent === value.parent);
-        if (itemIndex > 0) { return; }
+        // De-dupe on the unique id (+level), never on label: distinct locations can share a label.
+        // Use >= 0 so a match at index 0 also counts.
+        const itemIndex = locations.findIndex(e => e.id === value.id && e.level === value.level);
+        if (itemIndex >= 0) { return; }
         locations = [
           ...locations,
           value
@@ -279,7 +282,7 @@ export class ImportLocationListComponent implements OnInit {
       await this.groupsService.saveFileToGroupDirectory(this.groupId, this.generatedLocationList, this.locationListFileName);
       window.location.reload()
     } catch (error) {
-      this.errorHandler.handleError('Error Saving Location List File to disk');
+      this.errorHandler.handleError(_TRANSLATE('Error Saving Location List File to disk'));
     }
   }
 

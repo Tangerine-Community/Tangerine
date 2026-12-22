@@ -1,0 +1,39 @@
+{
+  "id": "integration",
+  "version": "0.1.0",
+  "type": "extension",
+  "runtime": "hooks",
+  "requires": {
+    "core": "*"
+  },
+  "provides": [
+    "integration"
+  ],
+  "uses": [],
+  "permissions": {
+    "group": [
+      "can_read_integration",
+      "can_configure_integration"
+    ],
+    "sitewide": []
+  },
+  "permission": "can_read_integration",
+  "ui": "ui/index.html",
+  "sections": [
+    {
+      "slot": "data",
+      "group": "Modules",
+      "label": "Integration",
+      "link": "/editor-modules/{groupId}/integration/index.html",
+      "permission": "can_read_integration"
+    }
+  ],
+  "description": "Combines records from one group into summary digests (counts per teacher, school and period), delivered to coaches' tablets in another group. Enable it only in the group that receives the digests.",
+  "kind": "system",
+  "switch": "T_INTEGRATION_CONTAINER",
+  "perGroup": true,
+  "name": "Integration",
+  "needs": "Set T_INTEGRATION_CONTAINER=true and the T_INTEGRATION_* settings in config.sh, then run ./start.sh.",
+  "where": "Data > Modules > Integration; digest card on coach tablets",
+  "help": "integration"
+}

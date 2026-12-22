@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Roster import — template spike</title>
+  <style>
+    body { font: 14px/1.5 Roboto, "Helvetica Neue", sans-serif; color: #6D6E71; margin: 24px; max-width: 1100px; }
+    h1 { color: #000; font-size: 20px; }
+    h2 { color: #000; font-size: 16px; margin-top: 28px; }
+    button { background: #F26F10; color: #fff; border: 0; border-radius: 4px; padding: 10px 18px; font: inherit; cursor: pointer; }
+    .ok { color: #1E4F96; font-weight: 600; }
+    .bad { color: #CC5500; font-weight: 600; }
+    pre { background: #f6f6f6; padding: 12px; overflow-x: auto; border-left: 3px solid #A7A9AC; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; border-bottom: 1px solid #A7A9AC; padding: 6px 8px; vertical-align: top; }
+    th { color: #000; }
+    code { background: #f0f0f0; padding: 1px 4px; }
+  </style>
+</head>
+<body>
+  <h1>Template spike</h1>
+  <p>
+    Builds a blank <code>TangyFormResponse</code> for each form using the tangy-form elements from
+    this group's <strong>released</strong> client app, then diffs it against a template captured from
+    a real device. The delta is the <code>on-open</code> contribution the importer has to supply.
+  </p>
+  <p>Group is taken from the URL: <code>/app/&lt;group&gt;/spike/</code>.</p>
+  <p><button id="run">Run the spike</button></p>
+  <div id="out"></div>
+
+  <script type="module">
+    import { loadRuntime, generateTemplate, diffTemplates } from '../services/template-source.js'
+
+    // Templates captured from a real device, committed beside this page as fixtures.
+    const FORMS = ['student-registration', 'teacher-registration', 'user-profile', 'class-registration']
+
+    const out = document.getElementById('out')
+    const group = location.pathname.split('/')[2]
+    const say = html => { out.insertAdjacentHTML('beforeend', html) }
+    const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+
+    // Kept on window so the run can be inspected from the console afterwards.
+    window.spike = { results: {} }
+
+    document.getElementById('run').addEventListener('click', async () => {
+      out.innerHTML = ''
+      let runtime
+      try {
+        runtime = await loadRuntime(group)
+      } catch (error) {
+        say(`<p class="bad">Could not load the released runtime: ${esc(error.message)}</p>`)
+        return
+      }
+      say(`<p>Runtime: <span class="ok">${esc(runtime.release.channel)}</span> release
+           <code>${esc(runtime.release.uuid)}</code><br>
+           <code>${esc(runtime.release.polyfillsUrl)}</code></p>`)
+
+      for (const formId of FORMS) {
+        say(`<h2>${esc(formId)}</h2>`)
+        let generated
+        try {
+          generated = await generateTemplate(runtime, group, formId)
+        } catch (error) {
+          say(`<p class="bad">generate failed: ${esc(error.message)}</p>`)
+          continue
+        }
+
+        let sample = null
+        try {
+          const response = await fetch(`./samples/${formId}.json`)
+          if (response.ok) sample = await response.json()
+        } catch (_) {}
+
+        window.spike.results[formId] = { generated, sample }
+
+        const items = generated.response.items.length
+        const inputs = generated.response.items.reduce((n, i) => n + (i.inputs || []).length, 0)
+        say(`<p>Generated ${items} item(s), ${inputs} input(s).
+             on-open ${generated.onOpenRan ? '<span class="ok">raised no error</span>'
+               : '<span class="bad">raised ' + generated.errors.length + '</span>'}</p>`)
+        if (generated.errors.length) {
+          say(`<pre>${esc(generated.errors.join('\n'))}</pre>`)
+        }
+
+        if (!sample) { say('<p>No device template to compare against.</p>'); continue }
+
+        const diff = diffTemplates(generated.response, sample)
+        say(`<p>Inputs — ours ${diff.inputCounts.ours}, device ${diff.inputCounts.device}.
+             ${diff.identical ? '<span class="ok">identical</span>' : '<span class="bad">differs</span>'}</p>`)
+
+        const rows = []
+        for (const d of diff.missingFromOurs) rows.push(['input the device has, we do not', d.name, '', ''])
+        for (const d of diff.extraInOurs) rows.push(['input we have, the device does not', d.name, '', ''])
+        for (const d of diff.valueDifferences) rows.push(['value', d.name, JSON.stringify(d.ours), JSON.stringify(d.device)])
+        for (const d of diff.optionsDifferences) rows.push(['option count', d.name, d.ours, d.device])
+        for (const d of diff.topLevel) rows.push(['doc field', d.key, JSON.stringify(d.ours), JSON.stringify(d.device)])
+
+        if (rows.length) {
+          say('<table><tr><th>what</th><th>name</th><th>ours</th><th>device</th></tr>' +
+            rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') +
+            '</table>')
+        }
+      }
+
+      runtime.destroy()
+      say('<p>Done. The full run is on <code>window.spike.results</code>.</p>')
+    })
+  </script>
+</body>
+</html>

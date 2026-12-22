@@ -22,19 +22,19 @@
         <a class="tangy-foreground-primary" routerLink="/tangy-forms/resume/{{observation._id}}">
           <i class="material-icons mat-18 tangy-location-list-icon">open_in_new</i>
         </a>
-        <span [innerHTML]="observation.formTitle|unsanitizeHtml"></span>
+        <span [innerHTML]="observation.formTitle|cleanTitleHtml"></span>
       </td>
       <td *ngFor="let col of observation.columns">
         {{col.value|json}}
       </td>
       <td>
-        {{observation.startDatetime| date:'MMM d, y, h:mm a'}}
+        {{observation.startDatetime| localDate:{year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'} }}
       </td>
       <td>
         {{observation.complete}}
       </td>
       <td>
-        {{observation.uploadDatetime| date:'MMM d, y, h:mm a'}}
+        {{observation.uploadDatetime| localDate:{year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'} }}
       </td>
     </tr>
   </tbody>

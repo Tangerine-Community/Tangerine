@@ -1,9 +1,9 @@
 <div class="class-config-content">
-  <h1>{{'Class Configuration'|translate}}</h1>
+  <h1>{{'Class Settings'|translate}}</h1>
   <p>{{"Toggle a class 'off' to archive. The toggle will be white when\'off'. Click a class 'on' to enable.  The toggle will be orange when 'on'."|translate}}</p>
   <span *ngFor="let class of classes; let classIndex=index">
     <p>
-      <mat-slide-toggle [checked]="!class.doc.archive"
+      <mat-slide-toggle [checked]="!isArchived(class.doc)"
                         (click)="toggleClass(class.id)">{{'Class'|translate}}: {{getClassTitle(class.doc)}}</mat-slide-toggle>
     </p>
   </span>

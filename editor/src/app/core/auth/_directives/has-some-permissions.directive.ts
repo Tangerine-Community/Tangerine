@@ -2,6 +2,7 @@ import { Directive, Input, TemplateRef, ViewContainerRef, OnInit } from '@angula
 import { AuthenticationService } from '../_services/authentication.service';
 
 @Directive({
+  standalone: false,
   selector: '[appHasSomePermissions]'
 })
 export class HasSomePermissionsDirective implements OnInit {

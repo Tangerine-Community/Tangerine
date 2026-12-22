@@ -46,14 +46,25 @@ export class DeviceService {
   ) {
   }
 
+  /**
+   * True for a developer's browser, not a tablet. `hostname === 'localhost'` alone is not enough:
+   * the cordova-android 13 WebView also serves from `https://localhost`, so check `isCordovaApp`.
+   */
+  private isLocalDev():boolean {
+    return window.location.hostname === 'localhost' && !window['isCordovaApp']
+  }
+
   async install() {
     // ?
   }
 
   async initialize() {
     const appConfig = await this.appConfigService.getAppConfig()
-    const buildId = window.location.hostname !== 'localhost' ? await this.getBuildId() : 'localhost'
-    const buildChannel = window.location.hostname !== 'localhost' ? await this.getBuildChannel() : 'localhost'
+    // Skip these asset fetches only in `ng serve` local dev: on localhost and not the Cordova app,
+    // whose bundled build metadata must be read.
+    const isLocalDev = this.isLocalDev()
+    const buildId = !isLocalDev ? await this.getBuildId() : 'localhost'
+    const buildChannel = !isLocalDev ? await this.getBuildChannel() : 'localhost'
     const device = await this.getDevice()
     const locationList = await this.appConfigService.getLocationList();
     const flatLocationList = Loc.flatten(locationList)
@@ -71,8 +82,8 @@ export class DeviceService {
         ? device.assignedLocation.value.map(value => ` ${value.level}: Restored-${value.value}`).join(', ')
         : 'N/A'
     }
-    const tangerineVersion = window.location.hostname !== 'localhost' ? await this.getTangerineVersion() : 'localhost'
-    const versionTag = window.location.hostname !== 'localhost' ? await this.getVersionTag() : 'localhost'
+    const tangerineVersion = !isLocalDev ? await this.getTangerineVersion() : 'localhost'
+    const versionTag = !isLocalDev ? await this.getVersionTag() : 'localhost'
     this.appInfo = <AppInfo>{
       serverUrl: appConfig.serverUrl,
       groupName: appConfig.groupName,
@@ -142,24 +153,41 @@ export class DeviceService {
   }
 
   async getDevice():Promise<Device> {
+    // A registered device answers first; the localhost sandbox shortcut is last, since the APK
+    // serves from `https://localhost` too (see the dev-browser check above).
     try {
-      if (window.location.hostname === 'localhost') {
-        return <Device>{
-          _id: 'device1',
-          collection: 'Device',
-          token: 'token1',
-          key: 'test',
-          version: 'sandbox',
-          claimed: true,
-          syncLocations: []
-        }
-      }
       const locker = this.lockBoxService.getOpenLockBox()
-      this.device = locker.contents.device
-      return this.device 
-    } catch (e) {
-      return new Device()
+      const device = locker && locker.contents && locker.contents.device
+      if (device && device._id) {
+        this.device = device
+        return this.device
+      }
+    } catch (e) { /* no lock box open yet -- fall through */ }
+    // Improved sync has no lock box: use the per-install UUID under `improved-device-id`, read directly
+    // (injecting ImprovedCredentialService closes a DeviceService/UserService cycle).
+    // Keep every field except `_id` from the sandbox shape: `key` encrypts the shared user database.
+    const sandboxShape = {
+      collection: 'Device',
+      token: 'token1',
+      key: 'test',
+      version: 'sandbox',
+      claimed: true,
+      syncLocations: []
     }
+    // This read must not reject: `sync.service.ts` awaits `getDevice()` with no catch, and the
+    // variables database can be unopened on a cold boot.
+    let improvedDeviceId
+    try { improvedDeviceId = await this.variableService.get('improved-device-id') } catch (e) { }
+    if (improvedDeviceId) {
+      this.device = <Device>{ ...sandboxShape, _id: improvedDeviceId }
+      return this.device
+    }
+    // An unregistered APK reports NOTHING rather than borrowing the fleet-wide fake: a wrong identity is
+    // worse than an absent one, because nothing downstream can tell it from a real one.
+    if (this.isLocalDev()) {
+      return <Device>{ ...sandboxShape, _id: 'device1' }
+    }
+    return new Device()
   }
 
   async didUpdate(deviceId = '', deviceToken = '', status:ReplicationStatus):Promise<any> {
@@ -187,6 +215,11 @@ export class DeviceService {
     const appConfig = await this.appConfigService.getAppConfig()
     const device = await this.getDevice()
     const version = await this.getBuildId()
+    // Best-effort telemetry. In improved mode device._id can be absent, and a `.../undefined/...`
+    // URL 500s server-side, so skip the report when there is no device id.
+    if (!device || !device._id) {
+      return
+    }
     if (status) {
       console.log("Sending sync status.")
       await this

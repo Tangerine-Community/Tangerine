@@ -3,3 +3,4 @@ node_modules
 client/custom-scripts.js
 client/custom-scripts.js.map
 package-lock.json
+client-uploads/

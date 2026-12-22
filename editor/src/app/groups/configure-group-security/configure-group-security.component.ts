@@ -3,6 +3,7 @@ import { Breadcrumb } from 'src/app/shared/_components/breadcrumb/breadcrumb.com
 import { _TRANSLATE } from '../../shared/_services/translation-marker';
 
 @Component({
+  standalone: false,
   selector: 'app-configure-group-security',
   templateUrl: './configure-group-security.component.html',
   styleUrls: ['./configure-group-security.component.css']

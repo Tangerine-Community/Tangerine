@@ -3,8 +3,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Breadcrumb } from './../../shared/_components/breadcrumb/breadcrumb.component';
 import { GroupsService, LocationList } from '../services/groups.service';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-group-location-list-new',
   templateUrl: './group-location-list-new.component.html',
   styleUrls: ['./group-location-list-new.component.css']
@@ -28,7 +30,8 @@ export class GroupLocationListNewComponent implements OnInit {
   constructor(
     private groupsService: GroupsService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private appDialog: AppDialogService
   ) { }
 
   async ngOnInit() {
@@ -40,7 +43,7 @@ export class GroupLocationListNewComponent implements OnInit {
 
   async onSubmit() {
     if (!this.locationListTitle) {
-      alert(_TRANSLATE('Please provide a title for this location list.'))
+      await this.appDialog.alert(_TRANSLATE('Please provide a title for this location list.'))
       return
     }
     
@@ -57,7 +60,7 @@ export class GroupLocationListNewComponent implements OnInit {
       await this.groupsService.createLocationList(this.groupId, locationList)
       this.router.navigate(['groups', this.groupId, 'configure', 'location-lists', this.generatedLocationId])
     } catch (err) {
-      alert("Failed to create new location list.")
+      await this.appDialog.alert(_TRANSLATE('Failed to create new location list.'))
     }
   }
 }

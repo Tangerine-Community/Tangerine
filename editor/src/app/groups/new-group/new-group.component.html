@@ -1,8 +1,8 @@
 <h1>
-    {{'New Group'|translate}}
+    {{'New Group'|translate}}<app-help-link help="groups"></app-help-link>
 </h1>
 <div *ngIf="!ready">
-  Loading...
+  {{ 'Loading...' | translate }}
 </div>
 <form novalidate (ngSubmit)="createGroup()" #newGroupForm="ngForm" *ngIf="ready">
     <mat-form-field>
@@ -22,7 +22,7 @@
     </mat-form-field>
     <br>
     <mat-form-field appearance="fill" *ngIf="contentSets.length > 0">
-      <mat-label>Content Set</mat-label>
+      <mat-label>{{ 'Content Set' | translate }}</mat-label>
       <select matNativeControl required name="contentSetSelect" [(ngModel)]="contentSet">
         <option *ngFor="let contentSet of contentSets" value="{{contentSet.id}}">{{contentSet.label}}</option>
       </select>

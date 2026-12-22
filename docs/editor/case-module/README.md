@@ -1,4 +1,8 @@
-# Case Module 
+# Case Module
+
+!!! warning "Temporarily not maintained"
+    The Case Module is not maintained at the moment and is scheduled to be upgraded soon. This overview stays here for reference; the detailed how-to pages are hidden from the menu until the upgrade.
+
 
 Case Module allows us to define Case Definitions for different purposes such as following a participant in a drug trial over the course of many events, where each event may require many forms to be filled out. In order to create and find cases, you will need to configure the `"case-home"` as the `"homeUrl"` value in `app-config.json`.
 

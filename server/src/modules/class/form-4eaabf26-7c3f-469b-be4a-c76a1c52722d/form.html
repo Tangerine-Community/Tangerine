@@ -1,0 +1,323 @@
+
+      <tangy-form id="form-4eaabf26-7c3f-469b-be4a-c76a1c52722d" title="Language (sample)" category="null"
+        
+        
+        
+        fullscreen-nav-align="top"
+        
+        on-open=""
+        exit-clicks=""
+        cycle-sequences=""
+        on-change=""
+        on-submit=""
+        on-resubmit=""
+      >
+        
+          <tangy-form-item id="section_listening_skills" 
+            title="Listening skill "
+            
+            
+            
+            
+             scoring-section
+            
+            
+             incorrect-threshold="undefined"
+            scoring-fields="listen_q1,listen_q2,listen_q3"
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              null
+            "
+          >
+            <template>
+              
+      <tangy-box name="header" required="" class="" style=""><h3>‘’My Promise (Amar Pon)’’- Poem</h3>
+
+<p>This assessment measures students’ ability to understand oral language, identify main characters or setting, and to reflect and expand on the main idea of a text.</p>
+
+<p>This assessment requires students to listen to the poem ‘My Promise’ from the textbook and then to answer questions about it. Teacher, say, “I will now read you a poem. I will read the poem to you three times. You will listen attentively. Then I will ask you some questions. So, listen very carefully.”</p>
+
+<p>Read out the poem three times. (NB: Alternatively, the recitation of the poem can be played on the phone or on a tape recorder.) Read out each question once and record students’ results choosing the most appropriate response option for each question.</p>
+</tangy-box>
+    
+      <tangy-radio-buttons name="listen_q1" required="" question-number="" label="1.	Who are the main actors in this text?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="listen_q2" required="" question-number="" label="2.	What is this text about?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="listen_q3" required="" question-number="" label="3.	What did we learn from this text?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_speaking_skills" 
+            title="Speaking skill "
+            
+            
+            
+            
+             scoring-section
+            
+            
+             incorrect-threshold="undefined"
+            scoring-fields="speaking1,speaking2,speaking3,speaking4,speaking5,speaking6,speaking7,speaking8,speaking9,speaking10,speaking11,speaking12,speaking13,speaking14,speaking15,speaking16,speaking17,speaking18,speaking19,speaking21,speaking22,speaking23,speaking24,speaking25,speaking26,speaking27,speaking28,speaking29,speaking30,speaking31,speaking32,speaking33,speaking34,speaking35,speaking36,speaking37,speaking38,speaking39,speaking40,speaking41,speaking43,speaking44,speaking45,speaking46,speaking47,speaking48,speaking49,speaking51,speaking52,speaking53,speaking54,speaking55,speaking56,speaking57,speaking58,speaking59,speaking60,speaking61,speaking62,speaking63,speaking64,speaking65,speaking66,speaking67,speaking68,speaking69,speaking70,speaking71,speaking72,speaking73,speaking74,speaking75,speaking76,speaking77,speaking78,speaking79,speaking80,speaking81,speaking82,speaking83,speaking84,speaking85,speaking86,speaking87,speaking88,speaking89,speaking90,speaking91,speaking92,speaking93,speaking94,speaking95,speaking96,speaking97,speaking98,speaking99,speaking100,speaking101,speaking102,speaking103,speaking104,speaking105,speaking106,speaking107,speaking108,speaking109,speaking110,speaking111,speaking112,speaking113,speaking114,speaking115,speaking116,speaking117,speaking118,speaking119"
+            custom-scoring-logic=""
+            on-open=""
+            on-change="var questions = ['speaking1','speaking2','speaking3','speaking4','speaking5','speaking6','speaking7','speaking8','speaking9','speaking10','speaking11','speaking12','speaking13','speaking14','speaking15','speaking16','speaking17','speaking18','speaking19',
+          'speaking20','speaking21','speaking22','speaking23','speaking24','speaking25','speaking26','speaking27','speaking28','speaking29',
+          'speaking30','speaking31','speaking32','speaking33','speaking34','speaking35','speaking36','speaking37','speaking38','speaking39',
+          'speaking40','speaking41','speaking42','speaking43','speaking44','speaking45','speaking46','speaking47','speaking48','speaking49',
+          'speaking50','speaking51','speaking52','speaking53','speaking54','speaking55','speaking56','speaking57','speaking58','speaking59',
+          'speaking60','speaking61','speaking62','speaking63','speaking64','speaking65','speaking66','speaking67','speaking68','speaking69',
+          'speaking70','speaking71','speaking72','speaking73','speaking74','speaking75','speaking76','speaking77','speaking78','speaking79',
+          'speaking80','speaking81','speaking82','speaking83','speaking84','speaking85','speaking86','speaking87','speaking88','speaking89',
+          'speaking90','speaking91','speaking92','speaking83','speaking94','speaking95','speaking96','speaking97','speaking98','speaking99',
+          'speaking100','speaking101','speaking102','speaking103','speaking104','speaking105','speaking106','speaking107','speaking108','speaking109',
+          'speaking110','speaking111','speaking112','speaking113','speaking114','speaking115','speaking116','speaking117','speaking118','speaking119'];
+
+            var score = 0
+            var j = 0
+            function findObjectByKey(array, key, value) {
+                for (var i = 0; i < array.length; i++) {   if (array[i] == key) {return array[i];}
+            } return null;
+            }
+           function sumScore(input) {
+          var s = 0
+          for (var i = 0; i < input.length; i++) {
+                if (typeof input !== 'string')
+                    if (isNaN(input)) 
+                    	s +=1; else  s += parseInt(input[i]);
+                else
+                    if (isNaN(input))  s = 1; else s = parseInt(input);  }
+          return s;
+        }
+            for (var input in inputs) {
+                var a = findObjectByKey(questions, input)
+                if (a != null){score += sumScore(getValue(input))}
+            }
+            score = score
+            inputs['section_speaking_skills_score'].value = score.toString()"
+            category="
+              null
+            "
+          >
+            <template>
+              
+      <tangy-box name="header" class="" style="">
+  <p>1.	Select all words that are said. Write in any additional nouns, verbs, adjectives or adverbs that the student mentions that are not on this list.</p>
+<table>
+     <tbody><tr>
+       <td>
+        <tangy-toggle name="speaking1" question-number="" label="activities" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking2" question-number="" label="baby" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking3" question-number="" label="ball" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking4" question-number="" label="barefoot" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking5" question-number="" label="basket" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking6" question-number="" label="bird" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking7" question-number="" label="boil" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking8" question-number="" label="boy" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking9" question-number="" label="broom" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking10" question-number="" label="brother" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking11" question-number="" label="busy" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking12" question-number="" label="carry" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking13" question-number="" label="catering skills" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking14" question-number="" label="chair" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking15" question-number="" label="charcoal" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking16" question-number="" label="chicken" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking17" question-number="" label="child(ren)" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking18" question-number="" label="clean" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking19" question-number="" label="clear" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking21" question-number="" label="cock" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking22" question-number="" label="communal work" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking23" question-number="" label="compound" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking24" question-number="" label="container" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking25" question-number="" label="cook" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking26" question-number="" label="cooperative" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking27" question-number="" label="crowing" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking28" question-number="" label="cups" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking29" question-number="" label="cut" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking30" question-number="" label="dig" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking31" question-number="" label="dishes" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking32" question-number="" label="domestic work" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking33" question-number="" label="dress" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking34" question-number="" label="environment" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking35" question-number="" label="exercise" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking36" question-number="" label="family" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking37" question-number="" label="farmer" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking38" question-number="" label="father" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking39" question-number="" label="folded" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking40" question-number="" label="food" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking41" question-number="" label="foreground" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+      </td>
+       <td>
+
+        <tangy-toggle name="speaking43" question-number="" label="gentleman" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking44" question-number="" label="girl" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking45" question-number="" label="grass" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking46" question-number="" label="ground" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking47" question-number="" label="hair" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking48" question-number="" label="happy " incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking49" question-number="" label="helping" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking51" question-number="" label="hem" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking52" question-number="" label="hen" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking53" question-number="" label="hoe" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking54" question-number="" label="hold" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking55" question-number="" label="home" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking56" question-number="" label="house" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking57" question-number="" label="husband" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking58" question-number="" label="hygienic" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking59" question-number="" label="knife" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking60" question-number="" label="lady" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking61" question-number="" label="little girl " incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking62" question-number="" label="man" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking63" question-number="" label="matoke" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking64" question-number="" label="middle" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking65" question-number="" label="mother" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking66" question-number="" label="move" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking67" question-number="" label="nuclear " incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking68" question-number="" label="objects" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking69" question-number="" label="organized" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking70" question-number="" label="outside " incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking71" question-number="" label="parents" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking72" question-number="" label="peel" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking73" question-number="" label="people" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking74" question-number="" label="picking" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking75" question-number="" label="place" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking76" question-number="" label="plaited" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking77" question-number="" label="plate stand" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking78" question-number="" label="play" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking79" question-number="" label="pot" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking80" question-number="" label="prepare" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+          
+
+       </td>
+       <td>
+		<tangy-toggle name="speaking81" question-number="" label="rack" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking82" question-number="" label="responsible" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking83" question-number="" label="road" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking84" question-number="" label="rubbish" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+     
+        <tangy-toggle name="speaking85" question-number="" label="sandals" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking86" question-number="" label="sanitation " incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking87" question-number="" label="sauce" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking88" question-number="" label="saucepan" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking89" question-number="" label="seat/seated" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking90" question-number="" label="seed" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking91" question-number="" label="shoes" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking92" question-number="" label="shorts" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking93" question-number="" label="sister" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking94" question-number="" label="sit" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking95" question-number="" label="slipper (s)" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking96" question-number="" label="small" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking97" question-number="" label="smart" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking98" question-number="" label="smile" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking99" question-number="" label="spoon" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking100" question-number="" label="stand" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking101" question-number="" label="standing" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking102" question-number="" label="stool" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking103" question-number="" label="stove " incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking104" question-number="" label="strand" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking105" question-number="" label="sweep" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking106" question-number="" label="table" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking107" question-number="" label="taught" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking108" question-number="" label="trousers" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking109" question-number="" label="utensils" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking110" question-number="" label="veranda" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking111" question-number="" label="village " incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking112" question-number="" label="walk" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking113" question-number="" label="wash" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking114" question-number="" label="water" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking115" question-number="" label="weed" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking116" question-number="" label="woman" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking117" question-number="" label="wrapper" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking118" question-number="" label="young" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+        <tangy-toggle name="speaking119" question-number="" label="other" incomplete="" error-text="" warn-text="" discrepancy-text="" hint-text=""></tangy-toggle>
+       
+        
+       </td>
+     </tr>
+
+</tbody></table>
+
+</tangy-box>
+    
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_comp" 
+            title="Comprehension "
+            
+            
+            
+            
+             scoring-section
+            
+            
+             incorrect-threshold="undefined"
+            scoring-fields="comp_q1,comp_q2,comp_q3"
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              null
+            "
+          >
+            <template>
+              
+      <tangy-box name="header" required="" class="" style=""><h3>‘’My Promise (Amar Pon)’’- Poem</h3>
+
+<p>This assessment measures students’ ability to understand oral language, identify main characters or setting, and to reflect and expand on the main idea of a text.</p>
+
+<p>This assessment requires students to listen to the poem ‘My Promise’ from the textbook and then to answer questions about it. Teacher, say, “I will now read you a poem. I will read the poem to you three times. You will listen attentively. Then I will ask you some questions. So, listen very carefully.”</p>
+
+<p>Read out the poem three times. (NB: Alternatively, the recitation of the poem can be played on the phone or on a tape recorder.) Read out each question once and record students’ results choosing the most appropriate response option for each question.</p>
+</tangy-box>
+    
+      <tangy-radio-buttons name="comp_q1" required="" question-number="" label="1.	Who are the main actors in this text?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_q2" required="" question-number="" label="2.	What is this text about?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_q3" required="" question-number="" label="3.	What did we learn from this text?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+            </template>
+          </tangy-form-item>
+        
+      </tangy-form>
+    

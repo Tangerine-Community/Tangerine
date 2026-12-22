@@ -1,6 +1,6 @@
 <div class="mat-color--amber color-header clearfix">
     <div class="color-explanation mat-color-text--white">
-        <h4>Profile</h4>
+        <h4>{{ 'Profile' | translate }}</h4>
     </div>
 </div>
 <div class="mat-grid mat-grid--no-spacing">
@@ -21,21 +21,21 @@
                     </mat-card-title>
                     <mat-card-subtitle>
                         <div>
-                            <label>State: </label>
+                            <label>{{ 'State:' | translate }} </label>
                             <select  floating-label [(ngModel)]="profile.state">
-                                <option [value]><em>None</em></option>
+                                <option [value]><em>{{ 'None' | translate }}</em></option>
                                 <option *ngFor="let s of states" [value]="s.name">{{s.name | truncate: 30 : '...'}}</option>
                             </select>
                         </div>
                         <div>
-                            <label>Country: </label>
+                            <label>{{ 'Country:' | translate }} </label>
                             <select  floating-label [(ngModel)]="profile.location">
-                                <option [value]><em>None</em></option>
+                                <option [value]><em>{{ 'None' | translate }}</em></option>
                                 <option *ngFor="let c of locations" [value]="c.name">{{c.name | truncate: 30 : '...'}}</option>
                             </select>
                         </div>
-                        <button (click)="goBack()">Back</button>
-                        <button (click)="save()">Save</button>
+                        <button (click)="goBack()">{{ 'Back' | translate }}</button>
+                        <button (click)="save()">{{ 'Save' | translate }}</button>
 
                     </mat-card-subtitle>
                 </mat-card>

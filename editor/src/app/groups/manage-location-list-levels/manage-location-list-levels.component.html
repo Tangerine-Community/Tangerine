@@ -1,27 +1,51 @@
-<p class="header">Manage Location List Levels and define metadata for each level. The metadata defined here can be assigned values in the content tab. The assigned values will be output when a location value is selected in a form.</p>
-<mat-tab-group animationDuration="0" [selectedIndex]="selected" (selectedIndexChange)="setSelected($event)">
-  <mat-tab *ngFor="let level of locationsLevels; let index = index" [label]="level">
-    <mat-tab-body>
-      <ng-content *ngTemplateOutlet="metadata; context: level" metadata-tab-content></ng-content>
-      <ng-template #metadata>
-        <app-manage-location-list-metadata [locationListFileName]="locationListFileName" [level]="level"></app-manage-location-list-metadata>
-      </ng-template>
-    </mat-tab-body>
-  </mat-tab>
-  <mat-tab label="Add Level">
-    <form class="tangy-full-width" novalidate #newLocationItemForm="ngForm">
-      <mat-form-field class="tangy-full-width">
-        <input name="locationLabel" [(ngModel)]="locationLabel" matInput placeholder="{{'Label'|translate}}"
-          required>
-      </mat-form-field>
-      <mat-form-field class="tangy-full-width" *ngIf="locationsLevels.length > 0">
-        <mat-select name="parentLevel" placeholder="Parent Level" [(ngModel)]="parentLevel" required>
-          <mat-option *ngFor="let location of locationsLevels" [value]="location">
-            {{location}}
-          </mat-option>
-        </mat-select>
-      </mat-form-field>
-      <button type="button" [disabled]="newLocationItemForm.invalid" mat-raised-button color="warn" (click)="addLocationLevel()">{{'Submit'|translate}}</button>
-    </form>
-  </mat-tab>
-</mat-tab-group>
+<div class="levels-screen">
+  <p class="intro">{{'Define the levels of this list and the extra fields (metadata) each level carries. Metadata values are set in the Content tab and are output when a location is selected in a form.'|translate}}</p>
+
+  <div class="levels-layout">
+    <!-- Level picker. selected === locationsLevels.length means "Add level" (was the last tab). -->
+    <mat-card class="mat-elevation-z3 card levels-nav">
+      <mat-card-header>
+        <mat-card-title>{{'Levels'|translate}}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <button type="button" class="level-item" *ngFor="let level of locationsLevels; let index = index"
+                [class.on]="selected === index" (click)="setSelected(index)">{{ level }}</button>
+        <button mat-stroked-button type="button" class="add-level" (click)="setSelected(locationsLevels.length)">
+          <mwc-icon>add</mwc-icon> {{'Add level'|translate}}
+        </button>
+      </mat-card-content>
+    </mat-card>
+
+    <div class="levels-body">
+      <!-- One instance per level: the metadata component reads its level once, on init. -->
+      <ng-container *ngFor="let level of locationsLevels; let index = index">
+        <app-manage-location-list-metadata *ngIf="selected === index"
+          [locationListFileName]="locationListFileName" [level]="level"></app-manage-location-list-metadata>
+      </ng-container>
+
+      <mat-card class="mat-elevation-z3 card" *ngIf="selected === locationsLevels.length">
+        <mat-card-header>
+          <mat-card-title>{{'Add level'|translate}}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <form novalidate #newLocationItemForm="ngForm">
+            <div class="grid2">
+              <mat-form-field appearance="outline">
+                <mat-label>{{'Label'|translate}}</mat-label>
+                <input name="locationLabel" [(ngModel)]="locationLabel" matInput required>
+              </mat-form-field>
+              <mat-form-field appearance="outline" *ngIf="locationsLevels.length > 0">
+                <mat-label>{{'Parent level'|translate}}</mat-label>
+                <mat-select name="parentLevel" [(ngModel)]="parentLevel" required>
+                  <mat-option *ngFor="let location of locationsLevels" [value]="location">{{location}}</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <button type="button" class="orange" [disabled]="newLocationItemForm.invalid" mat-raised-button
+                    (click)="addLocationLevel()">{{'Save'|translate}}</button>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+</div>
