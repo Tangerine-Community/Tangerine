@@ -7,7 +7,7 @@
       <mat-card-title>
           <a>{{'Forms'|translate}}</a>
       </mat-card-title>
-      <mat-card-subtitle>Create and edit forms.</mat-card-subtitle>
+      <mat-card-subtitle>{{'Create and edit forms.'|translate}}</mat-card-subtitle>
   </mat-card-header>
 </mat-card>
 
@@ -19,6 +19,22 @@
       <mat-card-title>
           <a>{{'Media Library'|translate}}</a>
       </mat-card-title>
-      <mat-card-subtitle>Manage media library available for use in forms.</mat-card-subtitle>
+      <mat-card-subtitle>{{'Manage media library available for use in forms.'|translate}}</mat-card-subtitle>
   </mat-card-header>
 </mat-card>
+
+<ng-container *ngFor="let section of moduleSections">
+  <a *appHasAPermission="let i;group:groupId; permission:section.permission" [routerLink]="['/groups', groupId, 'author', 'modules', section.moduleId]" style="text-decoration:none; color:inherit">
+    <mat-card class="is-link mat-elevation-z3">
+      <mat-card-header>
+          <div mat-card-avatar>
+            <i class="material-icons tangy-foreground-secondary group-avatar">{{ section.icon }}</i>
+          </div>
+          <mat-card-title>
+              <a>{{ section.label | translate }}</a>
+          </mat-card-title>
+          <mat-card-subtitle *ngIf="section.group">{{ section.group | translate }}</mat-card-subtitle>
+      </mat-card-header>
+    </mat-card>
+  </a>
+</ng-container>

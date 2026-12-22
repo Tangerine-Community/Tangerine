@@ -1,4 +1,31 @@
 table{
     table-layout: fixed;
     width: 100%;
+    word-break: break-word;
+}
+
+/* The stimuli text is rendered at 32px; without wrapping/overflow rules a long line
+   or wide grid clips at the right page edge when printed. */
+.tangy-content {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.tangy-content td {
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+@media print {
+    html, body, .tangy-content, .tangy-full-width {
+        width: auto !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+    }
+    /* Keep each stimulus section on its own page (the template already sets
+       page-break-after) but never split a line off the printable area. */
+    p {
+        page-break-inside: avoid;
+    }
 }

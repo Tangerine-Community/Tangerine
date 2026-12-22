@@ -15,3 +15,28 @@
         display: none;
     }
 }
+
+/* Bottom "how far through the form" progress bar */
+.tangy-form-progress {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 8px;
+    background: rgba(0, 0, 0, .10);
+    z-index: 2147483000;
+    box-shadow: 0 -1px 4px rgba(0, 0, 0, .15);
+    pointer-events: none;
+}
+.tangy-form-progress__bar {
+    height: 100%;
+    min-width: 3px;
+    background: #2E7D32;
+    transition: width .3s ease;
+}
+
+@media print {
+    .tangy-form-progress {
+        display: none;
+    }
+}

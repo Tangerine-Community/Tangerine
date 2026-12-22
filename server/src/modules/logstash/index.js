@@ -1,4 +1,5 @@
 const DB = require('../../db.js')
+const { exportDatetime } = require('../../util/export-date.js')
 const log = require('tangy-log').log
 const clog = require('tangy-log').clog
 const {promisify} = require('util');
@@ -6,7 +7,7 @@ const fs = require('fs');
 const readFile = promisify(fs.readFile);
 const tangyModules = require('../index.js')()
 const createGroupDatabase = require('../../create-group-database.js')
-const groupsList = require('/tangerine/server/src/groups-list.js')
+const groupsList = require('../../groups-list.js')
 
 
 module.exports = {
@@ -47,25 +48,9 @@ module.exports = {
           // Do nothing...
         }
         // debugger;
-        const startUnixtime = processedResult.startUnixtime;
-        let startDatetimeISO = null;
-        try {
-          const startDatetime = new Date(startUnixtime);
-          console.log("converting startUnixtime " + startUnixtime + " to startDatetime: " + startDatetime)
-          if (isValidDate()) {
-            startDatetimeISO = startDatetime.toISOString()
-            console.log("converted startDatetime: " + startDatetime + " to startDatetimeISO: " + startDatetimeISO)
-          } else {
-            console.log("Error converting startDatetime: " + startDatetime + " to startDatetimeISO.")
-          }
-          // mic check
-        } catch (e) {
-          console.log("error converting " + processedResult.startUnixtime + " to startDatetime. Error: " + e)
-          // console.trace()
-          // let err = new Error();
-          // err.stack
-          console.error(e);
-        }
+        // The one export date format (util/export-date.js). It was always null before: the old
+        // check called isValidDate() with no argument.
+        const startDatetimeISO = exportDatetime(processedResult.startUnixtime) || null;
         await pushResponse({
           _id: processedResult._id,
           formId: processedResult.formId,
@@ -90,9 +75,6 @@ module.exports = {
   }
 }
 
-function isValidDate(d) {
-  return d instanceof Date && !isNaN(d);
-}
 
 /** This function processes form response for csv.
  *
@@ -177,11 +159,15 @@ const generateFlatResponse = async function (formResponse, locationList) {
           tangyModules.setVariable(flatFormResponse, input, `${firstIdSegment}${input.name}.${key}`, input.value[key])
         };
       }
+      tangyModules.setResponseTimes(flatFormResponse, input, `${firstIdSegment}${input.name}.`)
+      tangyModules.setDigestColumns(flatFormResponse, input, `${firstIdSegment}${input.name}.`)
     }
   }
   let data = await tangyModules.hook("flatFormResponse", {flatFormResponse, formResponse});
   return data.flatFormResponse;
 };
+
+module.exports.generateFlatResponse = generateFlatResponse
 
 String.prototype.rjust = function( width, padding ) {
   padding = padding || " ";

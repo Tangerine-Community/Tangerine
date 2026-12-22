@@ -1,0 +1,91 @@
+<div class="cm-records">
+
+  <!-- Status segment -->
+  <div class="cm-seg">
+    <button type="button" class="cm-seg__btn" [class.cm-seg__btn--active]="status==='complete'"
+            (click)="status='complete'">
+      {{'Complete'|translate}} <span class="cm-seg__count">{{ completeCount }}</span>
+    </button>
+    <button type="button" class="cm-seg__btn" [class.cm-seg__btn--active]="status==='pending'"
+            (click)="status='pending'">
+      {{'Pending'|translate}} <span class="cm-seg__count">{{ pendingCount }}</span>
+    </button>
+  </div>
+
+  <!-- Range chips + group toggle -->
+  <div class="cm-controls">
+    <div class="cm-chips">
+      <button type="button" class="cm-chip" [class.cm-chip--active]="rangeDays===30" (click)="rangeDays=30">{{'30 days'|translate}}</button>
+      <button type="button" class="cm-chip" [class.cm-chip--active]="rangeDays===60" (click)="rangeDays=60">{{'60 days'|translate}}</button>
+      <button type="button" class="cm-chip" [class.cm-chip--active]="rangeDays===90" (click)="rangeDays=90">{{'90 days'|translate}}</button>
+    </div>
+    <button type="button" class="cm-toggle" [class.cm-toggle--on]="groupByLocation" (click)="groupByLocation=!groupByLocation">
+      <i class="material-icons">place</i>
+      <span>{{'Group by location'|translate}}</span>
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="cm-rec-list" *ngIf="loading">
+    <div class="cm-skel" *ngFor="let i of [0,1,2,3,4]"></div>
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- Empty -->
+    <div class="cm-empty" *ngIf="filtered.length < 1">
+      <i class="material-icons">inbox</i>
+      <span>{{'No forms in this period'|translate}}</span>
+    </div>
+
+    <!-- Flat (chronological) -->
+    <div class="cm-rec-list" *ngIf="!groupByLocation && filtered.length > 0">
+      <ng-container *ngTemplateOutlet="recCards; context: { $implicit: filtered }"></ng-container>
+    </div>
+
+    <!-- Grouped by location -->
+    <ng-container *ngIf="groupByLocation && filtered.length > 0">
+      <div class="cm-group" *ngFor="let group of groups">
+        <div class="cm-group__head">
+          <i class="material-icons">place</i>
+          <span>{{ group.location }}</span>
+          <span class="cm-group__count">{{ group.records.length }}</span>
+        </div>
+        <div class="cm-rec-list">
+          <ng-container *ngTemplateOutlet="recCards; context: { $implicit: group.records }"></ng-container>
+        </div>
+      </div>
+    </ng-container>
+
+  </ng-container>
+
+  <!-- Card template -->
+  <ng-template #recCards let-items>
+    <a class="cm-rec" [class.cm-rec--done]="!item.pending" *ngFor="let item of items"
+       routerLink="/tangy-forms/resume/{{item._id}}">
+      <span class="cm-rec__icon" [class.cm-rec__icon--done]="!item.pending">
+        <i class="material-icons">{{ item.pending ? 'play_circle_filled' : 'visibility' }}</i>
+      </span>
+      <span class="cm-rec__body">
+        <span class="cm-rec__title" [innerHTML]="item.title|cleanTitleHtml"></span>
+        <span class="cm-rec__loc">
+          <i class="material-icons">place</i>
+          <span>{{ item.locationLabel || 'No location' | translate }}</span>
+        </span>
+        <span class="cm-rec__meta">
+          <i class="material-icons">{{ item.pending ? 'schedule' : 'event_available' }}</i>
+          <span>{{ item.date | localDate:{month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'} }}</span>
+        </span>
+      </span>
+      <span class="cm-rec__status">
+        <span class="cm-rec__pct" *ngIf="item.pending">{{ item.progress }}%</span>
+        <span class="cm-sync" [class.cm-sync--ok]="item.status==='synced'">
+          <i class="material-icons">{{ item.status==='synced' ? 'cloud_done' : 'cloud_off' }}</i>
+          <span *ngIf="item.status==='synced'">{{ item.syncedOn | localDate:{month: 'short', day: 'numeric'} }}</span>
+          <span *ngIf="item.status!=='synced'">{{'Not synced'|translate}}</span>
+        </span>
+      </span>
+    </a>
+  </ng-template>
+
+</div>

@@ -2,7 +2,13 @@
 import PouchDB from 'pouchdb';
 // @ts-ignore
 // import * as PouchDBFind from 'pouchdb-find';
-import * as cordovaSqlitePlugin from 'pouchdb-adapter-cordova-sqlite';
+// pouchdb-adapter-cordova-sqlite is a CJS module whose `module.exports` is the
+// adapter FUNCTION. It must be a DEFAULT import: under the old webpack build
+// `import * as` yielded the function, but under Angular 20's esbuild ESM interop
+// `import * as` yields a namespace object ({ default: fn }), so PouchDB.plugin()
+// received an object and never registered the adapter -> "Invalid Adapter:
+// cordova-sqlite" on every DB open in the APK (idb PWA was unaffected).
+import cordovaSqlitePlugin from 'pouchdb-adapter-cordova-sqlite';
 import CryptoPouch from 'crypto-pouch';
 import * as PouchDBUpsert from 'pouchdb-upsert';
 import debugPouch from 'pouchdb-debug';

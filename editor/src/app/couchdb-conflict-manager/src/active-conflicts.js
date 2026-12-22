@@ -2,13 +2,14 @@ import { sharedStyles } from './shared-styles.js'
 import { LitElement, html } from 'lit-element'
 import { unsafeHTML } from 'lit-html/directives/unsafe-html';
 import * as Jsondiffpatch from 'jsondiffpatch'
-import PouchDB from 'pouchdb'
+import * as JsondiffpatchHtmlFormatter from 'jsondiffpatch/formatters/html'
+import { openDb } from './http.js'
 var jsondiffpatch = Jsondiffpatch.create({});
 
 async function archiveConflicts(dbUrl, docId) {
   try {
-    const dbSource = new PouchDB(dbUrl)
-    const dbConflictRevs = new PouchDB(`${dbUrl}-conflict-revs`)
+    const dbSource = openDb(dbUrl)
+    const dbConflictRevs = openDb(`${dbUrl}-conflict-revs`)
     const doc = await dbSource.get(docId, {conflicts: true})
     for (let conflictRev of doc._conflicts) {
       const conflictRevDoc = await dbSource.get(docId, {rev: conflictRev})
@@ -55,8 +56,8 @@ class ActiveConflicts extends LitElement {
 
   async connectedCallback() {
     super.connectedCallback()
-    this.db = new PouchDB(this.dbUrl)
-    this.logDb = new PouchDB(`${this.dbUrl}-log`)
+    this.db = openDb(this.dbUrl)
+    this.logDb = openDb(`${this.dbUrl}-log`)
     this.loadList()
   }
 
@@ -171,7 +172,7 @@ class ActiveConflicts extends LitElement {
                 <div class="pane">
                   ${this.selection.conflicts.map(conflict => html`
                     <h3>${conflict.rev}</h3>
-                    ${unsafeHTML(Jsondiffpatch.formatters.html.format(conflict.diff, this.selection.doc))}
+                    ${unsafeHTML(JsondiffpatchHtmlFormatter.format(conflict.diff, this.selection.doc))}
                   `)}
                 </div>
               </td>

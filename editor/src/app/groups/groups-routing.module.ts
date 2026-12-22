@@ -15,6 +15,10 @@ import { GroupDevicesComponent } from './group-devices/group-devices.component';
 import { GroupDeviceUsersComponent } from './group-device-users/group-device-users.component';
 import { ListUsersComponent } from './list-users/list-users.component';
 import { GroupFormsSyncComponent } from './group-forms-sync/group-forms-sync.component';
+import { GroupSyncSetupComponent } from './group-sync-setup/group-sync-setup.component';
+import { GroupSyncHubComponent } from './group-sync-hub/group-sync-hub.component';
+import { GroupUserSyncScopeComponent } from './group-user-sync-scope/group-user-sync-scope.component';
+import { GroupImprovedDevicesComponent } from './group-improved-devices/group-improved-devices.component';
 import { GroupLocationListsComponent } from './group-location-lists/group-location-lists.component';
 import { GroupLocationListComponent } from './group-location-list/group-location-list.component';
 import { GroupLocationListNewComponent } from './group-location-list-new/group-location-list-new.component';
@@ -40,6 +44,7 @@ import { DownloadCsvComponent } from './download-csv/download-csv.component';
 import { ManageLocationListLevelsComponent } from './manage-location-list-levels/manage-location-list-levels.component';
 import { ManageLocationListMetadataComponent } from './manage-location-list-metadata/manage-location-list-metadata.component';
 import { SuperAdminUserGuard } from '../core/auth/_guards/super-admin-user-guard.service';
+import { GroupPermissionGuard } from '../core/auth/_guards/group-permission-guard.service';
 import { ImportLocationListComponent } from './import-location-list/import-location-list.component';
 import { CreateCaseDefinitionComponent } from './case-management-editor/create-case-definition/create-case-definition.component';
 import { PrintFormAsTableComponent } from './print-form-as-table/print-form-as-table.component';
@@ -55,7 +60,6 @@ import { GroupDeviceSheetComponent } from './group-device-sheet/group-device-she
 import {MatTableModule} from "@angular/material/table";
 import {CommonModule} from "@angular/common";
 import {TranslateModule} from "@ngx-translate/core";
-import { PrintFormBackupComponent } from './print-form-backup/print-form-backup.component';
 import { PrintStimuliScreenComponent } from './print-stimuli-screen/print-stimuli-screen.component';
 import { ReleaseOnlineSurveyComponent } from './release-online-survey/release-online-survey.component';
 import { HistoricalReleasesApkTestComponent } from './historical-releases-apk-test/historical-releases-apk-test.component';
@@ -70,15 +74,27 @@ import { GroupCsvTemplatesComponent } from './group-csv-templates/group-csv-temp
 import { GroupDatabaseConflictsComponent } from './group-database-conflicts/group-database-conflicts.component';
 import { DownloadStatisticalFileComponent } from './download-statistical-file/download-statistical-file.component';
 import { GroupDevicePasswordPolicyComponent } from './group-device-password-policy/group-device-password-policy.component';
+import { GroupAppSettingsComponent } from './group-app-settings/group-app-settings.component';
+import { GroupDataExportsComponent } from './group-data-exports/group-data-exports.component';
 import { GroupUploadsEditComponent } from './group-uploads-edit/group-uploads-edit.component';
+import { ModulesAdminComponent } from './modules-admin/modules-admin.component';
+import { ModuleHostComponent } from './module-host/module-host.component';
 
 const groupsRoutes: Routes = [
   // { path: 'projects', component: GroupsComponent },
   { path: '', component: GroupsComponent, canActivate: [LoginGuard] },
   { path: 'projects', component: GroupsComponent, canActivate: [LoginGuard] },
+  { path: 'modules', component: ModulesAdminComponent, canActivate: [LoginGuard, NgxPermissionsGuard], data: { permissions: { only: ['can_administer_modules'], redirectTo: '/' } } },
   { path: 'groups/new-group', component: NewGroupComponent, canActivate: [LoginGuard, NgxPermissionsGuard], data:{permissions:{only:['can_create_group'], redirectTo:'/projects'}} },
   { path: 'groups/:groupId', component: GroupComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/dashboard', component: GroupDashboardComponent, canActivate: [LoginGuard] },
+  // A module's self-contained UI, hosted inside the editor shell. Server route re-checks the group + the module permission.
+  // Each card opens its module under the page it sits on, so the breadcrumb and side menu say
+  // Author / Data / Configure. The bare /modules/:moduleId address stays for old links.
+  { path: 'groups/:groupId/modules/:moduleId', component: ModuleHostComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/data/modules/:moduleId', component: ModuleHostComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/configure/modules/:moduleId', component: ModuleHostComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/author/modules/:moduleId', component: ModuleHostComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/author', component: GroupAuthorComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/author/forms', component: GroupFormsComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/author/forms/edit/:formId', component: GroupFormsEditComponent, canActivate: [LoginGuard] },
@@ -102,8 +118,14 @@ const groupsRoutes: Routes = [
   { path: 'groups/:groupId/configure/location-lists/:locationListId', component: GroupLocationListComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/configure/location-lists/new/:locationListId', component: GroupLocationListNewComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/configure/location-list/manage-location-list-metadata/:locationLevel', component: ManageLocationListMetadataComponent, canActivate: [LoginGuard] },
-  { path: 'groups/:groupId/configure/sync', component: GroupFormsSyncComponent, canActivate: [LoginGuard] },
+  // Configure → Sync hub (Sync Setup / Form Sync / Improved Devices all under one tab).
+  { path: 'groups/:groupId/configure/sync', component: GroupSyncHubComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/configure/sync/forms', component: GroupFormsSyncComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/configure/sync/improved-devices', component: GroupImprovedDevicesComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/configure/sync-setup', component: GroupSyncSetupComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/configure/device-password-policy', component: GroupDevicePasswordPolicyComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/configure/app-settings', component: GroupAppSettingsComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/configure/data-exports', component: GroupDataExportsComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/configure/case', component: CaseSettingsComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/configure/security', component: ConfigureGroupSecurityComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/configure/security/assign-role', component: ListUsersComponent, canActivate: [LoginGuard] },
@@ -115,7 +137,9 @@ const groupsRoutes: Routes = [
   { path: 'groups/:groupId/deploy/onlineSurvey', component: ReleaseOnlineSurveyComponent, canActivate: [LoginGuard ]},
   { path: 'groups/:groupId/deploy/device-users/new', component: GroupDeviceUserComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/deploy/device-users/:responseId', component: GroupDeviceUserComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/deploy/device-users/:responseId/sync-scope', component: GroupUserSyncScopeComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/deploy/devices', component: GroupDevicesComponent, canActivate: [LoginGuard] },
+  { path: 'groups/:groupId/deploy/improved-devices', component: GroupImprovedDevicesComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/deploy/device-sheet', component: GroupDeviceSheetComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/deploy/releases', component: GroupReleasesComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/deploy/releases/release-pwa-test', component: GroupReleasePwaTestComponent, canActivate: [LoginGuard] },
@@ -127,7 +151,9 @@ const groupsRoutes: Routes = [
   { path: 'groups/:groupId/deploy/releases/historical-releases-pwa-test', component: HistoricalReleasesPwaTestComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/deploy/releases/historical-releases-pwa-live', component: HistoricalReleasesPwaLiveComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/support', component: SupportComponent, canActivate: [LoginGuard] },
-  { path: 'groups/:groupId/configure/security/add-user', component: AddUserToAGroupComponent, canActivate: [LoginGuard] },
+  // `can_manage_group_users` gates the screen as well as the action; LoginGuard alone leaves the URL reachable.
+  { path: 'groups/:groupId/configure/security/add-user', component: AddUserToAGroupComponent,
+    canActivate: [LoginGuard, GroupPermissionGuard], data: { groupPermission: 'can_manage_group_users' } },
   { path: 'groups/:groupName/manage-location-list-levels', component: ManageLocationListLevelsComponent, canActivate: [LoginGuard] },
   {
     path: 'groups/:groupId/configure/location-list/import-location-list',
@@ -146,7 +172,6 @@ const groupsRoutes: Routes = [
     canActivate: [LoginGuard, SuperAdminUserGuard]
   },
   { path: 'groups/:groupId/printFormAsTable/:formId', component: PrintFormAsTableComponent, canActivate: [LoginGuard] },
-  { path: 'groups/:groupId/printFormBackup/:formId', component: PrintFormBackupComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/printStimuliScreen/:formId', component: PrintStimuliScreenComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/data/csv-data-sets', component: CsvDataSetsComponent, canActivate: [LoginGuard] },
   { path: 'groups/:groupId/data/csv-data-sets/new', component: NewCsvDataSetComponent, canActivate: [LoginGuard] },

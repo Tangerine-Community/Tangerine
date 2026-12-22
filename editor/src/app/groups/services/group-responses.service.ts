@@ -26,9 +26,6 @@ export class GroupResponsesService {
     return <any>await this.httpClient.post(`/group-responses/update/${groupId}`, {device}).toPromise()
   }
 
-  async deleteResponse(groupId:string, deviceId:string) {
-    return <any>await this.httpClient.get(`/group-responses/delete/${groupId}/${deviceId}`).toPromise()
-  }
 
   async createResponse(groupId, response:any = {}) {
     return <any>await this.httpClient.post(`/group-responses/create/${groupId}`, {body: {

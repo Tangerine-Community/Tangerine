@@ -1,11 +1,15 @@
-.year {
-  height: 130px;
+#year-and-month {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
 }
-.month {
-  height: 100px;
+.month,
+.year {
+  min-width: 140px;
 }
 button {
-  margin-top: 3rem;
+  margin-top: 1rem;
   background: var(--mdc-theme-secondary);
   color: var(--accent-text-color);
 }
@@ -19,12 +23,7 @@ button {
   }
   
 .mat-form-field {
-  height: 20px;
   padding-right: 1em;
-}
-
-.mat-select {
-  height: 20px;
 }
 .form-list{
   margin-top: 2rem;

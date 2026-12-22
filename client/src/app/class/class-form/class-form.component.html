@@ -4,7 +4,7 @@
 <div id="profile-mgmt" *ngIf="curriculum === 'student-registration' && studentId">
   <div id="profile-toolbar">
     <div (click)="$event ? archiveStudent(studentId) : null" >
-      <button routerLink="dashboard" mat-menu-item>
+      <button mat-menu-item>
         <mat-icon class="material-icons menu-tangy-location-list-icon">delete</mat-icon>
       </button>
     </div>
@@ -13,5 +13,41 @@
         <mat-icon class="material-icons menu-tangy-location-list-icon">edit</mat-icon>
       </button>
     </div>
+    <div *ngIf="classId" (click)="openActions()">
+      <button mat-menu-item [attr.aria-label]="'Actions'|translate" [title]="'Actions'|translate">
+        <mat-icon class="material-icons menu-tangy-location-list-icon">more_vert</mat-icon>
+      </button>
+    </div>
   </div>
+</div>
+
+<div id="student-actions-backdrop" *ngIf="actionsOpen" (click)="closeActions()"></div>
+<div id="student-actions" *ngIf="actionsOpen" role="dialog" aria-modal="true">
+  <h3>{{'Actions'|translate}}</h3>
+  <div *ngIf="leave; else markLeave">
+    <p>{{leave.label}} · {{leave.effectiveDate}}<span *ngIf="leave.note"> · {{leave.note}}</span></p>
+    <div class="student-actions-buttons">
+      <button mat-button (click)="closeActions()">{{'Close'|translate}}</button>
+      <button mat-raised-button color="primary" [disabled]="actionBusy" (click)="undoLeave()">{{'Undo'|translate}}</button>
+    </div>
+  </div>
+  <ng-template #markLeave>
+    <p class="student-actions-option">{{'Leaves the class'|translate}}</p>
+    <div class="student-actions-reasons" role="radiogroup">
+      <label *ngFor="let r of leaveReasons" class="student-actions-reason">
+        <input type="radio" name="leave-reason" [value]="r.id" [checked]="r.id === leaveReason" (change)="pickLeaveReason(r.id)">
+        {{r.label|translate}}
+      </label>
+    </div>
+    <label>{{'Last day in class'|translate}}
+      <input #tDate type="date" [max]="today" [value]="today">
+    </label>
+    <label>{{'Note'|translate}}
+      <input #tNote type="text" [placeholder]="'Optional'|translate">
+    </label>
+    <div class="student-actions-buttons">
+      <button mat-button (click)="closeActions()">{{'Cancel'|translate}}</button>
+      <button mat-raised-button color="primary" [disabled]="actionBusy" (click)="markLeft(tDate.value, tNote.value)">{{'Save'|translate}}</button>
+    </div>
+  </ng-template>
 </div>

@@ -12,16 +12,7 @@ When Dockerfile is complete, it runs entrypoint-development.sh and watches for c
 
 ## Copy files
 
-If you need to make an apk using the updated code, run the following script:
-
-```javascript
-cd /tangerine/client && \
-rm -rf builds/apk/www/shell && \
-rm -rf builds/pwa/release-uuid/app && \
-cp -r dev builds/apk/www/shell && \
-cp -r pwa-tools/updater-app/build/default builds/pwa && \
-cp -r dev builds/pwa/release-uuid/app
-```
+To make an APK or PWA release use the updated code, copy the `dev` output into `builds/`. The command is in [Local development](local-development.md#refresh-built-code-inside-the-container).
 
 ## Potential workflow after updating a lib
 
@@ -29,14 +20,12 @@ In this workflow, you're testing changes to a library such as tangy-form. Make t
 
 Run `./node_modules/.bin/ng build --base-href ./ --output-path ./dev  ` inside the client dir in the container. It will rebuild all of the libs.
 
-(Note that each time you run the `ng build` script above it removes the dev directory before building. This may cause problems when you try to list files in that directory. Do a `cd .. & cd dev & ls -ls` and all will be good.)
+Each `ng build` removes the `dev` directory before building. If a shell sitting in `dev` then lists nothing, change out of the folder and back in.
 
-Next, run the script in the "Copy files" section to copy these generated build files to the correct location.
+Next, run the copy command in the "Copy files" section to copy these generated build files to the correct location.
 
-If this part of the chain is working, then check the output of the file copy process. 
-
-If all is good, release a new APK from the Tangerine UI.
+Then release a new APK from the Tangerine UI.
 
 ## Tips
 
-The release-apk.sh script shows the steps when building an APK.
+`release-apk.sh` shows the steps when building an APK.

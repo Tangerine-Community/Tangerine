@@ -6,6 +6,7 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 
 @Component({
+  standalone: false,
   selector: 'app-manage-sitewide-permissions',
   templateUrl: './manage-sitewide-permissions.component.html',
   styleUrls: ['./manage-sitewide-permissions.component.css']

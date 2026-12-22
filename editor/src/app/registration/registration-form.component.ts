@@ -10,6 +10,7 @@ import {TruncatePipe} from '../pipes/truncate';
 declare var componentHandler: any;//needed to get js in materia.js to work with forms
 
 @Component({
+  standalone: false,
   //selector: 'app-registration-form',
   templateUrl: './registration-form.component.html',
   styleUrls: ['./registration-form.component.css']

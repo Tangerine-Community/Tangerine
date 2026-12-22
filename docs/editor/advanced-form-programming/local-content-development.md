@@ -33,10 +33,10 @@ When new releases come out for tangerine, `tangerine-preview` will also be updat
 If you have installed `tangerine-preview` in the past, you'll need to uninstall it first.
 
 ```
-npm install -g tangerine-preview
+npm uninstall -g tangerine-preview
 ```
 
-The following will install tangerine-preview at the most recent version.
+Then install the most recent version.
 
 ```
 npm install -g tangerine-preview

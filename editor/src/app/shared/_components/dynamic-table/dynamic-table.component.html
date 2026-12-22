@@ -13,6 +13,9 @@
           <mat-icon>more_vert</mat-icon>
         </button>
         <mat-menu #menu="matMenu">
+          <button *ngIf="showSyncScopeAction" (click)="onRowSyncScope(row)" mat-menu-item>
+            <mat-icon>sync_alt</mat-icon><span>{{'Sync scope'|translate}}</span>
+          </button>
           <button (click)="onRowEdit(row)" mat-menu-item>
             <mat-icon>edit</mat-icon><span>{{'edit'|translate}}</span>
           </button>

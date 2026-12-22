@@ -1,6 +1,6 @@
 import { TangerineConfigService } from './../../shared/services/tangerine-config/tangerine-config.service';
 import { TangerineConfig } from './../../shared/classes/tangerine-config';
-import { Controller, All } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 
 @Controller('config')
 export class ConfigController {
@@ -8,7 +8,7 @@ export class ConfigController {
     private tangerineConfigService:TangerineConfigService
   ) { }
 
-  @All('')
+  @Get('')
   getConfig() {
     const tangerineConfig = this.tangerineConfigService.config()
     return {

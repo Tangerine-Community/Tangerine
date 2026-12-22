@@ -51,8 +51,8 @@ describe('DeviceService', () => {
         HttpClientTestingModule
       ]
     })
-    deviceService = TestBed.get(DeviceService)
-    httpTestingController = TestBed.get(HttpTestingController)
+    deviceService = TestBed.inject(DeviceService)
+    httpTestingController = TestBed.inject(HttpTestingController)
     deviceService.install()
   });
 
@@ -61,7 +61,7 @@ describe('DeviceService', () => {
   })
 
   it('should be created', () => {
-    const service: DeviceService = TestBed.get(DeviceService);
+    const service: DeviceService = TestBed.inject(DeviceService);
     expect(service).toBeTruthy();
   });
 

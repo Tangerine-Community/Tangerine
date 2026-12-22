@@ -1,0 +1,22 @@
+{
+  "name": "roster-import",
+  "version": "1.0.0",
+  "description": "Drop-in editor add-on for the Tangerine roster import",
+  "main": "index.js",
+  "scripts": {
+    "install-on-server": "npm install --no-optional --unsafe-perm",
+    "build": "./node_modules/.bin/webpack ./index.js --no-optimization-minimize -d source-map --output-filename custom-scripts.js -o ./",
+    "start": "./node_modules/.bin/webpack ./index.js --no-optimization-minimize -d source-map -w --output-filename custom-scripts.js -o ./"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "lit-element": "^2.4.0",
+    "webpack": "^5.94.0",
+    "webpack-cli": "^4.10.0",
+    "xlsx": "npm:@e965/xlsx@^0.20.3"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}

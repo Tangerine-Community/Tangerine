@@ -7,8 +7,8 @@ import { CreateProfileGuardService } from './shared/_guards/create-profile-guard
 import { LoginGuard } from './shared/_guards/login-guard.service';
 
 const routes: Routes = [
-  { path: '**', redirectTo: '/redirect' }, // redirects to '' in case no route is matched
-  { path: 'redirect', component: RedirectToDefaultRouteComponent, canActivate: [LoginGuard, CreateProfileGuardService] }
+  { path: 'redirect', component: RedirectToDefaultRouteComponent, canActivate: [LoginGuard, CreateProfileGuardService] },
+  { path: '**', redirectTo: '/redirect' } // redirects to '' in case no route is matched
 ];
 
 @NgModule({

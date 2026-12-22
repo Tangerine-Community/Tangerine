@@ -10,4 +10,61 @@
   display: flex;
   position: absolute;
   top: -80px;
+}#student-actions-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+}
+#student-actions {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90vw, 360px);
+  background: #fff;
+  color: #000;
+  border-radius: 8px;
+  padding: 16px;
+  z-index: 1001;
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+}
+#student-actions h3 {
+  margin: 0 0 8px;
+}
+#student-actions label {
+  display: block;
+  margin: 12px 0;
+  color: #6D6E71;
+}
+#student-actions input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 8px;
+  font-size: 16px;
+  color: #000;
+}
+.student-actions-option {
+  font-weight: bold;
+  margin: 0;
+}
+.student-actions-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+#student-actions .student-actions-reasons .student-actions-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  color: #000;
+}
+#student-actions .student-actions-reasons input[type="radio"] {
+  display: inline-block;
+  width: auto;
+  margin: 0;
 }

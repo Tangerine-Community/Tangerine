@@ -7,6 +7,7 @@ import { SharedModule } from "../shared/shared.module";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTabsModule } from "@angular/material/tabs";
 import { FeedbackEditorComponent } from './feedback-editor/feedback-editor.component';
+import { TextEditorComponent } from './text-editor/text-editor.component';
 import { FormsModule } from '@angular/forms';
 import {MatSelectModule} from '@angular/material/select';
 import {MatInputModule} from '@angular/material/input';
@@ -16,6 +17,8 @@ import {FeedbackService} from "./feedback-editor/feedback.service";
 import {MatTableModule} from '@angular/material/table';
 import {FormMetadata} from "./feedback-editor/form-metadata";
 import {MatCardModule} from '@angular/material/card';
+import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatRadioModule} from '@angular/material/radio';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -31,12 +34,14 @@ import {MatCardModule} from '@angular/material/card';
     MatButtonModule,
     MatTableModule,
     MatCardModule,
+    MatCheckboxModule,
+    MatRadioModule,
     SharedModule
   ],
   exports: [
     NgTangyFormEditorComponent
   ],
-  declarations: [NgTangyFormEditorComponent, FeedbackEditorComponent],
+  declarations: [NgTangyFormEditorComponent, FeedbackEditorComponent, TextEditorComponent],
   providers:[FeedbackService, FormMetadata]
 })
 export class NgTangyFormEditorModule { }

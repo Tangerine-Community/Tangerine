@@ -1,0 +1,314 @@
+diff --git a/node_modules/tangy-form-editor/tangy-base-widget.js b/node_modules/tangy-form-editor/tangy-base-widget.js
+index 62935c0..4476202 100644
+--- a/node_modules/tangy-form-editor/tangy-base-widget.js
++++ b/node_modules/tangy-form-editor/tangy-base-widget.js
+@@ -56,6 +56,86 @@ class TangyBaseWidget extends PolymerElement {
+     return `${this.renderInfoCommonAttributes(config)}`;
+   }
+ 
++  // Shared "backup" print output: a complete attribute table (conditional / validation rows
++  // shown only when set) plus an optional live preview of the input. This is the default
++  // renderPrint for EVERY widget, so Print Content acts as a full backup of the form. Widgets
++  // that need type-specific rows/preview call this with { extraRows, preview }.
++  renderPrintCommon(config, { extraRows = "", preview = "" } = {}) {
++    const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
++    const row = (label, val) =>
++      `<tr><td class="k"><strong>${label}:</strong></td><td>${val}</td></tr>`;
++    // Only render a row for conditional/validation attributes when they actually carry a value.
++    const codeRow = (label, val) =>
++      val === undefined || val === null || val === ""
++        ? ""
++        : row(label, `<code>${esc(val)}</code>`);
++    return `
++      <table class="tangy-print-table">
++        ${config.label ? row("Label", esc(config.label)) : ""}
++        ${row("Variable Name", esc(config.name || ""))}
++        ${row("Required", !!config.required)}
++        ${config.disabled ? row("Disabled", true) : ""}
++        ${config.hidden ? row("Hidden", true) : ""}
++        ${codeRow("Show if", config.showIf)}
++        ${codeRow("Skip if", config.skipIf)}
++        ${codeRow("Valid if", config.validIf)}
++        ${codeRow("Error text", config.errorText)}
++        ${codeRow("Warn if", config.warnIf)}
++        ${codeRow("Warn text", config.warnText)}
++        ${extraRows}
++      </table>
++      ${preview ? `<div class="tangy-print-preview">${preview}</div>` : ""}
++      <hr/>
++    `;
++  }
++
++  // Default backup print: attribute table only. A live preview is NOT included for generic
++  // inputs — rendering full-size interactive widgets made the print look chaotic. Only widgets
++  // that opt in (e.g. image, static content boxes) add a preview via renderPrintCommon.
++  renderPrint(config) {
++    return this.renderPrintCommon(config, {});
++  }
++
++  // Conditional / validation rows (only when set) for widgets that keep their own print table.
++  // Returned as bare <tr> rows so _render can splice them into that table.
++  _renderPrintSupplementRows(config) {
++    const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
++    const codeRow = (label, val) =>
++      val === undefined || val === null || val === ""
++        ? ""
++        : `<tr><td class="k"><strong>${label}:</strong></td><td><code>${esc(
++            val
++          )}</code></td></tr>`;
++    return [
++      codeRow("Show if", config.showIf),
++      codeRow("Skip if", config.skipIf),
++      codeRow("Valid if", config.validIf),
++      codeRow("Error text", config.errorText),
++      codeRow("Warn if", config.warnIf),
++      codeRow("Warn text", config.warnText),
++    ].join("");
++  }
++
++  // In Print Content nothing should start on its own. Strip autoplay/autostart from any media
++  // in the print preview and pause anything that already began. Best-effort: custom media
++  // elements upgrade synchronously, so we also flag them as disabled to discourage auto-run.
++  _suppressAutoplay() {
++    const root = this.shadowRoot.querySelector("#print-container");
++    if (!root) return;
++    root.querySelectorAll("audio, video").forEach((el) => {
++      el.removeAttribute("autoplay");
++      try {
++        el.autoplay = false;
++        el.pause();
++      } catch (e) {}
++    });
++    root
++      .querySelectorAll(
++        "tangy-acasi, tangy-eftouch, tangy-audio-recording, tangy-audio-recording-nlp"
++      )
++      .forEach((el) => el.setAttribute("disabled", ""));
++  }
++
+   // Return markup for use when in edit mode.
+   renderEdit(config) {
+     return `
+@@ -684,9 +764,51 @@ class TangyBaseWidget extends PolymerElement {
+         :host([mode="MODE_PRINT"]) #info-edit-card {
+           display: none;
+         }
++        /* Print Content is a read-only backup view — never show the editor's
++           "Insert Here" affordance. */
++        :host([mode="MODE_PRINT"]) #add-button {
++          display: none;
++        }
+         :host(:not([mode="MODE_PRINT"])) #print-container {
+           display: none;
+         }
++        /* Never clip a wide preview (image / grid / map) at the page edge. No page-break
++           restriction here — the form should flow freely across pages. */
++        :host([mode="MODE_PRINT"]) #print-container {
++          display: block;
++          max-width: 100%;
++          overflow: visible;
++        }
++        #print-container .tangy-print-table {
++          border-collapse: collapse;
++          width: 100%;
++          margin: 6px 0;
++          font-size: 13px;
++        }
++        #print-container .tangy-print-table td {
++          border: 1px solid #ddd;
++          padding: 3px 6px;
++          vertical-align: top;
++          word-break: break-word;
++        }
++        #print-container .tangy-print-table td.k {
++          width: 160px;
++          background: #f5f5f5;
++        }
++        #print-container .tangy-print-table code {
++          white-space: pre-wrap;
++          word-break: break-word;
++        }
++        #print-container .tangy-print-preview {
++          margin: 6px 0;
++          max-width: 100%;
++          overflow: visible;
++        }
++        #print-container .tangy-print-preview img,
++        #print-container .tangy-print-preview video {
++          max-width: 100%;
++          height: auto;
++        }
+         span span .header-text,
+         #container span mwc-icon {
+           display: none;
+@@ -925,12 +1047,26 @@ class TangyBaseWidget extends PolymerElement {
+         this._config
+       );
+     } else if (this.mode === MODE_PRINT) {
+-      // Make implementing renderPrint optional.
++      // Every widget inherits renderPrint from the base (attribute table + live preview),
++      // so Print Content is a complete, read-only backup of the form.
+       this.shadowRoot.querySelector("#container").innerHTML = ``;
+-      this.shadowRoot.querySelector("#print-container").innerHTML = this
+-        .renderPrint
+-        ? this.renderPrint(this._config)
+-        : this.renderInfo(this._config);
++      const printContainer = this.shadowRoot.querySelector("#print-container");
++      let printHtml = this.renderPrint(this._config);
++      // Widgets that keep their own print table still get the shared conditional / validation
++      // rows — spliced INTO their table (before the last </table>) so they read as part of it
++      // rather than a separate block sitting above.
++      if (this.renderPrint !== TangyBaseWidget.prototype.renderPrint) {
++        const rows = this._renderPrintSupplementRows(this._config);
++        if (rows) {
++          const idx = printHtml.lastIndexOf("</table>");
++          printHtml =
++            idx !== -1
++              ? printHtml.slice(0, idx) + rows + printHtml.slice(idx)
++              : printHtml + `<table class="tangy-print-table">${rows}</table>`;
++        }
++      }
++      printContainer.innerHTML = printHtml;
++      this._suppressAutoplay();
+     }
+   }
+ 
+diff --git a/node_modules/tangy-form-editor/tangy-form-condensed-editor.js b/node_modules/tangy-form-editor/tangy-form-condensed-editor.js
+index 6af0a8c..7a60140 100644
+--- a/node_modules/tangy-form-editor/tangy-form-condensed-editor.js
++++ b/node_modules/tangy-form-editor/tangy-form-condensed-editor.js
+@@ -160,6 +160,15 @@ class TangyFormCondensedEditor extends PolymerElement {
+           width: 100%;
+         }
+ 
++        /* Print Content is a read-only backup view — hide the top-level
++           "Insert Here" button and the drag cursor on items. */
++        :host([print]) #add-button {
++          display: none;
++        }
++        :host([print]) sortable-list {
++          pointer-events: none;
++        }
++
+         /* Grid
+         –––––––––––––––––––––––––––––––––––––––––––––––––– */
+         .grid-container {
+diff --git a/node_modules/tangy-form-editor/tangy-form-editor.js b/node_modules/tangy-form-editor/tangy-form-editor.js
+index 30ee5e4..67895e6 100644
+--- a/node_modules/tangy-form-editor/tangy-form-editor.js
++++ b/node_modules/tangy-form-editor/tangy-form-editor.js
+@@ -327,10 +327,31 @@ class TangyFormEditor extends PolymerElement {
+       this.removeAttribute('has-warning')
+     }
+     if (state.print) {
++      // Render event-handler logic in place: form-level logic right after the form title, and
++      // each section's logic right under its section heading — so the print reads like the form.
++      const esc = (v) => String(v == null ? '' : v)
++        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
++      const logicBlock = (obj, pairs) => pairs.map(([attr, prop]) => {
++        const code = obj && obj[prop]
++        return code && String(code).trim()
++          ? `<div class="tangy-print-logic"><strong>${attr}</strong><pre>${esc(code)}</pre></div>`
++          : ''
++      }).join('')
++      const formLogic = logicBlock(state.form, [['on-open', 'onOpen'], ['on-change', 'onChange'], ['on-submit', 'onSubmit'], ['on-resubmit', 'onResubmit']])
+       this.$.container.innerHTML = `
+-        <h1>${state.form.title}</h1> 
++        <style>
++          .tangy-print-logic { margin: 4px 0 10px; }
++          .tangy-print-logic strong { font-size: 12px; color: #555; }
++          .tangy-print-logic pre {
++            background: #f5f5f5; border: 1px solid #ddd; padding: 8px;
++            white-space: pre-wrap; word-break: break-word; font-size: 12px; margin: 2px 0;
++          }
++        </style>
++        <h1>${esc(state.form.title)}</h1>
++        ${formLogic}
+         ${state.items.map(item => `
+-          <h2>${item.title}</h2>
++          <h2>${esc(item.title)}</h2>
++          ${logicBlock(item, [['on-open', 'onOpen'], ['on-change', 'onChange']])}
+           <tangy-form-condensed-editor print>
+             <template>
+               ${item.template}
+diff --git a/node_modules/tangy-form-editor/widget/tangy-box-widget.js b/node_modules/tangy-form-editor/widget/tangy-box-widget.js
+index 9ebd68f..8c6ca80 100644
+--- a/node_modules/tangy-form-editor/widget/tangy-box-widget.js
++++ b/node_modules/tangy-form-editor/widget/tangy-box-widget.js
+@@ -40,6 +40,12 @@ class TangyBoxWidget extends TangyBaseWidget {
+     `;
+   }
+ 
++  // A content box IS the form's displayed HTML (headings, instructions), so render it in the
++  // backup — it's static content, not an interactive input preview.
++  renderPrint(config) {
++    return this.renderPrintCommon(config, { preview: config.htmlCode || "" });
++  }
++
+   renderInfo(config) {
+     const icon = (this.shadowRoot.querySelector(
+       "#icon"
+diff --git a/node_modules/tangy-form-editor/widget/tangy-image-widget.js b/node_modules/tangy-form-editor/widget/tangy-image-widget.js
+index 7bbc09d..993dbab 100644
+--- a/node_modules/tangy-form-editor/widget/tangy-image-widget.js
++++ b/node_modules/tangy-form-editor/widget/tangy-image-widget.js
+@@ -20,13 +20,17 @@ class TangyImageWidget extends TangyBaseWidget {
+ 
+   upcast(config, element) {
+     // @TODO We have to do that final thing for tangyIf because it's not declared a prop in TangyImage.props thus won't get picked up by TangyImage.getProps().
++    // Guard against a tangy-image with no <img> child (e.g. an image was never selected). A
++    // hard throw here aborts the whole condensed-editor render — in Print Content that means
++    // every following item silently disappears. Fall back to empty src/width instead.
++    const imgEl = element.querySelector("img");
+     return {
+       ...config,
+       ...this.upcastCoreAttributes(config, element),
+       ...this.upcastConditionalAttributes(config, element),
+       ...this.upcastUnimplementedAttributes(config, element),
+-      src: element.querySelector("img").getAttribute("src"),
+-      width: element.querySelector("img").getAttribute("width"),
++      src: imgEl ? imgEl.getAttribute("src") : "",
++      width: imgEl ? imgEl.getAttribute("width") : "",
+     };
+   }
+ 
+@@ -45,6 +49,15 @@ class TangyImageWidget extends TangyBaseWidget {
+     `;
+   }
+ 
++  // Images are the one type we DO preview in print — at a fixed 200px width so they don't
++  // overwhelm the page.
++  renderPrint(config) {
++    const preview = config.src
++      ? `<img src="${config.src}" width="200" style="max-width:200px;height:auto;">`
++      : "";
++    return this.renderPrintCommon(config, { preview });
++  }
++
+   renderInfo(config) {
+     const icon = (this.shadowRoot.querySelector(
+       "#icon"
+diff --git a/node_modules/tangy-form-editor/widget/tangy-template-widget.js b/node_modules/tangy-form-editor/widget/tangy-template-widget.js
+index f5f85c5..1c09cbf 100644
+--- a/node_modules/tangy-form-editor/widget/tangy-template-widget.js
++++ b/node_modules/tangy-form-editor/widget/tangy-template-widget.js
+@@ -40,6 +40,19 @@ class TangyTemplateWidget extends TangyBaseWidget {
+     `;
+   }
+ 
++  // A template's HTML often contains dynamic bindings/logic, so we show it as code in the
++  // backup rather than rendering it live (which "only [works] in preview mode").
++  renderPrint(config) {
++    const esc = (v) =>
++      String(v || "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
++    const extraRows = config.htmlCode
++      ? `<tr><td class="k"><strong>Template HTML:</strong></td><td><code>${esc(
++          config.htmlCode
++        )}</code></td></tr>`
++      : "";
++    return this.renderPrintCommon(config, { extraRows });
++  }
++
+   renderInfo(config) {
+     const icon = (this.shadowRoot.querySelector(
+       "#icon"

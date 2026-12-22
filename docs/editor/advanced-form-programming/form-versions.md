@@ -4,6 +4,8 @@ Throughout the lifetime of a form, many versions of a form may be deployed. When
 
 ## Releasing updates to existing forms
 
+The three releases below show how a form changes between versions and what to add to `forms.json` each time.
+
 ## Gotchas
 - If you remove an input from an item or move that input to another item, when a user resumes a form response that was created with the prior version, content for that input will appear to have dissappeared.
 - If you add remove an item from a form, when users resume form responses created on with the prior version, it will appear they have lost data since the item has been removed.
@@ -142,24 +144,3 @@ Situations when a new Form Version should be created include:
 Situations when a new Form Version can be skipped:
 1. Label of a question has changed.
 2. Variable marked as required.
-
-## Future Tooling proposals
-
-Proposals for tools to help in managing form versions:
-
-- Linter idea - cli that checks if 2 form versions share the same path - makes sure there are no duplicate revision src paths. Check for dupes in formVersion.id and formVersion.src.
-- start new dir in tangerine dir called `cli` - this would be the first subcommand of a new cli. This is different from the server cli. tangerine-preview is another command that could be integrated into this new cli. Example - `generate-new-form` creates the scaffolding for a new form and could implement/facilitate the revisions feature.
-- Version incrementor - used for releases
-
-Proposed Testing version support:
-
-What are the different use-cases that the software must implement to fully support versions? The following list will list each case and the correct source for the form:
-
-- Using the tangerine-preview app and must use the most recent version: formInfo.src
-- Viewing a record created in a legacy group with no formVersionId and no formVersions: formInfo.src
-- viewing a record created in a legacy group with no formVersionId but does have formVersions using the legacyOriginal flag: legacyVersion.src
-- viewing a record created in a legacy group with no formVersionId but does have formVersions without legacyOriginal flag: lawd have mercy! formInfo.src
-- viewing a record created in a new group using formVersionId and has formVersions: formVersion.src
-- viewing a record created in a new group using formVersionId and does not have formVersions     : formInfo.src
-
-

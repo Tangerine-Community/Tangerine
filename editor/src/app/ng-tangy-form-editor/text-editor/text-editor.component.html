@@ -1,0 +1,94 @@
+<div class="tangy-content-top-margin text-editor-page" (input)="markDirty()">
+
+  <div class="text-editor-topbar">
+    <div class="text-editor-topbar-info">
+      <h2>{{'Text Editor'|translate}}</h2>
+      <p class="text-editor-intro">
+        {{'Review and update every piece of text in this form. Variable names and option values are shown for reference (read-only); only the displayed text is editable.'|translate}}
+      </p>
+    </div>
+    <div class="text-editor-topbar-actions" *ngIf="ready">
+      <button mat-raised-button color="accent" (click)="save()" [disabled]="saving">
+        {{ (saving ? 'Saving…' : 'Save texts') | translate }}
+      </button>
+    </div>
+  </div>
+  <!-- Own line, not beside the button: a long message (the stale-save refusal) squeezed the heading
+       and pushed "Save texts" off screen. -->
+  <p class="text-editor-status text-editor-status-top" *ngIf="ready && statusMessage">{{ statusMessage | translate }}</p>
+
+  <!-- Whole-value find & replace: only matches a field whose entire content equals the
+       search text, never a substring inside a longer string. -->
+  <div class="text-editor-replace" *ngIf="ready">
+    <input class="text-input-line replace-input" [(ngModel)]="searchText"
+      [placeholder]="'Find (whole text of a field)'|translate">
+    <input class="text-input-line replace-input" [(ngModel)]="replaceText"
+      [placeholder]="'Replace with'|translate">
+    <button mat-raised-button color="primary" (click)="replaceAll()">
+      {{'Replace all'|translate}}
+    </button>
+    <span class="text-editor-status replace-status" *ngIf="replaceStatus">{{ replaceStatus | translate }}</span>
+  </div>
+
+  <div *ngIf="!ready" class="text-editor-loading">{{'Loading…'|translate}}</div>
+
+  <div *ngIf="ready">
+
+    <!-- Form title -->
+    <mat-card class="text-card">
+      <div class="text-card-header">{{'Form title'|translate}}</div>
+      <div class="text-card-body">
+        <input class="text-input-line" [(ngModel)]="formTitle">
+      </div>
+    </mat-card>
+
+    <!-- Sections -->
+    <mat-card class="text-card" *ngFor="let section of sections">
+      <div class="text-card-header">
+        {{'Section title'|translate}}
+        <span class="text-var" [title]="section.id">{{ section.id }}</span>
+      </div>
+      <div class="text-card-body">
+        <input class="text-input-line section-title-input" [(ngModel)]="section.title">
+
+        <!-- One card per question/widget: type + variable always shown as the header,
+             its label/hint/option text grouped underneath in the same card. -->
+        <div class="question-card" *ngFor="let group of section.groups">
+          <div class="question-card-header">
+            <span class="text-kind">{{ group.descriptor }}</span>
+            <span class="text-var" [title]="group.variable">{{ group.variable }}</span>
+          </div>
+
+          <div class="question-card-body" *ngIf="group.fields.length > 0">
+            <div class="text-row" [class.text-row-indent]="field.kind === 'option'" *ngFor="let field of group.fields">
+              <div class="text-meta">
+                <span class="text-kind">{{ field.descriptor }}</span>
+                <span class="text-var" *ngIf="field.variable" [title]="field.variable">{{ field.variable }}</span>
+              </div>
+              <input *ngIf="!field.multiline" class="text-input-line" [(ngModel)]="field.value">
+              <textarea
+                *ngIf="field.multiline"
+                class="text-input-area"
+                [rows]="field.kind === 'group' ? 8 : 6"
+                [ngModel]="field.value"
+                (ngModelChange)="field.kind === 'group' ? onGroupInput(field, $event) : (field.value = $event)"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-empty" *ngIf="section.groups.length === 0">
+          {{'No editable text in this section.'|translate}}
+        </div>
+      </div>
+    </mat-card>
+
+    <div class="text-editor-actions bottom">
+      <span class="text-editor-status" *ngIf="statusMessage">{{ statusMessage | translate }}</span>
+      <button mat-raised-button color="accent" (click)="save()" [disabled]="saving">
+        {{ (saving ? 'Saving…' : 'Save texts') | translate }}
+      </button>
+    </div>
+
+  </div>
+
+</div>

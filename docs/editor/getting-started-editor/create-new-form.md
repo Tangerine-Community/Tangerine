@@ -1,51 +1,84 @@
 # Creating a New Instrument/Form
+
+The **Forms** page lists every form in a group. From it you create, edit, print, copy, archive and delete
+forms. You need the group permission `can_manage_forms` to change forms.
+
 ## Prerequisite: Existing group or create a new Group
 
-After creating a group or opening an existing one, you will be presented with various options. The first action that you may wish to take is to create a new Form
+Open an existing group, or [create a new group](create-new-group.md). Then select **Author**, then
+**Forms**.
 
-<img src="../media/createForm.gif" width="570">
+<img src="../media/createForm.gif" alt="Opening the Forms page and creating a form" width="570">
 
-From the main menu options, select Author and then click Forms. This will bring up a listing of all forms for this group.
+The list includes the **User Profile** form. Each user fills it in on the tablet when they register. Its
+answers are added to every record in the CSV export. For the other forms a new group starts with, see
+[The forms in a new group](create-new-group.md#the-forms-in-a-new-group).
 
-You will notice that there is also a User Profile form. This form represents the profile each user must fill in on the tablet, after they create their user login details. All information that you require in the user profile is attached to each record in the CSV export file. The user profile represents your assessor's information.
+## Create a form
 
-Click the plus icon <img src="../media/plusButton_small.png" width="30"> to create a new form. A new form with a default name is created and a default section is placed into this form. To change the form's name, type in the new text and click Save.
+Click the **+** button <img src="../media/plusButton_small.png" alt="The + button" width="30">. The editor
+creates a form named **New Form** and opens it in the form editor. Type a new title in **Form Title**, then
+click **Save**. See [Editing the Form](edit-form.md).
 
-On this page we see the form's name and beside it there are 4 buttons:
+## Active and archived forms
 
-Edit HTML - this action button allows us to edit the code for the form. Use this only if you are an advanced user with knowledge of HTML
+The page has two sections:
 
-Preview - this button allows us to preview our work. Note that when we use the preview function, no data is saved to the database.
+- **Active Forms**: the forms tablets can list.
+- **Archived Forms**: forms no longer in use. Their data can still be exported.
 
-Save - this action button allows us to save the order of sections or their deletion. This button has another hidden function. When you press it, Tangerine also checks if there are duplicated variables on the form and will alert you if such are found.
-
-Advanced - same as clicking the "advanced settings" link below the form title - here we have access to configure:
-the Cycle Sequences and the form's on-open, on-change, and on-submit events. We mostly use the on-change event to insert skip logic to hide or show entire sections. All other events can be used to insert custom coding into your form.
+Drag a form to change its place in the list. The editor asks **Change order of forms?** before it saves.
 
 ## Form Actions
 
-<img src="../media/formActions.png" width="570">
+<img src="../media/formActions.png" alt="The action icons beside a form" width="570">
 
-Beside each of the forms you will see some action available. From here you can Edit, Print, Copy, Delete, or Archive a form. We recommend that you archive your forms instead of removing them. This will ensure that you can export the data of a form that is no longer in use.
+Each form row has these icons:
 
-<img src="../media/formActions.gif" width="570">
+- **Edit** (pen): opens the form editor.
+- **Print**: opens a menu with three choices:
+    - **Print Content**: the form as a paper copy, with each question's settings, skip logic, validation
+      and hooks written out. The **Only form elements** button shows just the questions; **Full printout**
+      brings the rest back.
+    - **Print Metadata**: a table of the variables and their answer values. Use it to read the CSV.
+    - **Print Form Stimuli**: the items of the form's timed and untimed grids, laid out as stimulus sheets.
+- **Copy form to** <img src="../media/copyImage.png" alt="Copy icon" width="30">: copies the form into this
+  group or another group.
+- **Delete** (trash): removes the form.
+- **Archive** <img src="../media/saveImage.png" alt="Archive icon" width="30"> / **Unarchive**
+  <img src="../media/archiveImage.png" alt="Unarchive icon" width="30">: moves the form between the two sections.
 
+**Delete** is disabled for the **User Profile**, **Reporting Dashboard** and **About** forms. The first two
+also cannot be archived or unarchived.
 
-Click on the pen icon to modify the form. Each form contains several sections that represent your form's pages
+Archive a form rather than delete it. You can still export the data of an archived form.
 
-Click on the print icon to open a new printable menu where you can select two of the print details. This printable view we often use to quality assure (QA) the instrument or to get a list of variables and their definition. You can also use the print screen to save paper copy of your form.
+<img src="../media/formActions.gif" alt="Using the form actions" width="570">
 
-<img src="../media/copyImage.png" width="30">
+## Hide a form from the tablet list
 
-Click on the copy icon to create a copy of the current instrument. You can copy an instrument to a different group or to the current one.
+A form can stay active but not appear in the tablet's list of forms. Open the form, click **Advanced**, and
+tick **Unlisted**. Use it for forms that are filled in by code or opened from somewhere else in the app.
 
-Click on the trash icon to delete this form.
+## The form editor tabs
 
-<img src="../media/saveImage.png" width="30">
+The form editor has these tabs:
 
-Click on the archive icon to archive an assessment. All archived forms are moved to the bottom of the page
+- **Form Editor**: sections and questions, edited with buttons. See [Editing the Form](edit-form.md).
+- **Text Editor**: the form's HTML.
+- **Feedback Editor**: feedback shown after a form. Only Teach groups and Coach groups show this tab.
 
-<img src="../media/archiveImage.png" width="30">
+A form cannot contain an HTML comment (`<!-- -->`). The server refuses the save with
+`html_comment_not_allowed`.
 
-If a form is archived, click the un-archive button to activate a form. Only active forms are displayed in tablet listing of forms to the assessor.
+## When someone else is editing
 
+Only one person can change a group's form list at a time. While another person has it open, a banner reads
+**X is editing forms in this group right now**. You cannot add, reorder or archive forms until they finish.
+A form someone else has open shows **Being edited by** and their name.
+
+## See also
+
+- [Editing the Form](edit-form.md)
+- [Adding Sections and Questions](add-sections.md)
+- [Downloading your data](downloading-your-data.md)

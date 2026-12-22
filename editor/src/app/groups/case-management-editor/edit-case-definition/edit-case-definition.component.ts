@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 import { CaseManagementEditorService } from '../case-management-editor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-edit-case-definition',
   templateUrl: './edit-case-definition.component.html',
   styleUrls: ['./edit-case-definition.component.css']

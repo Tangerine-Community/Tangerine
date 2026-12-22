@@ -8,6 +8,7 @@ import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.
 import { AuthenticationService } from '../../_services/authentication.service';
 
 @Component({
+  standalone: false,
   selector: 'app-update-user-role',
   templateUrl: './update-user-role.component.html',
   styleUrls: ['./update-user-role.component.css']
@@ -59,6 +60,7 @@ export class UpdateUserRoleComponent implements OnInit {
       this.router.navigate([`groups/${this.groupId}/configure/security`]);
     } catch (error) {
       console.log(error);
+      this.errorHandler.handleError(_TRANSLATE('Could not add user to group.'));
     }
   }
 

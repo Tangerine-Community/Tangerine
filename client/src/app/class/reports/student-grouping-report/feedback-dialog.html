@@ -1,12 +1,10 @@
-<mat-dialog-content class="mat-typography">
+<button mat-icon-button class="feedback-close" aria-label="close dialog" mat-dialog-close (click)="onNoClick()">
+  <mat-icon>close</mat-icon>
+</button>
+<mat-dialog-content class="mat-typography feedback-content">
   <div #feedback id="feedback">
     <div #feedbackMessage id="feedback-message">
-      <div mat-dialog-title class="dialog-title">
-        <button mat-icon-button aria-label="close dialog" mat-dialog-close (click)="onNoClick()">
-          <mat-icon>close</mat-icon>
-        </button>
-      </div>
-      <mat-card *ngIf="data.classGroupReport?.feedback">
+      <mat-card *ngIf="data.classGroupReport?.feedback" class="feedback-card">
         <mat-card-title>{{'Feedback'|translate}}</mat-card-title>
         <mat-card-content>
           <h2>{{'Student'|translate}}: {{data.name}}</h2>

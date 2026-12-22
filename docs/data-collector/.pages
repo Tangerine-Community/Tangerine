@@ -1,9 +1,10 @@
 title: "Data Collector"
 nav:
-
     - README.md
-    - Tangerine app Installation: install-app.md
+    - install-app.md
     - registration.md
     - data-collector.md
     - data-sync.md
-    - App Update: update-app.md
+    - update-app.md
+    - backups.md
+    - deployment.md

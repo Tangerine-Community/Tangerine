@@ -5,14 +5,113 @@
       <paper-tab>
           {{'LOGIN'|translate}}
       </paper-tab>
-      <paper-tab routerLink="/register">
+      <!-- Improved SP1 (S3c, D68): improved-mode groups register through the new wizard; the
+           legacy registration stays the target for legacy groups (improvedMode defaults false). -->
+      <paper-tab *ngIf="!improvedMode" routerLink="/register">
+        {{'REGISTER'|translate}}
+      </paper-tab>
+      <paper-tab *ngIf="improvedMode" routerLink="/self-register">
         {{'REGISTER'|translate}}
       </paper-tab>
     </paper-tabs>
   </div>
 </div>
 <div *ngIf="installed" class="login-app-content container">
-  <div class="group content-inner">
+  <!-- Improved SP1 (Part C) — username-collision resolution, styled like the reset-password panel
+       instead of a native confirm()/alert(). Shown after login when the server reports this username
+       is already owned by a different profile (two devices registered the same name offline). -->
+  <div *ngIf="collisionMode" class="group content-inner">
+    <h2 class="signin-title">{{'This username is already in use'|translate}}</h2>
+    <p class="hint">
+      {{'Now that you are online, we found an existing account with the username'|translate}}
+      “{{ collisionUsername }}”.<ng-container *ngIf="!collisionClaimed"> {{'Was that you?'|translate}}</ng-container>
+    </p>
+
+    <ng-container *ngIf="!collisionClaimed">
+      <button (click)="collisionSignIn()" [disabled]="collisionBusy" mat-raised-button color="accent" class="auth-primary">
+        {{'YES — SIGN IN TO THAT ACCOUNT'|translate}}
+      </button>
+      <p class="hint">{{'We will link this device to your existing account and keep your records.'|translate}}</p>
+
+      <hr class="collision-divider">
+
+      <p class="hint">{{'No, this is a different person. Choose a new username for this device (edit if you like):'|translate}}</p>
+    </ng-container>
+    <p *ngIf="collisionClaimed" class="hint">{{'Someone else already uses this username. Choose a new username for this device (edit if you like):'|translate}}</p>
+    <mat-form-field>
+      <input matInput type="text" [(ngModel)]="suggestedName" name="suggestedName" autocapitalize="none" autocorrect="off">
+      <mat-label>
+        <i class="material-icons app-input-icon">face</i>
+        <span>{{'New username'|translate}}</span>
+      </mat-label>
+    </mat-form-field>
+    <button (click)="collisionRename()" [disabled]="collisionBusy || !suggestedName.trim()" mat-raised-button color="accent" class="auth-secondary">
+      {{ collisionBusy ? ('Saving…'|translate) : ('Use this username'|translate) }}
+    </button>
+    <span id="err"><small>{{errorMessage}}</small></span>
+  </div>
+
+  <!--
+    FINDING 53 - the registration-code step. Shown only after a correct password, only when the
+    server has refused this device a credential and named a code as the way in. Always skippable:
+    records stay on the tablet without it, and a teacher must never be locked out of her own app by a
+    missing slip of paper.
+  -->
+  <div *ngIf="codeStepMode" class="group content-inner">
+    <h2 class="signin-title">{{'One more step for this device'|translate}}</h2>
+    <p class="hint">
+      {{'This device is not registered for downloading yet, so you will not receive records from the server. Were you given a code to prove your account?'|translate}}
+    </p>
+
+    <!-- FINDING 54: while the per-user cap is in force there is nothing useful to type, so the box is
+         replaced by the wait rather than left there refusing everything. -->
+    <p class="hint" *ngIf="codeStepLocked">
+      {{'Too many incorrect codes were entered. Please try again in about'|translate}}
+      {{ codeStepLockMinutes }} {{'minute(s)'|translate}}.
+    </p>
+
+    <mat-form-field *ngIf="!codeStepLocked">
+      <input matInput type="text" [(ngModel)]="codeStepValue" name="codeStepValue"
+             autocapitalize="characters" autocorrect="off" autocomplete="off">
+      <mat-label>
+        <i class="material-icons app-input-icon">vpn_key</i>
+        <span>{{'Your code'|translate}}</span>
+      </mat-label>
+    </mat-form-field>
+
+    <button *ngIf="!codeStepLocked" (click)="submitLoginCode()" [disabled]="codeStepBusy || !codeStepValue.trim()"
+            mat-raised-button color="accent" class="auth-primary">
+      {{ codeStepBusy ? ('Checking…'|translate) : ('REGISTER THIS DEVICE'|translate) }}
+    </button>
+
+    <p class="hint" *ngIf="codeStepMessage">{{ codeStepMessage }}</p>
+
+    <button (click)="finishCodeStep()" [disabled]="codeStepBusy" mat-button class="auth-secondary">
+      {{'CONTINUE WITHOUT A CODE'|translate}}
+    </button>
+    <p class="hint">
+      {{'Your work is saved on this device either way. It may not upload until an administrator confirms you.'|translate}}
+    </p>
+  </div>
+
+  <div *ngIf="weakPasswordMode" class="group content-inner">
+    <h2 class="signin-title">{{'Choose a new password'|translate}}</h2>
+    <p class="hint">{{'Your password does not meet this group\'s password rule. Choose a new one to continue.'|translate}}</p>
+    <p class="hint" *ngIf="weakPasswordRecipe">{{weakPasswordRecipe|translate}}</p>
+    <mat-form-field>
+      <input matInput type="password" [(ngModel)]="weakNewPassword" name="weakNewPassword" autocomplete="new-password">
+      <mat-label><span>{{'New password'|translate}}</span></mat-label>
+    </mat-form-field>
+    <mat-form-field>
+      <input matInput type="password" [(ngModel)]="weakConfirmPassword" name="weakConfirmPassword" autocomplete="new-password">
+      <mat-label><span>{{'Confirm new password'|translate}}</span></mat-label>
+    </mat-form-field>
+    <p class="err" *ngIf="errorMessage">{{errorMessage}}</p>
+    <button (click)="submitWeakPasswordChange()" [disabled]="!weakNewPassword || !weakConfirmPassword"
+            mat-raised-button color="accent" class="auth-primary">{{'SAVE NEW PASSWORD'|translate}}</button>
+  </div>
+
+  <div *ngIf="!collisionMode && !codeStepMode && !weakPasswordMode" class="group content-inner">
     <form role="form" #login='ngForm' novalidate>
       <mat-form-field *ngIf="listUsernamesOnLoginScreen">
         <mat-label>{{'Select your Username'|translate}}</mat-label>
@@ -21,47 +120,51 @@
           <option *ngFor="let username of allUsernames" [value]="username">{{username}}</option>
         </select>
       </mat-form-field>
+      <!-- Chrome's password manager pairs a password with a text field, never a select: this hidden
+           field carries the chosen name so a saved password is offered back on the next login. -->
+      <input *ngIf="listUsernamesOnLoginScreen" type="text" autocomplete="username" name="savedUsername"
+             [value]="user.username || ''" readonly tabindex="-1" aria-hidden="true" style="display:none">
       <mat-form-field *ngIf="!listUsernamesOnLoginScreen">
-        <input matInput type="text" required [(ngModel)]="enteredPassword" id="username" name="username">
-        <mat-placeholder>
+        <input matInput type="text" required [(ngModel)]="enteredPassword" id="username" name="username" autocomplete="username">
+        <mat-label>
           <i class="material-icons app-input-icon">face</i>
           <span>{{'Username'|translate}}</span>
-        </mat-placeholder>
+        </mat-label>
       </mat-form-field>
       <mat-form-field *ngIf="!showRecoveryInput && !noPassword">
-        <input matInput [type]="hidePassword ? 'password' : 'text'" required [(ngModel)]="user.password" id="password" name="password">
-        <mat-placeholder>
+        <input matInput [type]="hidePassword ? 'password' : 'text'" required [(ngModel)]="user.password" id="password" name="password" autocomplete="current-password">
+        <mat-label>
           <i class="material-icons app-input-icon">lock_open</i>
           <span>{{'Password'|translate}}</span>
-        </mat-placeholder>
+        </mat-label>
         <mat-icon class="material-icons" matSuffix (click)="hidePassword = !hidePassword">{{hidePassword ? 'visibility_off' : 'visibility'}}</mat-icon>
       </mat-form-field>
       <div *ngIf="showRecoveryInput">
         <mat-form-field *ngIf="requiresAdminPassword === true">
           <input name="admin-password" [type]="hidePassword ? 'password' : 'text'" matInput [(ngModel)]="adminPassword" required>
-          <mat-placeholder>
+          <mat-label>
             <i class="material-icons app-input-icon">lock_open</i>{{'Admin Password'|translate}}
-          </mat-placeholder>
+          </mat-label>
         </mat-form-field>
         <mat-form-field>
           <input matInput type="text" required [(ngModel)]="user.securityQuestionResponse" id="securityQuestionResponse" name="securityQuestionResponse">
-          <mat-placeholder>
+          <mat-label>
             <i class="material-icons app-input-icon">security</i>
             <span>{{securityQuestionText}}</span>
-          </mat-placeholder>
+          </mat-label>
         </mat-form-field>
         <mat-form-field>
           <input name="newPassword" matInput [(ngModel)]="user.newPassword" [type]="hidePassword ? 'password' : 'text'" required>
-          <mat-placeholder>
+          <mat-label>
             <i class="material-icons mat-11 app-input-icon">lock_open</i>{{'New Password'|translate}}
-          </mat-placeholder>
+          </mat-label>
           <mat-icon class="material-icons" matSuffix (click)="hidePassword = !hidePassword">{{hidePassword ? 'visibility_off' : 'visibility'}}</mat-icon>
         </mat-form-field>
         <mat-form-field>
           <input name="confirmNewPassword" matInput [(ngModel)]="user.confirmNewPassword" [type]="hidePassword ? 'password' : 'text'" required>
-          <mat-placeholder>
+          <mat-label>
             <i class="material-icons mat-11 app-input-icon">lock_open</i>{{'Confirm New Password'|translate}}
-          </mat-placeholder>
+          </mat-label>
         </mat-form-field>
       </div>
       <span>
@@ -69,17 +172,22 @@
         </small>
       </span>
 
-      <button *ngIf="!showRecoveryInput" (click)="loginUser()" mat-raised-button color="accent" name="action">{{'LOGIN'|translate}}</button>
-      <button *ngIf="!showRecoveryInput && !noPassword" (click)="toggleRecoveryInput()" mat-raised-button color="accent">{{'RESET PASSWORD'|translate}}</button>
+      <button *ngIf="!showRecoveryInput" (click)="loginUser()" mat-raised-button color="accent" name="action" class="auth-primary">{{'LOGIN'|translate}}</button>
+      <button *ngIf="!showRecoveryInput && !noPassword" (click)="toggleRecoveryInput()" mat-raised-button color="accent" class="auth-secondary">{{'RESET PASSWORD'|translate}}</button>
       <button [disabled]="user.newPassword!==user.confirmNewPassword" *ngIf="showRecoveryInput" (click)="resetPassword()" mat-raised-button
-        color="accent" name="action">{{'SUBMIT'|translate}}</button>
+        color="accent" name="action" class="auth-primary">{{'SUBMIT'|translate}}</button>
 
       <button *ngIf="showRecoveryInput" (click)="toggleRecoveryInput()" mat-raised-button
-        color="accent" name="action">{{'CANCEL'|translate}}</button>
+        color="accent" name="action" class="auth-secondary">{{'CANCEL'|translate}}</button>
+      <!-- Improved SP1 (D66): a returning user whose account lives on the server can sign in on THIS
+           device with their username+password (adopts the bound profile, no duplicate). Improved only. -->
+      <a *ngIf="improvedMode && !showRecoveryInput" routerLink="/account-signin" class="account-signin-link">
+        {{'Already have an account? Sign in on this device →'|translate}}
+      </a>
       <span id="err">
         <small>{{errorMessage}}</small>
       </span>
     </form>
   </div>
 </div>
-<span #customLoginMarkup></span>
+<span #customLoginMarkup></span>

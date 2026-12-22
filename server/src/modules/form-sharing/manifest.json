@@ -1,0 +1,35 @@
+{
+  "id": "form-sharing",
+  "version": null,
+  "type": "system",
+  "runtime": "hooks",
+  "requires": {
+    "core": "*"
+  },
+  "provides": [],
+  "uses": [],
+  "permissions": {
+    "group": [
+      "can_view_shared_forms",
+      "can_copy_shared_forms",
+      "can_manage_form_sharing"
+    ],
+    "sitewide": []
+  },
+  "permission": "can_view_shared_forms",
+  "ui": "ui/index.html",
+  "sections": [
+    {
+      "slot": "author",
+      "label": "Form Library",
+      "icon": "local_library",
+      "link": "/editor-modules/{groupId}/form-sharing/index.html",
+      "permission": "can_view_shared_forms"
+    }
+  ],
+  "description": "Browse the Tangerine Central form library, preview a form and copy it into this group. Copies arrive unlisted; nothing reaches tablets until an admin lists and releases it.",
+  "name": "Form Library",
+  "needs": "The group's library key (Enter key on the module page). Library URL and key in config.sh (default library.tangerinecentral.org).",
+  "where": "Author page > Form Library",
+  "help": "form-library"
+}

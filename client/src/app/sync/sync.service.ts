@@ -14,11 +14,17 @@ import {CaseService} from "../case/services/case.service";
 import {CaseDefinitionsService} from "../case/services/case-definitions.service";
 import {TangyFormService} from "../tangy-forms/tangy-form.service";
 import {VariableService} from "../shared/_services/variable.service";
-import * as moment from 'moment'
+import moment from 'moment'
 import {AppConfig} from "../shared/_classes/app-config.class";
 import {FormInfo} from "../tangy-forms/classes/form-info.class";
 import { createSyncFormIndex } from './create-sync-form-index';
 import PouchDB from 'pouchdb'
+// Improved SP1 (feat/sp1-two-way-sync) — user-centric scope resolution (P2a).
+import { SyncScopeService } from './sync-scope.service';
+import { toDeviceSyncLocations } from './sync-scope.types';
+import { SyncCompatibilityMode } from '../shared/_classes/app-config.class';
+import { ImprovedCredentialService } from './improved-credential.service';
+import { stampFor } from './steward-stamp';
 
 
 export const SYNC_MODE_CUSTOM = 'SYNC_MODE_CUSTOM'
@@ -41,7 +47,9 @@ export class SyncService {
     private caseService: CaseService,
     private caseDefinitionsService: CaseDefinitionsService,
     private tangyFormService: TangyFormService,
-    private variableService: VariableService
+    private variableService: VariableService,
+    private syncScopeService: SyncScopeService,
+    private improvedCredentialService: ImprovedCredentialService
   ) { }
 
   syncMessage: any = {};
@@ -89,6 +97,13 @@ export class SyncService {
 
     this.syncCouchdbServiceStartTime = new Date().toISOString()
 
+    // Improved mode: resolve the device's union scope. Push stays push-all (`pushScope` is not filtered on);
+    // pull locations come from the scope's pull entries (`toDeviceSyncLocations`).
+    // Legacy mode, or an empty scope, keeps the device's own `syncLocations`.
+    const improved = appConfig.syncCompatibilityMode === SyncCompatibilityMode.Improved
+    const deviceScope = improved ? await this.syncScopeService.resolveDeviceScope() : []
+    const useScope = improved && deviceScope.length > 0
+
     this.replicationStatus = await this.syncCouchdbService.sync(
       userDb,
       <SyncCouchdbDetails>{
@@ -96,9 +111,12 @@ export class SyncService {
         groupId: appConfig.groupId,
         deviceId: device._id,
         deviceToken: device.token,
-        deviceSyncLocations: device.syncLocations,
+        deviceSyncLocations: useScope
+          ? toDeviceSyncLocations(deviceScope) as any
+          : device.syncLocations,
         formInfos,
-        disableDeviceUserFilteringByAssignment: appConfig.disableDeviceUserFilteringByAssignment
+        disableDeviceUserFilteringByAssignment: appConfig.disableDeviceUserFilteringByAssignment,
+        pushScope: improved ? deviceScope : undefined
       },
       null,
       isFirstSync,
@@ -171,6 +189,131 @@ export class SyncService {
       await this.indexViews(null)
     }
     return this.replicationStatus
+  }
+
+  /**
+   * The Improved two-way sync path: reuses the server-filtered replication engine on the existing per-user database.
+   * Scope is resolved per user (`resolveUserScope`); with no `syncScope`, pull falls back to the device's `syncLocations`.
+   * Dispatched from `SyncingService.sync(username)` in Improved mode only.
+   */
+  async syncImproved(username: string, isFirstSync = false, fullSync?: SyncDirection, reduceBatchSize = false): Promise<ReplicationStatus> {
+    const appConfig = await this.appConfigService.getAppConfig()
+    const device = await this.deviceService.getDevice()
+    const formInfos = await this.tangyFormsInfoService.getFormsInfo()
+    // The EXISTING SP1 per-user DB — not the SP2 shared DB.
+    const userDb = await this.userService.getUserDatabase(username)
+
+    this.syncCouchdbService.syncMessage$.subscribe({
+      next: (replicationStatus) => this.syncMessage$.next(replicationStatus)
+    })
+    this.syncCouchdbService.onCancelled$.subscribe({
+      next: (replicationStatus) => this.onCancelled$.next(replicationStatus)
+    })
+
+    this.syncCouchdbServiceStartTime = new Date().toISOString()
+
+    // Per-user scope (not the device union): direction-aware push + pull for THIS profile.
+    const userScope = await this.syncScopeService.resolveUserScope(username)
+    const useScope = userScope.length > 0
+
+    // D50 per-user auth: the couch session is authorized by the user's Bearer credential, not the
+    // device token. Use the stable improved device UUID (inventory only) so the sync-session URL is
+    // well-formed — the server ignores the device token on the Bearer path and scopes by profile.
+    const improvedAccessToken = await this.improvedCredentialService.getAccessToken(username)
+    const improvedDeviceId = await this.improvedCredentialService.getDeviceId()
+
+    // Stamp the collecting user's profile location onto their records before pushing: class-module forms never
+    // stamp `doc.location`, so a location-scoped sync would silently exclude them.
+    await this.stampStewardAndProvenanceOnLocalRecords(userDb, username, formInfos)
+
+    this.replicationStatus = await this.syncCouchdbService.sync(
+      userDb,
+      <SyncCouchdbDetails>{
+        serverUrl: appConfig.serverUrl,
+        groupId: appConfig.groupId,
+        deviceId: improvedDeviceId,
+        deviceToken: 'improved',
+        improvedAccessToken,
+        username,
+        deviceSyncLocations: useScope
+          ? toDeviceSyncLocations(userScope) as any
+          : device.syncLocations,
+        formInfos,
+        disableDeviceUserFilteringByAssignment: appConfig.disableDeviceUserFilteringByAssignment,
+        pushScope: userScope
+      },
+      null,
+      isFirstSync,
+      fullSync,
+      reduceBatchSize
+    )
+
+    this.syncCouchdbServiceEndime = new Date().toISOString()
+    if (fullSync) {
+      this.replicationStatus.fullSync = fullSync
+    }
+
+    try {
+      this.replicationStatus.pullConflicts = []
+      this.replicationStatus.syncCouchdbServiceStartTime = this.syncCouchdbServiceStartTime
+      this.replicationStatus.syncCouchdbServiceEndime = this.syncCouchdbServiceEndime
+      await this.deviceService.didSync(this.replicationStatus)
+    } catch (e) {
+      this.syncMessage$.next({ message: window['t']('Error sending sync status to server: ' + e) })
+      console.log('Error: ' + e)
+    }
+
+    // A lockout has logged the user out and may have removed her database: nothing left to index.
+    if (!this.replicationStatus.deviceLocked && (isFirstSync || (!isFirstSync && !appConfig.indexViewsOnlyOnFirstSync))) {
+      this.syncMessage$.next({
+        message: window['t']('Optimizing data. This may take several minutes. Please wait...'),
+        remaining: null
+      })
+      await this.indexViews(username)
+    }
+    return this.replicationStatus
+  }
+
+  /**
+   * Steward + provenance stamp over the user's own userDb: overwrites `doc.location` with the profile location,
+   * sets `createdBy` (profile _id) and `collectedAt` (set once, never rewritten). Never throws.
+   * Ownership guard: only touches records with no `createdBy` or `createdBy === me`; records made by others are left alone.
+   */
+  private async stampStewardAndProvenanceOnLocalRecords(userDb: UserDatabase, username: string, formInfos: Array<FormInfo>) {
+    try {
+      const locationInput: any = await this.userService.getUserLocation(username)
+      const locationMap = locationInput && Array.isArray(locationInput.value)
+        ? locationInput.value.reduce((map, node) => node && node.level ? { ...map, [node.level]: node.value } : map, {})
+        : {}
+      const hasLocation = Object.keys(locationMap).length > 0
+      // The user's profile _id is the immutable `createdBy` identity.
+      let myUserId: string = null
+      try {
+        const profile: any = await this.userService.getUserProfile(username)
+        myUserId = profile && profile._id ? profile._id : null
+      } catch (e) { /* leave null; createdBy just won't be stamped this run */ }
+      if (!hasLocation && !myUserId) {
+        // Nothing we can stamp (no assigned location AND no identity) — bail.
+        return
+      }
+      // Not gated on `couchdbSyncSettings` (pull settings): `isStampable` only asks whether the document is
+      // a record of ours. See `steward-stamp.ts`.
+      const allDocs = await userDb.db.allDocs({ include_docs: true })
+      const toUpdate = []
+      for (const row of allDocs.rows) {
+        const doc: any = row.doc
+        // Ownership guard: never touch records created by someone else (downloaded / shared).
+        if (doc && doc.createdBy && myUserId && doc.createdBy !== myUserId) { continue }
+        const next = stampFor(doc, { stewardLocation: hasLocation ? locationMap : {}, userId: myUserId })
+        if (next) { toUpdate.push(next) }
+      }
+      if (toUpdate.length > 0) {
+        await userDb.db.bulkDocs(toUpdate)
+        console.log(`Improved sync: stamped steward location + provenance on ${toUpdate.length} local record(s).`)
+      }
+    } catch (e) {
+      console.log('stampStewardAndProvenanceOnLocalRecords failed (non-fatal): ' + e)
+    }
   }
 
   private async addDeviceSyncMetadata() {
@@ -313,11 +456,12 @@ export class SyncService {
   }
 
   /**
-   * Downloads doc id's from local and remote, compares them and creates an array of doc_ids.
-   * Replicates to target using those doc_ids.
-   * Sends replicationstatus
-   * Indexes views.
+   * Compares local and remote doc ids, replicates those ids to the target, reports status and indexes views.
    * @param direction
+   */
+  /**
+   * "Comparison Sync" option; unreachable (its UI is commented out) and slated for deletion, do not build on it.
+   * @deprecated
    */
   async compareDocs(direction: string, reduceBatchSize = false):Promise<ReplicationStatus> {
     

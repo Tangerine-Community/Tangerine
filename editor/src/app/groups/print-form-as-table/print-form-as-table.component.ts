@@ -7,8 +7,10 @@ import { AppConfigService } from 'src/app/shared/_services/app-config.service';
 import {Breadcrumb} from "../../shared/_components/breadcrumb/breadcrumb.component";
 import {_TRANSLATE} from "../../shared/_services/translation-marker";
 import * as XLSX from "xlsx";
+import { inertFormHtml, formHooks } from "../print-form-inert";
 
 @Component({
+  standalone: false,
   selector: 'app-print-form-as-table',
   templateUrl: './print-form-as-table.component.html',
   styleUrls: ['./print-form-as-table.component.css']
@@ -54,9 +56,10 @@ export class PrintFormAsTableComponent implements OnInit {
     this.myForm = forms.find(e => e['id'] === this.formId);
     const formHtml = await this.http.get(`/editor/${groupId}/content/${this.myForm.id}/form.html`, { responseType: 'text' }).toPromise();
     const container = this.container.nativeElement;
-    container.innerHTML = `
-      ${formHtml}
-    `;
+    // Render an inert copy so the form's own logic never runs here; the hooks listed below are
+    // read as text from the original markup.
+    container.innerHTML = inertFormHtml(formHtml);
+    const hooks = formHooks(formHtml);
     this.formMetadata = {
       groupLabel: this.groupDetails?.label,
       groupId: this.groupDetails?._id,
@@ -64,28 +67,16 @@ export class PrintFormAsTableComponent implements OnInit {
       id: this.myForm.id,
     }
     const tangyForm = container.querySelector('tangy-form')
-    this.onSubmit = tangyForm.getAttribute('on-submit')
-    this.onReSubmit = tangyForm.getAttribute('on-resubmit')
-    this.onChange = tangyForm.getAttribute('on-change')
-    this.onOpen = tangyForm.getAttribute('on-open')
+    this.onSubmit = hooks.form.onSubmit
+    this.onReSubmit = hooks.form.onReSubmit
+    this.onChange = hooks.form.onChange
+    this.onOpen = hooks.form.onOpen
     
     this.meta = tangyForm.getMeta()
     this.formsArray = []
-    this.sectionHooksArray = []
+    this.sectionHooksArray = hooks.sections
       this.meta.items.forEach(section => {
       const sectionId = section.id
-      const onSubmit = section['on-submit']
-      const onReSubmit = section['on-resubmit']
-      const onChange = section['on-change']
-      const onOpen = section['on-open']
-      const sectionHooks = {
-        sectionId: sectionId,
-        onSubmit: onSubmit,
-        onReSubmit: onReSubmit,
-        onChange: onChange,
-        onOpen: onOpen
-      }
-      this.sectionHooksArray.push(sectionHooks)
         
       section.inputs.forEach(input => {
         let inputItem = {

@@ -6,6 +6,7 @@ import { AppConfigService } from '../../_services/app-config.service';
 import {VariableService} from "../../_services/variable.service";
 
 @Component({
+  standalone: false,
   selector: 'app-redirect-to-default-route',
   templateUrl: './redirect-to-default-route.component.html',
   styleUrls: ['./redirect-to-default-route.component.css']
@@ -31,17 +32,23 @@ export class RedirectToDefaultRouteComponent implements OnInit {
       this.router.navigate([`/tangy-forms/resume/${incompleteResponseId}`]);
     } else {
       const home_url = await this.appConfigService.getDefaultURL();
-      this.router.navigate([home_url]).then(data => {
-        /**
-         * When the user has supplied a route that cannot be matched from the
-         * app-config.json redirect the user to the default url
-         * It checks if the  current route after the  first router.navigate
-         * call is still the register route and redirects to the default url
-         */
-        if (this.router.url === '/redirect') {
-          this.router.navigate([defaultUrl]);
-        }
-      });
+      /**
+       * Only navigate to the configured home URL (app-config.json homeUrl) if it
+       * actually matches a registered route. If it does not (e.g. 'case-management',
+       * which has no route), navigating there hits the '**' wildcard, which redirects
+       * back to '/redirect' and re-runs this component — an infinite navigation loop
+       * that pegs the CPU and shows a white screen. So we validate up front and fall
+       * back to the default route instead of relying on a post-navigation check
+       * (which the router can outrun by re-activating this component first).
+       */
+      const firstSegment = (home_url || '').replace(/^\//, '').split(/[/?#]/)[0];
+      const knownFirstSegments = this.router.config
+        .filter(route => typeof route.path === 'string' && route.path !== '**')
+        .map(route => route.path.split('/')[0]);
+      const targetUrl = firstSegment && knownFirstSegments.includes(firstSegment)
+        ? home_url
+        : defaultUrl;
+      this.router.navigate([targetUrl]);
     }
     
   }

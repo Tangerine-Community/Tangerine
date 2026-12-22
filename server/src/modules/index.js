@@ -2,16 +2,33 @@ const path = require('path')
 const fs = require('fs')
 const util = require('util')
 const readDir = util.promisify(require('fs').readdir)
+const { manifestsFor, readManifest } = require('./manifest.js')
+
+// Properties of a tangy-digest input that are not figures: its identity, the wording the form
+// author wrote, the flags setVariable reads, and the times setResponseTimes already writes.
+const DIGEST_NOT_A_COLUMN = new Set([
+  'tagName', 'name', 'value', 'label', 'hintText', 'show',
+  'hidden', 'skipped', 'disabled', 'required', 'identifier',
+  'startTime', 'firstSelectionTime', 'selectionTime'
+])
 
 class TangyModules {
 
-  constructor() {
-    
+  constructor(modulesDir = __dirname) {
+
+    // Resolved from THIS file rather than hardcoded to `/tangerine/...` so the loader works outside the
+    // container too -- a spec cannot construct this otherwise, which is how the hookOne bug below
+    // survived unnoticed.
+    this.modulesDir = modulesDir
+
     let enabledModules = process.env.T_MODULES
       ? JSON.parse(process.env.T_MODULES.replace(/\'/g,`"`))
       : []
-    this.modules = enabledModules.map(moduleName => require(`/tangerine/server/src/modules/${moduleName}/index.js`))
+    this.modules = enabledModules.map(moduleName => require(path.join(modulesDir, moduleName, 'index.js')))
     this.enabledModules = enabledModules
+    // Each enabled module described by its manifest (folder name is the identity; a module with no
+    // manifest.json loads as a legacy stub). Read from disk, never from the required module.
+    this.manifests = manifestsFor(enabledModules, modulesDir)
 
     // lazy load the location lists
     this.locationLists;
@@ -26,16 +43,87 @@ class TangyModules {
     return data;
   }
 
-  /*
-   * setVariable() is used in the modules to set the output value of a variable based on the input's metadata and the 
-   * Tangerine server level configurations related to reporting. The hierarchy of elements is based on our experience 
-   * in users want the data to appear.
-   * 
-   * 1. 'skipped' means there is skip-logic that made the question not appear
-   * 3. 'hidden' is for variables that are auto-calculated
-   * 2. 'not required and incomplete' is for optional questions that were not answered
-   * 4. 'undefined' handles cases where the user wants something like 'null' or 'na' for easier processing with stats tools
+  /**
+   * Broadcast a hook to every installed non-legacy module (boot list plus module folders on disk), for process-global routes.
+   * Manifest-less (legacy) modules are skipped; not a substitute for `hook()`, which targets the boot list only.
    */
+  async hookAvailable (hookName, data) {
+    const seen = new Set(this.enabledModules)
+    data = await this.hook(hookName, data)
+    for (const dirent of fs.readdirSync(this.modulesDir, { withFileTypes: true })) {
+      if (!dirent.isDirectory() || seen.has(dirent.name)) continue
+      let module
+      try {
+        module = this.loadModule(dirent.name)
+      } catch (error) {
+        // Boot-time. One module that cannot even be required must not take the server down with it.
+        console.error(`modules: could not load ${dirent.name} for ${hookName}: ${error.message}`)
+        continue
+      }
+      if (module && module.hooks && module.hooks[hookName]) {
+        data = await module.hooks[hookName](data)
+      }
+    }
+    return data
+  }
+
+  /**
+   * One module folder, loaded on demand, or null (reaches modules a group enabled that the boot list never held).
+   * `moduleName` reaches a `require` path so it is validated here, and a manifest is required (legacy folders are refused).
+   */
+  loadModule(moduleName) {
+    if (typeof moduleName !== 'string' || !/^[A-Za-z0-9._-]{1,64}$/.test(moduleName) || moduleName.includes('..')) {
+      return null
+    }
+    if (readManifest(moduleName, this.modulesDir).legacy) return null
+    const indexPath = path.join(this.modulesDir, moduleName, 'index.js')
+    if (!fs.existsSync(indexPath)) return null
+    return require(indexPath)
+  }
+
+  // Run ONE module's hook (per-group enable/migrate runs a single module's groupNew, not every
+  // module's). Prefers the boot list, then falls back to loading the folder -- see `loadModule`.
+  // Returns data unchanged if the module cannot be located or has no such hook (a no-op, not an error).
+  async hookOne(moduleName, hookName, data) {
+    const idx = this.enabledModules.indexOf(moduleName)
+    const module = idx === -1 ? this.loadModule(moduleName) : this.modules[idx]
+    if (module && module.hooks && module.hooks[hookName]) {
+      data = await module.hooks[hookName](data)
+    }
+    return data
+  }
+
+  /*
+   * Sets a variable's output value from the input's metadata and the server reporting config.
+   * Markers: 'skipped' (skip-logic), 'hidden' (auto-calculated), 'not required and incomplete', 'undefined'.
+   */
+  // Response times an input saved beside its value (tangy-form record-response-times), and a timed
+  // grid's own start and end, as
+  // <prefix>startTime etc.: the columns tangy-eftouch's value object already flattens to.
+  setResponseTimes(flatFormResponse, input, prefix) {
+    for (const key of ['startTime', 'firstSelectionTime', 'selectionTime', 'endTime']) {
+      if (input[key]) this.setVariable(flatFormResponse, input, `${prefix}${key}`, input[key])
+    }
+  }
+
+  // Every property a tangy-digest input saved, as <prefix><prop> columns, and a plain-object
+  // property one level deeper as <prefix><prop>.<key>. Reads the input, never a list of digest
+  // property names, so a new figure or a new property needs no exporter change.
+  setDigestColumns(flatFormResponse, input, prefix) {
+    if (input.tagName !== 'TANGY-DIGEST') return
+    for (const [prop, value] of Object.entries(input)) {
+      if (DIGEST_NOT_A_COLUMN.has(prop)) continue
+      if (value === null || value === undefined || Array.isArray(value)) continue
+      if (typeof value === 'object') {
+        for (const [key, figure] of Object.entries(value)) {
+          this.setVariable(flatFormResponse, input, `${prefix}${prop}.${key}`, figure)
+        }
+      } else {
+        this.setVariable(flatFormResponse, input, `${prefix}${prop}`, value)
+      }
+    }
+  }
+
   setVariable(flatFormResponse, input, key, value) {
 
     if (value === undefined && process.env.T_REPORTING_MARK_UNDEFINED_WITH !== "ORIGINAL_VALUE") {
@@ -55,15 +143,19 @@ class TangyModules {
     }
   }
 
+  // Memoised PER GROUP: one process exports many groups. `locationLists` set to null (roster
+  // location-store bustCache) clears every group.
   async getLocationLists(groupId) {
-    return this.locationLists ? this.locationLists : await this.initLocationLists(groupId);
+    this.locationLists = this.locationLists || {}
+    if (!this.locationLists[groupId]) {
+      this.locationLists[groupId] = await this.initLocationLists(groupId)
+    }
+    return this.locationLists[groupId]
   }
 
   async getLocationListsByLocationSrc(groupId, locationSrc) {
-    if (!this.locationLists) {
-      this.locationLists = await this.initLocationLists(groupId);
-    }
-    return this.locationLists.find(locationList => locationSrc == path.parse(locationList.path).base)
+    const lists = await this.getLocationLists(groupId)
+    return lists.find(locationList => locationSrc == path.parse(locationList.path).base)
   }
 
   async initLocationLists(groupId) {
@@ -119,6 +211,6 @@ class TangyModules {
 
 }
 
-module.exports = function() {
-  return new TangyModules()
+module.exports = function(modulesDir) {
+  return new TangyModules(modulesDir)
 }

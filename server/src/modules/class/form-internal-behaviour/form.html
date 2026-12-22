@@ -1,0 +1,172 @@
+      <tangy-form id="form-internal-behaviour" title="Internal/External Behaviors" category="null"
+        fullscreen-nav-align="top"
+        on-open=""
+        on-change=""
+        on-submit=""
+        on-resubmit=""
+      >
+        
+          <tangy-form-item id="form-internal-behaviour" 
+            title="Behaviors"
+             scoring-section
+             incorrect-threshold="undefined"
+            scoring-fields=""
+            custom-scoring-logic="Math.round((36 - (parseInt(getValue('comp_int_q1')) + parseInt(getValue('comp_int_q2'))  + parseInt(getValue('comp_int_q3'))  + parseInt(getValue('comp_int_q4')) + parseInt(getValue('comp_int_q5'))  + parseInt(getValue('comp_int_q6')) + parseInt(getValue('comp_ext_q1')) + parseInt(getValue('comp_ext_q2'))  + parseInt(getValue('comp_ext_q3'))  + parseInt(getValue('comp_ext_q4')) + parseInt(getValue('comp_ext_q5'))  + parseInt(getValue('comp_ext_q6')) )) / 36 * 100)"
+            on-open=""
+            on-change=""
+            category="null"
+          >
+            <template>
+              
+      <tangy-box name="header" required="" class="" style=""><h3>Internalizing Behaviors</h3></tangy-box>
+    
+      <tangy-radio-buttons name="comp_int_q1" required="" question-number="" label="Does not show emotions / flat affect" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_int_q2" required="" question-number="" label="Is bullied" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_int_q3" required="" question-number="" label="Spends time alone / isolated" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_int_q4" required="" question-number="" label="Withdrawn or shy" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_int_q5" required="" question-number="" label="Sad or depressed" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_int_q6" required="" question-number="" label="Has complained or shows signs of illness or physical harm" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-box name="header" required="" class="" style=""><h3>Externalizing Behaviors</h3></tangy-box>
+    
+      <tangy-radio-buttons name="comp_ext_q1" required="" question-number="" label="Inappropriate classroom behavior (disrupts class, bothers peers, etc.)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_ext_q2" required="" question-number="" label="Negative attitude" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_ext_q3" required="" question-number="" label="Rejected by peers" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_ext_q4" required="" question-number="" label="Lying, cheating, or deceitfulness" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_ext_q5" required="" question-number="" label="Stealing / theft" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="comp_ext_q6" required="" question-number="" label="Aggressive behavior" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Never</option>
+        
+          <option value="1">Occasionally</option>
+        
+          <option value="2">Sometimes</option>
+        
+          <option value="3">Frequently</option>
+        
+      </tangy-radio-buttons>
+    
+            </template>
+          </tangy-form-item>
+        
+      </tangy-form>

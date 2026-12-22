@@ -1,0 +1,90 @@
+/* Mirrors login.component.css byte-for-byte for the shared header/logo/card/button chrome, so this
+   screen reads as the SAME screen family as the login page, not a separate design. See
+   login.component.css for the canonical source if either needs to change. */
+:host {
+  display: block;
+}
+
+/* ── Branded header (dark bar + logo) ─────────────────────────────────────── */
+#header {
+  padding-top: 12px;
+  background: var(--primary-color-dark);
+}
+
+#header-inner, .content-inner {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+#logo {
+  display: block;
+  width: 55%;
+  max-width: 180px;
+  margin: 6px auto 2px;
+  text-align: center;
+}
+
+/* ── Content / card ──────────────────────────────────────────────────────── */
+.login-app-content {
+  padding: 24px 16px 40px;
+}
+
+.content-inner {
+  box-sizing: border-box;
+  padding: 24px 22px 18px;
+  background: var(--paper-color);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .08);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+.mat-form-field,
+::ng-deep .mat-mdc-form-field {
+  width: 100%;
+}
+
+/* ── Buttons (stacked, full-width; primary filled, secondary ghost) ──────── */
+button {
+  float: none !important;
+  width: 100%;
+  margin: 0 0 10px !important;
+  border-radius: 8px !important;
+}
+
+.auth-secondary {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--accent-color) !important;
+}
+.auth-secondary:hover {
+  background: rgba(242, 111, 16, .08) !important;
+}
+
+/* ── Screen-specific text ─────────────────────────────────────────────────── */
+.signin-title {
+  margin-bottom: 4px;
+}
+.hint {
+  color: var(--cm-dark-gray, #6D6E71);
+  font-size: 0.9em;
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+/* ── Locked username (D67a forced change — the account is fixed, not user-chosen) ── */
+.locked-username {
+  color: var(--cm-dark-gray, #6D6E71);
+  cursor: not-allowed;
+}
+
+/* ── Messages ────────────────────────────────────────────────────────────── */
+#err {
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+  color: var(--error-color);
+}

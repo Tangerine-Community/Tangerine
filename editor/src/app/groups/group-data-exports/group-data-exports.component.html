@@ -1,0 +1,51 @@
+<div *ngIf="ready" class="settings-page">
+  <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'data-exports'"></app-breadcrumb>
+
+  <div class="card-grid two">
+  <mat-card class="mat-elevation-z3 card">
+    <mat-card-header>
+      <mat-card-title class="card-title"><mwc-icon>shield</mwc-icon>{{'Fields removed from exports without PII'|translate}}</mat-card-title>
+    </mat-card-header>
+    <div class="card-body">
+      <p class="hint">{{'Names in this list are removed from the sanitized CSV and from every MySQL export. They are added to the inputs a form already marks as PII; they do not replace them. Add a name here when you do not want it in exports without PII. MySQL always removes these columns: there is no switch to keep them.'|translate}}</p>
+      <p class="suggested-note" *ngIf="suggested">{{'This group has no list yet. These are the suggested fields. They apply only after you save.'|translate}}</p>
+      <div class="chips">
+        <span class="chip" *ngFor="let name of pii">
+          {{ name }}
+          <button mat-icon-button class="chip-remove" (click)="removeField(name)" [attr.aria-label]="('Remove'|translate) + ' ' + name">
+            <mwc-icon>close</mwc-icon>
+          </button>
+        </span>
+        <span class="empty" *ngIf="pii.length === 0">{{'No fields in the list.'|translate}}</span>
+      </div>
+      <div class="add-row">
+        <mat-form-field appearance="outline" class="add-field">
+          <mat-label>{{'Input name'|translate}}</mat-label>
+          <input matInput [(ngModel)]="newField" (keyup.enter)="addField()" placeholder="{{'e.g. guardian_phone'|translate}}">
+        </mat-form-field>
+        <button mat-stroked-button color="accent" (click)="addField()">{{'Add field'|translate}}</button>
+      </div>
+    </div>
+  </mat-card>
+
+  <mat-card class="mat-elevation-z3 card">
+    <mat-card-header>
+      <mat-card-title class="card-title"><mwc-icon>description</mwc-icon>{{'Inputs your forms mark as PII'|translate}}</mat-card-title>
+    </mat-card-header>
+    <div class="card-body">
+      <p class="hint">{{'These are always removed. To change them, open the form and change the input\'s PII setting.'|translate}}</p>
+      <div class="chips">
+        <span class="chip read-only" *ngFor="let name of formIdentifiers">{{ name }}</span>
+        <span class="empty" *ngIf="formIdentifiers.length === 0">{{'No input is marked as PII.'|translate}}</span>
+      </div>
+    </div>
+  </mat-card>
+
+  </div>
+
+  <p class="validation-error" *ngIf="validationError">{{ validationError }}</p>
+  <p class="save-status" *ngIf="statusMessage">{{ statusMessage }}</p>
+  <div class="actions">
+    <button mat-raised-button color="accent" (click)="save()">{{'Save'|translate}}</button>
+  </div>
+</div>

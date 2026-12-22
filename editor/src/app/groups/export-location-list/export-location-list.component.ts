@@ -5,6 +5,7 @@ import { Loc } from 'tangy-form/util/loc.js';
 import * as XLSX from 'xlsx';
 
 @Component({
+  standalone: false,
   selector: 'app-export-location-list',
   templateUrl: './export-location-list.component.html',
   styleUrls: ['./export-location-list.component.css']
@@ -15,7 +16,6 @@ export class ExportLocationListComponent implements OnInit {
 
   groupId:string;
   locationEntries = [];
-  locationObject = {};
   locationLevels = [];
   coreProperties = ['level', 'label', 'id', 'children', 'parent', 'descendantsCount'];
   isExportingCSV = false;
@@ -43,7 +43,6 @@ export class ExportLocationListComponent implements OnInit {
 
   resetValues() {
     this.locationEntries = [];
-    this.locationObject = {};
     this.isExportingCSV = false;
   }
   /**
@@ -53,17 +52,20 @@ export class ExportLocationListComponent implements OnInit {
    * Each of the objects correspond to the leaf node of the location tree with corresponding properties of the parent
    * It also adds any metadata for each of the location levels
    */
-  unwrap(data) {
-    this.locationObject = { ...this.locationObject, [`${data.level}_id`]: data.id, [data.level]: data.label };
+  unwrap(data, ancestors = {}) {
+    // Build this node's row from its own ancestors only. A fresh object per node keeps sibling
+    // branches independent -- without this, keys from a previously-visited deeper branch bleed into
+    // shallower siblings and ragged trees (levels of unequal depth) produce stray "undefined" cells.
+    const locationObject = { ...ancestors, [`${data.level}_id`]: data.id, [data.level]: data.label };
     Object.keys(data).forEach(e => {
       if (!this.coreProperties.includes(e)) {
-        this.locationObject[e] = data[e];
+        locationObject[e] = data[e];
       }
     });
     if (data.children && Object.keys(data.children).length > 0) {
-      Object.values(data.children).map(e => this.unwrap(e));
+      Object.values(data.children).map(e => this.unwrap(e, locationObject));
     } else {
-      this.locationEntries.push(this.locationObject);
+      this.locationEntries.push(locationObject);
     }
   }
 

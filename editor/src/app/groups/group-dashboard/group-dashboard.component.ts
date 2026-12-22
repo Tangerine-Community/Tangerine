@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-group-dashboard',
   templateUrl: './group-dashboard.component.html',
   styleUrls: ['./group-dashboard.component.css']

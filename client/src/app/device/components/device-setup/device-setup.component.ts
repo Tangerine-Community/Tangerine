@@ -21,6 +21,7 @@ const STEP_DEVICE_REGISTRATION = 'STEP_DEVICE_REGISTRATION'
 const STEP_SYNC = 'STEP_SYNC'
 
 @Component({
+  standalone: false,
   selector: 'app-device-setup',
   templateUrl: './device-setup.component.html',
   styleUrls: ['./device-setup.component.css']

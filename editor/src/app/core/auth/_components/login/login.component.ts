@@ -5,6 +5,7 @@ import { _TRANSLATE } from '../../../../shared/_services/translation-marker';
 import { WindowRef } from 'src/app/core/window-ref.service';
 
 @Component({
+  standalone: false,
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']

@@ -1,3 +1,4 @@
+import { _TRANSLATE } from '../shared/_services/translation-marker';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,6 +9,7 @@ import { ControlMessages } from '../validation/validation.component';
 declare var componentHandler: any;//needed to get js in materia.js to work with forms
 
 @Component({
+  standalone: false,
     //selector: 'app-password',
     templateUrl: './password-form.component.html',
     styles: [`
@@ -46,11 +48,11 @@ export class PasswordFormComponent implements OnInit {
                 if (err.status == "404")//404 if not found
                 {
                     var jsErr = JSON.parse(err._body);// to get error
-                    this.error = "Error: " + jsErr.error;
+                    this.error = _TRANSLATE('Error:') + " " + jsErr.error;
                 }
                 else {   // could be 500 or other error, and don't always know format of msg
                     var jsErr = JSON.parse(err._body);// to get error
-                    this.error = "Error: " + jsErr.message;
+                    this.error = _TRANSLATE('Error:') + " " + jsErr.message;
 
                 }
 

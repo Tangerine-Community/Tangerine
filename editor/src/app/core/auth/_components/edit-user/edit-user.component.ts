@@ -7,6 +7,7 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import {HttpClient} from "@angular/common/http";
 
 @Component({
+  standalone: false,
   selector: 'app-edit-user',
   templateUrl: './edit-user.component.html',
   styleUrls: ['./edit-user.component.css']

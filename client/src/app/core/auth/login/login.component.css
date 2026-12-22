@@ -1,34 +1,96 @@
 :host {
-  position: relative;
-  top: -20px;
+  display: block;
 }
 
+/* ── Branded header (dark bar + logo + tabs) ─────────────────────────────── */
 #header {
-  padding-top: 15px;
+  padding-top: 12px;
   background: var(--primary-color-dark);
 }
 
 #header-inner, .content-inner {
-  max-width: 600px;
+  max-width: 420px;
   margin: 0 auto;
 }
 
 #logo {
-  max-width: 60%;
-  margin: 15px auto 0px;
-  text-align: center;
   display: block;
+  width: 55%;
+  max-width: 180px;
+  margin: 6px auto 2px;
+  text-align: center;
 }
 
-.mat-form-field {
+paper-tabs {
+  --paper-tabs-selection-bar-color: var(--accent-color);
+}
+
+/* ── Content / card ──────────────────────────────────────────────────────── */
+.login-app-content {
+  padding: 24px 16px 40px;
+}
+
+.content-inner {
+  box-sizing: border-box;
+  padding: 24px 22px 18px;
+  background: var(--paper-color);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .08);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+.mat-form-field,
+::ng-deep .mat-mdc-form-field {
   width: 100%;
 }
 
-button {
-  margin-right: 15px;
-  float: right;
+/* recovery sub-form keeps the same column rhythm */
+form > div {
+  display: flex;
+  flex-direction: column;
 }
 
+/* ── Buttons (stacked, full-width; primary filled, secondary ghost) ──────── */
+button {
+  float: none !important;
+  width: 100%;
+  margin: 0 0 10px !important;
+  border-radius: 8px !important;
+}
+
+.auth-secondary {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--accent-color) !important;
+}
+.auth-secondary:hover {
+  background: rgba(242, 111, 16, .08) !important;
+}
+
+/* ── Collision-resolution panel (Part C) ──────────────────────────────────── */
+.signin-title {
+  margin-bottom: 4px;
+}
+.hint {
+  color: var(--cm-dark-gray, #6D6E71);
+  font-size: 0.9em;
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+.collision-divider {
+  border: none;
+  border-top: 1px solid var(--cm-light-gray, #A7A9AC);
+  margin: 20px 0;
+}
+
+/* ── Messages ────────────────────────────────────────────────────────────── */
 #err {
-  color: red;
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+  color: var(--error-color);
 }

@@ -17,7 +17,7 @@ import { Query } from '../classes/query.class'
 // Other.
 import { v4 as UUID } from 'uuid';
 import { Injectable } from '@angular/core';
-import * as moment from 'moment';
+import moment from 'moment';
 import { AppContext } from 'src/app/app-context.enum';
 import { CaseEventDefinition } from '../classes/case-event-definition.class';
 

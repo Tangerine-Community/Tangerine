@@ -1,22 +1,23 @@
-@import '~@angular/material/theming';
+@use '@angular/material' as mat;
 
 /* For use in src/lib/core/theming/_palette.scss */
 // Generated color palettes at http://mcg.mbitson.com
+/* RTI Blue (brand) — 500 = #1E4F96, 900 = Navy #002E5F. */
 $md-tangy-blue: (
-  50: #e8ebf1,
-  100: #c5cedd,
-  200: #9eadc6,
-  300: #778caf,
-  400: #59749e,
-  500: #3c5b8d,
-  600: #365385,
-  700: #2e497a,
-  800: #274070,
-  900: #1a2f5d,
-  A100: #9ab7ff,
-  A200: #6792ff,
-  A400: #346eff,
-  A700: #1a5cff,
+  50: #edf0f7,
+  100: #d2dbea,
+  200: #a5b8d5,
+  300: #7895c0,
+  400: #4b72ab,
+  500: #1E4F96,
+  600: #1b4787,
+  700: #183e76,
+  800: #143665,
+  900: #002E5F,
+  A100: #a6c1ff,
+  A200: #739dff,
+  A400: #4079ff,
+  A700: #2668ff,
   contrast: (
     50: #000000,
     100: #000000,
@@ -68,6 +69,6 @@ $md-tangy-orange: (
   )
 );
 
-$tangerine-app-primary: mat-palette($md-tangy-blue, 500);
-$tangerine-app-accent: mat-palette($md-tangy-orange, 500);
-$tangerine-app-warn: mat-palette($mat-red);
+$tangerine-app-primary: mat.m2-define-palette($md-tangy-blue, 500);
+$tangerine-app-accent: mat.m2-define-palette($md-tangy-orange, 500);
+$tangerine-app-warn: mat.m2-define-palette(mat.$m2-red-palette);

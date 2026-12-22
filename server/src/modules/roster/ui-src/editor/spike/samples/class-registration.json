@@ -1,0 +1,406 @@
+
+{
+    "_id": "template",
+    "collection": "TangyFormResponse",
+    "form": {
+      "fullscreenNavAlign": "top",
+      "fullscreenInline": false,
+      "openInFullscreen": false,
+      "fullscreen": false,
+      "title": "Class Registration",
+      "complete": true,
+      "linearMode": false,
+      "hideClosedItems": false,
+      "hideCompleteFab": false,
+      "tabIndex": 1,
+      "showResponse": true,
+      "showSummary": false,
+      "hasSummary": false,
+      "fullScreenGranted": false,
+      "exitClicks": 0,
+      "cycleSequences": "",
+      "recordItemFirstOpenTimes": false,
+      "id": "class-registration",
+      "tagName": "TANGY-FORM",
+      "sequenceOrderMap": "1",
+      "fullscreenEnabled": false
+    },
+    "items": [
+      {
+        "id": "class-registration",
+        "title": "Class Registration",
+        "customScoringLogic": "",
+        "summary": false,
+        "fullscreen": false,
+        "fullscreenNavAlign": "top",
+        "fullscreenEnabled": false,
+        "hideButtons": false,
+        "hideBackButton": true,
+        "hideNavIcons": false,
+        "hideNavLabels": false,
+        "rightToLeft": false,
+        "hideNextButton": true,
+        "showCompleteButton": true,
+        "inputs": [
+          {
+            "name": "school_names",
+            "private": false,
+            "label": "School Name",
+            "innerLabel": "",
+            "placeholder": "",
+            "hintText": "",
+            "type": "text",
+            "required": true,
+            "disabled": true,
+            "hidden": false,
+            "skipped": false,
+            "invalid": false,
+            "hasWarning": false,
+            "hasDiscrepancy": false,
+            "incomplete": true,
+            "value": "TEST",
+            "min": "",
+            "max": "",
+            "questionNumber": "",
+            "errorText": "",
+            "allowedPattern": "",
+            "errorMessage": "",
+            "warnText": "",
+            "discrepancyText": "",
+            "identifier": false,
+            "tagName": "TANGY-INPUT"
+          },
+          {
+            "name": "school_year",
+            "private": false,
+            "label": "Year",
+            "innerLabel": "",
+            "placeholder": "",
+            "hintText": "",
+            "type": "text",
+            "required": true,
+            "disabled": true,
+            "hidden": true,
+            "skipped": false,
+            "invalid": false,
+            "hasWarning": false,
+            "hasDiscrepancy": false,
+            "incomplete": true,
+            "value": 2024,
+            "min": "",
+            "max": "",
+            "questionNumber": "",
+            "errorText": "",
+            "allowedPattern": "",
+            "errorMessage": "",
+            "warnText": "",
+            "discrepancyText": "",
+            "identifier": false,
+            "tagName": "TANGY-INPUT"
+          },
+          {
+            "name": "grade",
+            "private": false,
+            "label": "Grade",
+            "innerLabel": "",
+            "placeholder": "",
+            "hintText": "use abreviatura para indicar grado, sección ymateria. Ej. 7aMat o 7aEsp",
+            "type": "text",
+            "required": true,
+            "disabled": true,
+            "hidden": true,
+            "skipped": false,
+            "invalid": false,
+            "hasWarning": false,
+            "hasDiscrepancy": false,
+            "incomplete": true,
+            "value": "1-G6-1",
+            "min": "",
+            "max": "",
+            "questionNumber": "",
+            "errorText": "",
+            "allowedPattern": "",
+            "errorMessage": "",
+            "warnText": "",
+            "discrepancyText": "",
+            "identifier": false,
+            "tagName": "TANGY-INPUT"
+          },
+          {
+            "name": "curriculum",
+            "value": [
+              {
+                "name": "form-0f6aded1-cf75-4e46-aff5-506f0fef16a8",
+                "value": ""
+              },
+              {
+                "name": "form-52ea0c44-326b-4faf-8cd7-3bf313da7e5c",
+                "value": ""
+              },
+              {
+                "name": "form-ff4e0cbe-9edd-4f9c-86c8-8fdd38ffb95d",
+                "value": ""
+              },
+              {
+                "name": "form-6d9865ea-3cbe-4870-bdca-bcac5954dd30",
+                "value": ""
+              }
+            ],
+            "hintText": "",
+            "atLeast": 0,
+            "required": true,
+            "skipped": false,
+            "disabled": true,
+            "label": "Curriculum ",
+            "hidden": false,
+            "incomplete": true,
+            "invalid": false,
+            "hasWarning": false,
+            "hasDiscrepancy": false,
+            "errorText": "",
+            "warnText": "",
+            "discrepancyText": "",
+            "questionNumber": "",
+            "identifier": false,
+            "tagName": "TANGY-CHECKBOXES"
+          },
+          
+          {
+            "name": "location",
+            "hintText": "",
+            "errorText": "",
+            "warnText": "",
+            "discrepancyText": "",
+            "value": [
+              {
+                "level": "Region",
+                "value": "",
+                "label": ""
+              },
+              {
+                "level": "District",
+                "value": "",
+                "label": ""
+              },
+              {
+                "level": "Ward",
+                "value": "",
+                "label": ""
+              },
+              {
+                "level": "School",
+                "value": "",
+                "label": ""
+              }
+            ],
+            "required": true,
+            "invalid": false,
+            "hasWarning": false,
+            "hasDiscrepancy": false,
+            "showMetaData": false,
+            "locationSrc": "./assets/location-list.json",
+            "showLevels": "",
+            "hidden": false,
+            "skipped": false,
+            "disabled": false,
+            "filterBy": "",
+            "filterByGlobal": false,
+            "identifier": false,
+            "tagName": "TANGY-LOCATION"
+          },
+          
+          
+          {
+            "hideButtons": false,
+            "hideHelpText": false,
+            "name": "grade_number",
+            "value": [
+              {
+                "hideButton": false,
+                "name": "1",
+                "label": "",
+                "required": false,
+                "disabled": false,
+                "invalid": false,
+                "incomplete": true,
+                "hintText": "",
+                "hidden": false,
+                "skipped": false,
+                "value": "on",
+                "identifier": false,
+                "tagName": "TANGY-RADIO-BUTTON"
+              },
+              {
+                "hideButton": false,
+                "name": "2",
+                "label": "",
+                "required": false,
+                "disabled": false,
+                "invalid": false,
+                "incomplete": true,
+                "hintText": "",
+                "hidden": false,
+                "skipped": false,
+                "value": "",
+                "identifier": false,
+                "tagName": "TANGY-RADIO-BUTTON"
+              },
+              {
+                "hideButton": false,
+                "name": "3",
+                "label": "",
+                "required": false,
+                "disabled": false,
+                "invalid": false,
+                "incomplete": true,
+                "hintText": "",
+                "hidden": false,
+                "skipped": false,
+                "value": "",
+                "identifier": false,
+                "tagName": "TANGY-RADIO-BUTTON"
+              }
+              
+            ],
+            "hintText": "",
+            "required": true,
+            "label": "Grade",
+            "disabled": true,
+            "hasWarning": false,
+            "hasDiscrepancy": false,
+            "hidden": false,
+            "skipped": false,
+            "invalid": false,
+            "incomplete": true,
+            "columns": 0,
+            "noMargin": false,
+            "questionNumber": "",
+            "warnText": "",
+            "discrepancyText": "",
+            "identifier": false,
+            "tagName": "TANGY-RADIO-BUTTONS"
+          },
+          
+
+
+          {
+            "hideButtons": false,
+            "hideHelpText": false,
+            "name": "group_name",
+            "value": [
+              {
+                "hideButton": false,
+                "name": "Asubuhi",
+                "label": "Asubuhi",
+                "required": false,
+                "disabled": false,
+                "invalid": false,
+                "incomplete": true,
+                "hintText": "",
+                "hidden": false,
+                "skipped": false,
+                "value": "on",
+                "identifier": false,
+                "tagName": "TANGY-RADIO-BUTTON"
+              },
+              {
+                "hideButton": false,
+                "name": "Mchana",
+                "label": "Mchana",
+                "required": false,
+                "disabled": false,
+                "invalid": false,
+                "incomplete": true,
+                "hintText": "",
+                "hidden": false,
+                "skipped": false,
+                "value": "",
+                "identifier": false,
+                "tagName": "TANGY-RADIO-BUTTON"
+              } 
+              
+            ],
+            "hintText": "",
+            "required": true,
+            "label": "Hamisha",
+            "disabled": true,
+            "hasWarning": false,
+            "hasDiscrepancy": false,
+            "hidden": false,
+            "skipped": false,
+            "invalid": false,
+            "incomplete": true,
+            "columns": 0,
+            "noMargin": false,
+            "questionNumber": "",
+            "warnText": "",
+            "discrepancyText": "",
+            "identifier": false,
+            "tagName": "TANGY-RADIO-BUTTONS"
+          },
+
+         
+          {
+            "name": "ignoreCurriculumsForTracking",
+            "label": "\n      <t-lang es_gt>Registro de asistencia y comportamiento compartido entre materias</t-lang>\n            <t-lang en>Share attendance tracking across curriculums?</t-lang>",
+            "required": false,
+            "disabled": true,
+            "invalid": false,
+            "hintText": "Check this box to use a shared attendance across subjects",
+            "hasWarning": false,
+            "hasDiscrepancy": false,
+            "incomplete": true,
+            "hidden": true,
+            "skipped": false,
+            "value": "",
+            "errorText": "Revise este dato",
+            "warnText": "",
+            "discrepancyText": "",
+            "identifier": false,
+            "tagName": "TANGY-CHECKBOX"
+          },
+          {
+            "name": "userProfileId",
+            "value": ""
+          },
+          {
+            "name": "tabletUserName",
+            "value": "Import"
+          }
+        ],
+        "open": false,
+        "incomplete": false,
+        "disabled": false,
+        "hidden": false,
+        "locked": true,
+        "isDirty": false,
+        "firstOpenTime": 1708953961932,
+        "tagName": "TANGY-FORM-ITEM"
+      }
+    ],
+    "complete": false,
+    "hasUnlocked": false,
+    "focusIndex": 0,
+    "nextFocusIndex": 1,
+    "previousFocusIndex": -1,
+    "startDatetime": "2/26/2024, 2:26:01 PM",
+    "startUnixtime": 1708953961932,
+    "uploadDatetime": "",
+    "location": {
+      
+    },
+    "type": "response",
+    "lastSaveUnixtime": 1708953995746,
+    "endUnixtime": 1708953995746,
+    "metadata": {
+      "randomId": "3cPyiD"
+    },
+    "tangerineModifiedByUserId": "2db5436a-c711-4c5c-8339-a0767c074586",
+    "tangerineModifiedByDeviceId": "",
+    "tangerineModifiedOn": 1708953995791,
+    "buildId": "34919b1f-5ab6-47eb-8e0a-1731cd4c2a30",
+    "deviceId": "",
+    "groupId": "group-f0cae519-bb1a-4cad-b36a-cc7948048ca4",
+    "buildChannel": "live",
+    "lastModified": 1708953995791
+  }

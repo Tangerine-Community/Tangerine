@@ -1,5 +1,6 @@
 import { sharedStyles } from './shared-styles.js'
 import * as Jsondiffpatch from 'jsondiffpatch'
+import * as JsondiffpatchHtmlFormatter from 'jsondiffpatch/formatters/html'
 var jsondiffpatch = Jsondiffpatch.create({});
 
 
@@ -125,7 +126,7 @@ class SearchActiveConflicts extends LitElement {
               `: ``}
               ${this.selection.conflicts.map(conflict => html`
                 <h3>${conflict.rev}</h3>
-                ${unsafeHTML(Jsondiffpatch.formatters.html.format(conflict.diff, this.selection.doc))}
+                ${unsafeHTML(JsondiffpatchHtmlFormatter.format(conflict.diff, this.selection.doc))}
               `)}
             </td>
           </table>

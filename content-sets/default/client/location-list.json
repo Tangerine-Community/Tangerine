@@ -1,9 +1,12 @@
 {
-  "locationsLevels": ["county", "school"],
+  "locationsLevels": [
+    "district",
+    "school"
+  ],
   "locations": {
-    "county1": {
-      "id": "county1",
-      "label": "County 1",
+    "district1": {
+      "id": "district1",
+      "label": "District 1",
       "children": {
         "school1": {
           "id": "school1",
@@ -15,9 +18,9 @@
         }
       }
     },
-    "county2": {
-      "id": "county2",
-      "label": "County 2",
+    "district2": {
+      "id": "district2",
+      "label": "District 2",
       "children": {
         "school3": {
           "id": "school3",

@@ -17,6 +17,7 @@ interface CaseNode {
 
 
 @Component({
+  standalone: false,
   selector: 'app-case-management-editor',
   templateUrl: './case-management-editor.component.html',
   styleUrls: ['./case-management-editor.component.css']

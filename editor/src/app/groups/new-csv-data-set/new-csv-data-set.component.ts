@@ -9,8 +9,10 @@ import { GroupsService } from '../services/groups.service';
 import { TangerineFormsService } from '../services/tangerine-forms.service';
 import {AppConfig} from "../../../../../client/src/app/shared/_classes/app-config.class";
 import { HttpClient } from '@angular/common/http';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-new-csv-data-set',
   templateUrl: './new-csv-data-set.component.html',
   styleUrls: ['./new-csv-data-set.component.css']
@@ -44,7 +46,8 @@ export class NewCsvDataSetComponent implements OnInit {
     private groupsService:GroupsService,
     private serverConfig: ServerConfigService,
     private http: HttpClient,
-    private errorHandler: TangyErrorHandler) {
+    private errorHandler: TangyErrorHandler,
+    private appDialog: AppDialogService) {
     this.breadcrumbs = [
       ...this.breadcrumbs,
       <Breadcrumb>{
@@ -72,7 +75,7 @@ export class NewCsvDataSetComponent implements OnInit {
   async getForms() {
     const csvTemplates = (await this.formsService.listCsvTemplates(this.groupId))
     const config = await this.serverConfig.getServerConfig()
-    const appConfig = <AppConfig>await this.http.get('./assets/app-config.json').toPromise()
+    const appConfig = <AppConfig>await this.http.get(`/editor/${this.groupId}/content/app-config.json`).toPromise()
     
     let forms = await this.formsService.getFormsInfo(this.groupId)
     if (appConfig.teachProperties?.useAttendanceFeature) {
@@ -111,7 +114,7 @@ export class NewCsvDataSetComponent implements OnInit {
       .map(formId => this.templateSelections[formId] ? `${formId}:${this.templateSelections[formId]}` : formId)
       .toString()
     if ((this.selectedMonth === '*' && this.selectedYear !== '*') || (this.selectedMonth !== '*' && this.selectedYear === '*')) {
-      alert('You must choose a month and a year.')
+      await this.appDialog.alert(_TRANSLATE('You must choose a month and a year.'))
       return
     }
     try {

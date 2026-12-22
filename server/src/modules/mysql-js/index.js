@@ -1,7 +1,9 @@
 const DB = require('../../db.js')
+const { exportDatetime } = require('../../util/export-date.js')
+const { qualifiedTable, showColumnsSql } = require('./sql-ident.js')
 const log = require('tangy-log').log
 const fs = require('fs-extra');
-const groupsList = require('/tangerine/server/src/groups-list.js')
+const groupsList = require('../../groups-list.js')
 const util = require('util');
 const path = require('path')
 const exec = util.promisify(require('child_process').exec)
@@ -9,6 +11,8 @@ const fsCore = require('fs');
 const readFile = util.promisify(fsCore.readFile);
 const tangyModules = require('../index.js')()
 const sanitize = require("sanitize-filename");
+const teachFlatten = require('../../reporting-teach-flatten')
+const identifiers = require('../../reporting-identifiers.js')
 
 /* Enable this if you want to run commands manually when debugging.
 const exec = async function(cmd) {
@@ -59,6 +63,8 @@ module.exports = {
     reportingOutputs: async function(data) {
       async function addDocument(sourceDb, doc, sanitized, exclusions) {
         const tablenameSuffix = ''
+        // usage-log docs are telemetry with no mysql table; skip them before connecting knex or they hit the generic-response branch.
+        if (doc && doc.type === 'usage-log') { return }
         if (exclusions && exclusions.includes(doc.form.id)) {
           // skip!
         } else {
@@ -80,7 +86,7 @@ module.exports = {
           let tableName, docType, createFunction, primaryKey
           if (doc.type === 'case') {
             // output case
-            const flatDoc = await prepareFlatData(doc, sanitized);
+            const flatDoc = await prepareFlatData(doc, sanitized, sourceDb.name);
             log.info("Saving case_instance to MySQL doc _id: " + doc._id)
             // case doc
             tableName = 'case_instances' + tablenameSuffix
@@ -190,7 +196,7 @@ module.exports = {
               log.info('Processed: ' + JSON.stringify(result))
             }
           } else if (doc.type === 'issue') {
-            const flatDoc = await prepareFlatData(doc, sanitized);
+            const flatDoc = await prepareFlatData(doc, sanitized, sourceDb.name);
             // issue doc
             tableName = 'issue' + tablenameSuffix
             docType = 'issue'
@@ -207,7 +213,7 @@ module.exports = {
             const result = await saveToMysql(knex, sourceDb,flatDoc, tablenameSuffix, tableName, docType, primaryKey, createFunction)
             log.info('Processed: ' + JSON.stringify(result))
           } else if (doc.type === 'response') {
-            const flatDoc = await prepareFlatData(doc, sanitized);
+            const flatDoc = await prepareFlatData(doc, sanitized, sourceDb.name);
             tableName = null;
             docType = 'response';
             primaryKey = 'ID'
@@ -222,8 +228,78 @@ module.exports = {
             }
             const result = await saveToMysql(knex, sourceDb,flatDoc, tablenameSuffix, tableName, docType, primaryKey, createFunction)
             log.info('Processed: ' + JSON.stringify(result))
+          } else if (teachFlatten.getTeachListName(doc.type)) {
+            // Teach register: one row per student (shared helper, sr_ columns), composite _id for idempotent upsert;
+            // a `registerId` column lets prior rows be deleted first so removed students leave no orphan.
+            const teachGroupId = sourceDb.name
+            const listName = teachFlatten.getTeachListName(doc.type)
+            const list = Array.isArray(doc[listName]) ? doc[listName] : []
+            let descriptiveFields = []
+            try {
+              const appConfig = JSON.parse(await readFile(`/tangerine/client/content/groups/${teachGroupId}/app-config.json`, "utf8"))
+              const allow = (appConfig.teachProperties && appConfig.teachProperties.studentRegistrationFields) || []
+              descriptiveFields = Array.isArray(allow) ? allow.filter(f => f && f !== 'id' && f !== 'classId') : []
+            } catch (e) { /* no allowlist -> no descriptive fields */ }
+            // Session bounds: prefer the real start/end, fall back to legacy timestamp (no migration).
+            const startUnixtime = doc.startUnixtime || doc.timestamp
+            const endUnixtime = doc.endUnixtime || doc.timestamp
+            const registerContext = {
+              ...teachFlatten.registerFields(doc),
+              classId: doc.classId, grade: doc.grade, period: doc.period,
+              schoolName: doc.schoolName, schoolYear: doc.schoolYear, reportDate: doc.reportDate,
+              curriculumId: doc.curriculumId, startUnixtime, endUnixtime
+            }
+            const studentCache = {}
+            const resolveStudent = async (sid) => {
+              if (!sid) { return null }
+              if (Object.prototype.hasOwnProperty.call(studentCache, sid)) { return studentCache[sid] }
+              let v = null
+              try { v = teachFlatten.extractStudentValues(await sourceDb.get(sid)) } catch (e) { v = null }
+              studentCache[sid] = v
+              return v
+            }
+            tableName = doc.type
+            docType = 'response'
+            primaryKey = 'ID'
+            createFunction = function (t) {
+              t.engine('InnoDB')
+              t.string(primaryKey, 200).notNullable().primary();
+              t.string('registerId', 200).index('teach_registerId_IDX');
+              t.string('sr_student_id', 200);
+              // Not a UUID: a teach classId is a composite string (school + year + period + grade
+              // + class + suffix) and runs well past 36 characters.
+              t.string('sr_classId', 200);
+            }
+            // Ensure the table exists, then clear this register's prior rows (legacy register-level
+            // row keyed by _id, and any prior per-student rows) so re-flatten is orphan-safe.
+            try { await createTable(knex, teachGroupId, tableName, docType, createFunction, primaryKey) } catch (e) { log.info(`teach createTable skipped for ${tableName}: ${e}`) }
+            const teachMysqlDb = teachGroupId.replace(/-/g, '')
+            try { await knex(qualifiedTable(teachMysqlDb, tableName)).where('ID', doc._id).del() } catch (e) { /* legacy row / new table */ }
+            try { await knex(qualifiedTable(teachMysqlDb, tableName)).where('registerId', doc._id).del() } catch (e) { /* no prior rows / column */ }
+            // buildStudentRow copies every item field, and the item carries the child's name.
+            // Unreadable definitions keep only the register context and the two keys.
+            const identifierNames = sanitized ? await identifiers.identifierNamesOrNull(teachGroupId, log) : []
+            const keepWhenUnknown = new Set([...Object.keys(registerContext), 'sr_student_id', 'sr_classId'])
+            for (const item of teachFlatten.rowItems(list)) {
+              const sid = item && item.id
+              const studentValues = await resolveStudent(sid)
+              const row = teachFlatten.buildStudentRow(item, studentValues, registerContext, descriptiveFields)
+              if (sanitized) { identifiers.dropIdentifierColumnsFromRow(row, identifierNames, keepWhenUnknown) }
+              row.registerId = doc._id
+              const flatDoc = stringifyDocDataObjects({
+                _id: teachFlatten.rowId(doc._id, sid),
+                type: doc.type,
+                formId: doc.type,
+                groupId: doc.groupId,
+                archived: doc.archived || '',
+                startUnixtime,
+                data: row
+              })
+              const result = await saveToMysql(knex, sourceDb, flatDoc, tablenameSuffix, tableName, docType, primaryKey, createFunction)
+              log.info('Processed teach row: ' + JSON.stringify(result))
+            }
           } else {
-            const flatDoc = await prepareFlatData(doc, sanitized);
+            const flatDoc = await prepareFlatData(doc, sanitized, sourceDb.name);
             tableName = flatDoc.type;
             docType = 'response';
             primaryKey = 'ID'
@@ -250,7 +326,9 @@ module.exports = {
       const groupsDb = await new DB(`groups`);
       const groupDoc = await groupsDb.get(`${sourceDb.name}`)
       const exclusions = groupDoc['exclusions']
-      let sanitized = false;
+      // Always sanitized: there is no PII setting for MySQL, so an `identifier` input never reaches it.
+      // FUNCTIONAL CHANGE 2026-09-29 (owner's call) -- it used to write every input, names included.
+      let sanitized = true;
       await addDocument(sourceDb, doc, sanitized, exclusions);
       return data
     }
@@ -260,7 +338,7 @@ module.exports = {
 async function removeGroupForMySQL(groupId) {
   const mysqlDbName = groupId.replace(/-/g,'')
   try {
-    await exec(`mysql -u ${process.env.T_MYSQL_USER} -h ${process.env.T_MYSQL_CONTAINER_NAME} -p"${process.env.T_MYSQL_PASSWORD}" -e "DROP DATABASE ${mysqlDbName};"`)
+    await require('../../reporting/mysql-admin.js').dropDatabase(mysqlDbName, process.env.T_MYSQL_CONTAINER_NAME)
   } catch (e) {
     log.error(e)
   }
@@ -297,7 +375,8 @@ async function initializeGroupForMySQL(groupId) {
     }
   })
   try {
-    await knex.raw('CREATE DATABASE ' + mysqlDbName)
+    // The name is concatenated into DDL, so it must be an allow-listed identifier first.
+    await knex.raw('CREATE DATABASE ' + require('../../util/safe-names.js').assertSafeSqlIdentifier(mysqlDbName))
   } catch (e) {
     log.debug(e)
   }
@@ -324,8 +403,10 @@ const getItemValue = (doc, variableName) => {
  * @returns {object} processed results for csv
  */
 
-const generateFlatResponse = async function (formResponse, sanitized) {
-  const groupId = formResponse.groupId;
+const generateFlatResponse = async function (formResponse, sanitized, groupId = formResponse.groupId) {
+  // The form DEFINITIONS say which inputs are PII; the stored flag alone misses records saved
+  // before an input was marked. See reporting-identifiers.js.
+  const identifierNames = sanitized ? await identifiers.identifierNamesOrNull(groupId, log) : []
 
   // Anything added to this list need to be added to the valuesToRemove list in each of the convert_response function.
   let flatFormResponse = {
@@ -399,7 +480,7 @@ const generateFlatResponse = async function (formResponse, sanitized) {
     for (let input of item.inputs) {
       let sanitize = false;
       if (sanitized) {
-        if (input.identifier) {
+        if (identifiers.isIdentifierInput(input, identifierNames)) {
           sanitize = true
         }
       }
@@ -445,12 +526,13 @@ const generateFlatResponse = async function (formResponse, sanitized) {
           tangyModules.setVariable(flatFormResponse, input, `${input.name}`, selectedOption ? selectedOption.name : '')
         } else if (input.tagName === 'TANGY-PHOTO-CAPTURE') {
           tangyModules.setVariable(flatFormResponse, input, `${input.name}`, input.value ? 'true' : 'false')
-        } else if (input.tagName === 'TANGY-VIDEO-CAPTURE') {
+        } else if (input.tagName === 'TANGY-VIDEO-CAPTURE' || input.tagName == 'TANGY-AUDIO-RECORDING') {
           tangyModules.setVariable(flatFormResponse, input, `${input.name}`, input.value ? 'true' : 'false')
         } else if (input.tagName === 'TANGY-BOX' || (input.tagName === 'TANGY-TEMPLATE' && input.value === undefined) || input.name === '') {
           // Do nothing :).
         } else if (input.tagName === 'TANGY-TIMED') {
           let hitLastAttempted = false
+          const itemValues = []
           for (let toggleInput of input.value) {
             let derivedValue = ''
             if (hitLastAttempted === true) {
@@ -463,12 +545,12 @@ const generateFlatResponse = async function (formResponse, sanitized) {
               // Correct.
               derivedValue = '1'
             }
-            tangyModules.setVariable(flatFormResponse, input, `${input.name}_${toggleInput.name}`, derivedValue)
+            itemValues.push(derivedValue)
             if (toggleInput.highlighted === true) {
               hitLastAttempted = true
             }
           }
-          ;
+          tangyModules.setVariable(flatFormResponse, input, `${input.name}_items`, itemValues.join(','))
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.duration`, input.duration)
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.time_remaining`, input.timeRemaining)
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.grid_auto_stopped`, input.gridAutoStopped)
@@ -477,36 +559,37 @@ const generateFlatResponse = async function (formResponse, sanitized) {
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.time_interm_captured`, input.gridVarTimeIntermediateCaptured ? input.gridVarTimeIntermediateCaptured : '')
           // Calculate Items Per Minute.
           let numberOfItemsAttempted = input.value.findIndex(el => el.highlighted ? true : false) + 1
-          let numberOfItemsIncorrect = input.value.filter(el => el.value ? true : false).length
-          let numberOfItemsCorrect = numberOfItemsAttempted - numberOfItemsIncorrect
+          let numberOfItemsCorrect = itemValues.filter(derivedValue => derivedValue === '1').length
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.correct`, numberOfItemsCorrect)
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.attempted`, numberOfItemsAttempted)
           let timeSpent = input.duration - input.timeRemaining
-          tangyModules.setVariable(flatFormResponse, input, `${input.name}.items_per_minute`, Math.round(numberOfItemsCorrect / (timeSpent / 60)))
+          // No elapsed time means no rate exists. Dividing anyway yields Infinity (or NaN when the
+          // grid carries no duration at all), which is not a measurement and cannot reach MySQL.
+          const itemsPerMinute = Math.round(numberOfItemsCorrect / (timeSpent / 60))
+          tangyModules.setVariable(flatFormResponse, input, `${input.name}.items_per_minute`, Number.isFinite(itemsPerMinute) ? itemsPerMinute : '')
         } else if (input.tagName === 'TANGY-UNTIMED-GRID') {
           let hitLastAttempted = false
+          const itemValues = []
           for (let toggleInput of input.value) {
             let derivedValue = ''
             if (hitLastAttempted === true) {
               // Not attempted.
               derivedValue = '.'
-            } else if (toggleInput.value === 'on') {
+            } else if (toggleInput.value === 'on' || toggleInput.pressed === true) {
               // Incorrect.
               derivedValue = '0'
             } else {
               // Correct.
               derivedValue = '1'
             }
-            tangyModules.setVariable(flatFormResponse, input, `${input.name}_${toggleInput.name}`, derivedValue)
+            itemValues.push(derivedValue)
             if (toggleInput.highlighted === true) {
               hitLastAttempted = true
             }
           }
-          ;
+          tangyModules.setVariable(flatFormResponse, input, `${input.name}_items`, itemValues.join(','))
           let numberOfItemsAttempted = input.value.findIndex(el => el.highlighted ? true : false) + 1
-          let totalNumberOfItems = input.value.length
-          let numberOfItemsIncorrect = input.value.filter(el => el.value ? true : false).length
-          let numberOfItemsCorrect = totalNumberOfItems - numberOfItemsIncorrect
+          let numberOfItemsCorrect = itemValues.filter(derivedValue => derivedValue === '1').length
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.correct`, numberOfItemsCorrect)
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.attempted`, numberOfItemsAttempted)
           tangyModules.setVariable(flatFormResponse, input, `${input.name}.grid_auto_stopped`, input.gridAutoStopped)
@@ -539,11 +622,20 @@ const generateFlatResponse = async function (formResponse, sanitized) {
             tangyModules.setVariable(flatFormResponse, input, `${input.name}_${keyName}`, input.value[key])
           }
         }
+        tangyModules.setResponseTimes(flatFormResponse, input, `${input.name}_`)
+        tangyModules.setDigestColumns(flatFormResponse, input, `${input.name}_`)
       } // sanitize
     }
   }
 
+  if (sanitized) { identifiers.dropIdentifierColumns(flatFormResponse, identifierNames) }
+  const ownColumns = new Set(Object.keys(flatFormResponse))
   let data = await tangyModules.hook("mysqljs_flatFormResponse", {groupId, flatFormResponse, formResponse});
+  if (sanitized) {
+    // A hook runs after the loop above and can copy an identifier back in under another key (the
+    // class module's `sr_<field>`), so the rule is re-applied to whatever the hooks added.
+    identifiers.dropIdentifierColumnsAddedByHooks(data.flatFormResponse, ownColumns, identifierNames)
+  }
   return data.flatFormResponse;
 };
 
@@ -573,8 +665,8 @@ function stringifyDocDataObjects(doc) {
   return doc
 }
 
-async function prepareFlatData(doc, sanitized) {
-  let flatResponse = await generateFlatResponse(doc, sanitized);
+async function prepareFlatData(doc, sanitized, groupId) {
+  let flatResponse = await generateFlatResponse(doc, sanitized, groupId || doc.groupId);
   // If there are any objects/arrays in the flatResponse, stringify them. Also make all property names lowercase to avoid duplicate column names (example: ID and id are different in python/js, but the same for MySQL leading attempting to create duplicate column names of id and ID).
   flatResponse = Object.keys(flatResponse).reduce((acc, key) => {
     return {
@@ -721,8 +813,8 @@ async function convert_case(doc) {
   const caseId = doc._id
   const dbRev = doc._rev
   const collection = doc.collection
-  const startDatetime = doc.startDatetime
-  const uploadDatetime = doc.uploadDatetime
+  const startDatetime = exportDatetime(doc.startDatetime)
+  const uploadDatetime = exportDatetime(doc.uploadDatetime)
   const data = doc.data
 
   if (!data['caseDefinitionId']) {
@@ -781,7 +873,7 @@ async function convert_response(doc) {
   }
 
   const id= doc._id
-  const startDatetime = doc.startDatetime
+  const startDatetime = exportDatetime(doc.startDatetime)
   const geoIp = doc.geoip
   const caseId = doc.caseId
   const eventId = doc.eventId
@@ -855,7 +947,7 @@ async function convert_issue(doc) {
   }
 
   const id= doc._id
-  const startDatetime = doc.startDatetime
+  const startDatetime = exportDatetime(doc.startDatetime)
   const geoIp = doc.geoip
   const caseId = doc.caseId
   const eventId = doc.eventId
@@ -910,6 +1002,9 @@ async function convert_issue(doc) {
   return cleanData
 }
 
+// Teach eval log and placement log: TangyFormResponse docs with their own type, exported like a form.
+const TEACH_LOG_TYPES = ['student-log', 'placement-log']
+
 async function saveToMysql(knex, sourceDb, doc, tablenameSuffix, tableName, docType, primaryKey, createFunction) {
   let data;
   let result = {id: doc._id, tableName, docType, caseId: doc.caseId}
@@ -918,8 +1013,10 @@ async function saveToMysql(knex, sourceDb, doc, tablenameSuffix, tableName, docT
   if (!groupId) {
     log.error("Unable to save a doc without groupId: " + JSON.stringify(doc))
   } else {
-    // Docs of type response must be flattened first to get the table name.
-    if (doc.type.toLowerCase() !== 'response') {
+    // Docs of type response must be flattened first to get the table name. Teach's log docs are
+    // responses under another type; pre-creating a table named after the type left an empty
+    // `student-log` / `placement-log` table beside the real one.
+    if (!['response', ...TEACH_LOG_TYPES].includes(doc.type.toLowerCase())) {
       try {
         await createTable(knex, groupId, tableName, docType, createFunction, primaryKey)
       } catch (e) {
@@ -948,6 +1045,8 @@ async function saveToMysql(knex, sourceDb, doc, tablenameSuffix, tableName, docT
       case 'attendance':
       case 'behavior':
       case 'scores':
+      case 'student-log':
+      case 'placement-log':
         data = await convert_response(doc)
         // Check if table exists and create if needed:
         tableName = data['formID_sanitized'] + tablenameSuffix
@@ -1002,7 +1101,7 @@ async function createTable(knex, groupId, tableName, docType, createFunction, pr
   if (!tableExists) {
     log.info(`Table ${tableName} does not exist. Creating...`)
     try {
-      const results = await knex.schema.createTable(groupId.replace(/-/g, '') + '.' + tableName, createFunction);
+      const results = await knex.schema.createTable(qualifiedTable(groupId.replace(/-/g, ''), tableName), createFunction);
       log.info("Table create results: " + JSON.stringify(results))
     } catch (e) {
       let message = `Error creating table ${tableName} Error: ${e}`;
@@ -1014,7 +1113,7 @@ async function createTable(knex, groupId, tableName, docType, createFunction, pr
 
 async function getColumns(knex, tableName, mysqlDbName) {
   let infoOriginal = []
-  const results = await knex.raw('SHOW COLUMNS IN ' + tableName + ' FROM ' + mysqlDbName)
+  const results = await knex.raw(showColumnsSql(tableName, mysqlDbName))
   // const values = results[0][0]
   if (results) {
     const fieldsArray = results[0]
@@ -1038,7 +1137,36 @@ async function insertDocument(groupId, knex, tableName, data, primaryKey) {
   const infoKeys = Object.keys(infoOriginal)
   const infoKeysLower = infoKeys.map(e => e.toLowerCase())
   // log.info(`infoKeys: ${JSON.stringify(infoKeysLower)}`)
+  // MySQL column names ignore case (ER_FIELD_SPECIFIED_TWICE): same value keeps one column, different values keep both (second as `<name>_2`).
+  const isEmpty = (v) => v === undefined || v === null || v === ''
+  const takenLower = new Set(Object.keys(data).map(k => k.toLowerCase()))
+  const firstKeyByLower = {}
+  // An all-lowercase key (a form input, after prepareFlatData) keeps the plain name.
+  const ordered = Object.keys(data).sort((a, b) => (a !== a.toLowerCase()) - (b !== b.toLowerCase()))
+  for (const key of ordered) {
+    const lower = key.toLowerCase()
+    const kept = firstKeyByLower[lower]
+    if (kept === undefined) { firstKeyByLower[lower] = key; continue }
+    const value = data[key]
+    delete data[key]
+    if (isEmpty(value) || String(value) === String(data[kept])) continue
+    if (isEmpty(data[kept])) { data[kept] = value; continue }
+    let n = 2
+    while (takenLower.has(`${lower}_${n}`)) n++
+    takenLower.add(`${lower}_${n}`)
+    log.warn(`Columns ${kept} and ${key} differ only by case in table ${tableName}; writing ${key} as ${key}_${n}`)
+    data[`${key}_${n}`] = value
+  }
   const dataKeys = Object.keys(data)
+  // knex renders JS numbers unquoted, so Infinity or NaN would reach MySQL as a bare identifier and
+  // fail the entire insert with ER_BAD_FIELD_ERROR, losing the whole document. Neutralise them here,
+  // the last point before the SQL, so one bad value costs one cell rather than the row.
+  for (const key of dataKeys) {
+    if (typeof data[key] === 'number' && !Number.isFinite(data[key])) {
+      log.error(`Non-finite value for column ${key} in table ${tableName}, writing empty instead`)
+      data[key] = ''
+    }
+  }
   for (let i = 0; i < dataKeys.length; i++) {
     const e = dataKeys[i]
     // const e = sanitize(dataKeys[i])
@@ -1052,25 +1180,46 @@ async function insertDocument(groupId, knex, tableName, data, primaryKey) {
           t.text(e)
         })
         schemaUpdated = true
-      } catch (e) {
-        if (e.code && e.code === 'ER_DUP_FIELDNAME') {
+      } catch (err) {
+        if (err.code && err.code === 'ER_DUP_FIELDNAME') {
           log.error(`Column ${e} already exists in table ${tableName}`)
+        } else if (err.code && err.code === 'ER_TOO_LONG_IDENT') {
+          // MySQL caps identifiers at 64 characters. Drop just this value so the rest of the
+          // document still lands -- otherwise one over-long variable name loses the whole row,
+          // and every column after it in key order too.
+          log.error(`Column name too long, skipping ${e} in table ${tableName}`)
+          delete data[e]
         } else {
-          log.error(e)
-          throw new Error(e)
+          log.error(err)
+          throw new Error(err)
         }
       }
     }
   }
   // Now insert the data
+  const upsert = async () => {
+    const mysqlDbName = groupId.replace(/-/g, '')
+    await knex(qualifiedTable(mysqlDbName, tableName)).insert(data).onConflict(primaryKey).merge()
+  }
   try {
     log.info("Inserting the data - or upserting - to " + tableName + "  for id: " + data[primaryKey] + " groupId: " + groupId)
     // log.info("Inserting the data - or upserting - to " + tableName + "  for id: " + data[primaryKey] + " primaryKey: " + primaryKey + " data: " + JSON.stringify(data))
-    const mysqlDbName = groupId.replace(/-/g, '')
-    await knex(mysqlDbName + '.' + tableName).insert(data).onConflict(primaryKey).merge()
+    await upsert()
   } catch (e) {
     if (e.code && e.code === 'ER_DUP_ENTRY') {
       log.error(`Duplicate record for participantID ${participantId}`)
+    } else if (e.code && e.code === 'ER_DATA_TOO_LONG') {
+      // A createTable column too narrow for the data: createTable no-ops on existing tables, so widen the named column and retry once.
+      const named = (e.sqlMessage || '').match(/Data too long for column '([^']+)'/)
+      if (!named) {
+        log.error(e)
+        throw new Error(`Error inserting/upserting doc to ${tableName} for id: ${data[primaryKey]}`, e)
+      }
+      log.error(`Column ${named[1]} in table ${tableName} is too narrow for the value, widening it to TEXT`)
+      await knex.schema.withSchema(groupId.replace(/-/g, '')).alterTable(tableName, function (t) {
+        t.text(named[1]).alter()
+      })
+      await upsert()
     } else {
       log.error(e)
       throw new Error(`Error inserting/upserting doc to ${tableName} for id: ${data[primaryKey]}`, e)
@@ -1085,3 +1234,6 @@ async function insertDocument(groupId, knex, tableName, data, primaryKey) {
     // log.info(`data: ${JSON.stringify(data)}`)
   }
 }
+
+module.exports.generateFlatResponse = generateFlatResponse
+module.exports.insertDocument = insertDocument

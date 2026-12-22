@@ -12,3 +12,20 @@ button {
   margin-top: -100px;
   font-size: 1.2rem;
 }
+
+.auto-sync-config {
+  padding: 1em;
+  max-width: 600px;
+}
+
+.auto-sync-config h1 {
+  color: #1E4F96;
+  font-size: 1.4rem;
+  margin-bottom: 0.25em;
+}
+
+.auto-sync-config .auto-sync-warning {
+  color: #b00020;
+  font-size: 0.9rem;
+  margin-top: 0.25em;
+}

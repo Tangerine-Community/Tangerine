@@ -2,17 +2,91 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "./out-tsc/spec",
-    "types": [
-      "jasmine"
-    ]
+    "outDir": "./out-tsc/spec"
+    /* No `types` allow-list. The app's own tsconfig has none either, so restricting this to
+     * ["jasmine"] drops the ambient cordova typings the app source depends on (`FileEntry` in
+     * sync-media.service.ts) and nothing compiles. @types/jasmine is installed, so it is picked up
+     * automatically. */
   },
+  /* Specs are listed EXPLICITLY, not globbed.
+   *
+   * The 40 other `*.spec.ts` files under src/ predate Angular 13 and do not compile against
+   * Angular 20 -- most import `async` from `@angular/core/testing` (removed in favour of
+   * `waitForAsync`), and `sync-couchdb.service.spec.ts` drives real replication against a remote
+   * CouchDB. Globbing them in makes `ng test` fail before a single spec runs, which is how this
+   * project ended up with no test target at all: the whole harness was unwired rather than the
+   * broken specs fixed.
+   *
+   * So: a spec earns its place here by passing. Add a file to this list AND to the `include` option
+   * of the `test` target in angular.json when you modernise it. */
   "files": [
-    "src/test.ts",
-    "src/polyfills.ts"
+    "src/test-globals.ts",
+    "src/app/sync/pull-selector.spec.ts",
+    "src/app/sync/push-doc-filter.spec.ts",
+    "src/app/sync/upload-stamp.spec.ts",
+    "src/app/sync/sync-transport.spec.ts",
+    "src/app/sync/steward-stamp.spec.ts",
+    "src/app/sync/roster-conflict-sweep.spec.ts",
+    "src/app/sync/heal-provenance.spec.ts",
+    "src/app/shared/_services/user-database-stamp.spec.ts",
+    "src/app/class/_services/dashboard-save-doc.spec.ts",
+    "src/app/sync/improved-credential.service.spec.ts",
+    "src/app/sync/user-lockout.spec.ts",
+    "src/app/sync/remote-db-for.spec.ts",
+    "src/app/sync/sync-outcome.spec.ts",
+    "src/app/sync/manifest-initial-pull.spec.ts",
+    "src/app/sync/redownload-uses-manifest.spec.ts",
+    "src/app/sync/access-revision-rebuild.spec.ts",
+    "src/app/sync/collected-at-scope-change.spec.ts",
+    "src/app/sync/silent-sync-failures.spec.ts",
+    "src/app/sync/upload-credential-header.spec.ts",
+    "src/app/sync/media-queue-recording.spec.ts",
+    "src/app/core/sync-records/_services/syncing-push-refusals.spec.ts",
+    "src/app/core/auth/login/login-failure.spec.ts",
+    "src/app/core/auth/self-registration/self-registration-first-sync.spec.ts",
+    "src/app/core/auth/self-registration/self-registration-second-device.spec.ts",
+    "src/app/core/auth/self-registration/self-registration-offline-gate.spec.ts",
+    "src/app/core/auth/self-registration/self-registration-leaf-scope.spec.ts",
+    "src/app/class/_services/teach-api.service.spec.ts",
+    "src/app/device/services/device-identity.spec.ts",
+    "src/app/class/_services/tangy-class-design-doc.spec.ts",
+    "src/app/class/_services/scoring-triplet.spec.ts",
+    "src/app/class/_services/dashboard-curricula-cache.spec.ts",
+    "src/app/class/_services/dashboard-result-percent.spec.ts",
+    "src/app/class/_services/dashboard-unknown-curriculum.spec.ts",
+    "src/app/class/_services/teach-api-unknown-curriculum.spec.ts",
+    "src/app/class/unknown-curriculum-screens.spec.ts",
+    "src/app/class/subject-pick.spec.ts",
+    "src/app/class/_services/attendance-date.spec.ts",
+    "src/app/class/_services/user-switch-cache.spec.ts",
+    "src/app/class/_services/attendance-read-write.spec.ts",
+    "src/app/class/attendance/attendance-check/attendance-check-readonly.spec.ts",
+    "src/app/class/attendance/attendance-check/attendance-check-status.spec.ts",
+    "src/app/core/auth/login/login-username-collision.spec.ts",
+    "src/app/core/auth/login/login-locked.spec.ts",
+    "src/app/core/auth/self-registration/self-registration-username-rule.spec.ts",
+    "src/app/shared/_services/username-taken.spec.ts",
+    "src/app/shared/_services/account-group.spec.ts",
+    "src/app/class/class-form/class-form-eval-log.spec.ts",
+    "src/app/shared/silent-save-failures.spec.ts",
+    "src/app/core/auth/registration/registration-username-rule.spec.ts",
+    "src/app/shared/_services/feedback.service.spec.ts",
+    "src/app/shared/_services/feedback-condition.spec.ts",
+    "src/app/shared/_services/feedback-selection.spec.ts",
+    "src/app/shared/_services/coach-api.service.spec.ts",
+    "src/app/shared/_services/coach-report.spec.ts",
+    "src/app/shared/header-text.spec.ts",
+    "src/app/shared/_guards/login-guard-first-run.spec.ts",
+    "src/app/shared/_services/daily-login.spec.ts",
+    "src/app/shared/_services/update-location-views.spec.ts",
+    "src/app/core/auth/login/login-register-tab.spec.ts",
+    "src/app/core/auth/login/login-password-manager.spec.ts",
+    "src/app/core/sync-records/_services/syncing-transport-choice.spec.ts",
+    "src/app/user-profile/user-profile-trust-field.spec.ts",
+    "src/app/tangy-forms/form-listing.spec.ts",
+    "src/app/shared/reports-nav-mode.spec.ts"
   ],
   "include": [
-    "src/**/*.spec.ts",
     "src/**/*.d.ts"
   ]
 }

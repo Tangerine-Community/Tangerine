@@ -1,5 +1,21 @@
 #!/usr/bin/env bash
 
+# On Windows/Git-Bash (MSYS), unix-style paths in `docker run -v host:/container` args get
+# auto-mangled (the ":/container" separator is rewritten, e.g. to ";C:\Program Files\Git\...").
+# That silently binds every volume to the wrong place: couch data falls back to an empty
+# anonymous volume and /tangerine/groups is unmounted, so the server crash-loops and the device
+# JWT secret file cannot be written (⇒ ephemeral secret ⇒ all device tokens die on restart).
+# Disabling path conversion makes this script safe to run from Git-Bash. No-op on Linux/macOS.
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL='*'
+
+# Host folder for every -v mount. Docker Desktop on Windows keeps a mount source exactly as given, and a Git Bash
+# "/d/..." or WSL "/mnt/d/..." source can stop resolving after a Docker or WSL restart: couchdb then restarts on an
+# empty folder (a phantom mount) and Tangerine re-installs over it. A "D:/..." source survives. Linux/macOS: $PWD.
+if pwd -W >/dev/null 2>&1; then HOST_DIR="$(pwd -W)"
+elif [[ "$PWD" == /mnt/?/* ]] && command -v wslpath >/dev/null 2>&1; then HOST_DIR="$(wslpath -m "$PWD")"
+else HOST_DIR="$PWD"; fi
+
 #
 # Set up data folders.
 #
@@ -14,6 +30,7 @@ fi
 if [ ! -d data/archives ]; then
   mkdir data/archives
 fi
+mkdir -p data/signing-keystore
 if [ ! -d data/client ]; then
   mkdir data/client
 fi
@@ -87,6 +104,15 @@ if echo "$T_MYSQL_PHPMYADMIN" | grep "TRUE"; then
   ./phpmyadmin-start.sh
 fi
 
+# The integration worker. Its own flag, NOT a grep of T_MODULES: the authoritative enable set is
+# (T_MODULES u module-registry) - disabled, and a group may enable `integration` purely in its
+# registry doc. start.sh runs on the host and cannot read a group database, so a T_MODULES gate would
+# silently miss every registry-only enable. Two axes, deliberately separate, both required.
+if echo "$T_INTEGRATION_CONTAINER" | grep "true"; then
+  echo "Starting the integration worker..."
+  ./server/src/modules/integration/container/start-container.sh
+fi
+
 #
 # Get software and shut down existing containers if they exist.
 #
@@ -149,14 +175,26 @@ CMD="docker run -d \
    -e COUCHDB_USER=\"$T_COUCHDB_USER_ADMIN_NAME\" \
    -e COUCHDB_PASSWORD=\"$T_COUCHDB_USER_ADMIN_PASS\" \
    $T_COUCHDB_PORT_MAPPING \
-   -v $(pwd)/data/couchdb/data:/opt/couchdb/data \
-   -v $(pwd)/data/couchdb/local.d:/opt/couchdb/etc/local.d \
+   -v \"$HOST_DIR/data/couchdb/data:/opt/couchdb/data\" \
+   -v \"$HOST_DIR/data/couchdb/local.d:/opt/couchdb/etc/local.d\" \
    --name \"$T_COUCHDB_CONTAINER_NAME\" \
-   couchdb:2
+   couchdb:3.3.3
 "
 echo $CMD
 eval "$CMD"
 sleep 10
+
+# A marker written on the host must be visible inside couchdb. If it is not, couchdb is on an empty folder, and
+# starting Tangerine would run install() against it. Stop before the Tangerine container exists.
+MOUNT_MARK=".mount-check-$$"
+touch "data/couchdb/data/$MOUNT_MARK"
+if ! docker exec "$T_COUCHDB_CONTAINER_NAME" test -f "/opt/couchdb/data/$MOUNT_MARK"; then
+  rm -f "data/couchdb/data/$MOUNT_MARK"
+  docker stop "$T_COUCHDB_CONTAINER_NAME"
+  echo "couchdb cannot see data/couchdb/data (mount source $HOST_DIR/data/couchdb/data). Tangerine not started." >&2
+  exit 1
+fi
+rm -f "data/couchdb/data/$MOUNT_MARK"
 
 #
 # Start Tangerine.
@@ -183,6 +221,22 @@ RUN_OPTIONS="
   --env \"T_CSV_BATCH_SIZE=$T_CSV_BATCH_SIZE\" \
   --env \"T_REPORTING_DELAY=$T_REPORTING_DELAY\" \
   --env \"T_MODULES=$T_MODULES\" \
+  --env \"T_INTEGRATION_CONTAINER=$T_INTEGRATION_CONTAINER\" \
+  --env \"T_FORM_SHARING_LIBRARY_URL=$T_FORM_SHARING_LIBRARY_URL\" \
+  --env \"T_FORM_SHARING_LIBRARY_SIGNING_KEY=$T_FORM_SHARING_LIBRARY_SIGNING_KEY\" \
+  --env \"T_FORM_SHARING_MAX_COPY_BYTES=$T_FORM_SHARING_MAX_COPY_BYTES\" \
+  --env \"T_TRUST_PROXY=$T_TRUST_PROXY\" \
+  --env \"T_UPLOAD_MAX_BYTES=$T_UPLOAD_MAX_BYTES\" \
+  --env \"T_RATE_LIMIT_DISABLED=$T_RATE_LIMIT_DISABLED\" \
+  --env \"T_RATE_LIMIT_WINDOW_MS=$T_RATE_LIMIT_WINDOW_MS\" \
+  --env \"T_RATE_LIMIT_MAX=$T_RATE_LIMIT_MAX\" \
+  --env \"T_RATE_LIMIT_RESET_MAX=$T_RATE_LIMIT_RESET_MAX\" \
+  --env \"T_RATE_LIMIT_REGISTRATION_MAX=$T_RATE_LIMIT_REGISTRATION_MAX\" \
+  --env \"T_RATE_LIMIT_REGISTRATION_WINDOW_MS=$T_RATE_LIMIT_REGISTRATION_WINDOW_MS\" \
+  --env \"T_RATE_LIMIT_ROSTER_WRITE_MAX=$T_RATE_LIMIT_ROSTER_WRITE_MAX\" \
+  --env \"T_RATE_LIMIT_ROSTER_READ_MAX=$T_RATE_LIMIT_ROSTER_READ_MAX\" \
+  --env \"T_RATE_LIMIT_FORM_SHARING_READ_MAX=$T_RATE_LIMIT_FORM_SHARING_READ_MAX\" \
+  --env \"T_RATE_LIMIT_FORM_SHARING_WRITE_MAX=$T_RATE_LIMIT_FORM_SHARING_WRITE_MAX\" \
   --env \"T_CORS_ALLOWED_ORIGINS=$T_CORS_ALLOWED_ORIGINS\" \
   --env \"T_PAID_ALLOWANCE=$T_PAID_ALLOWANCE\" \
   --env \"T_PAID_MODE=$T_PAID_MODE\" \
@@ -204,21 +258,51 @@ RUN_OPTIONS="
   --env \"T_CUSTOM_LOGIN_MARKUP=$T_CUSTOM_LOGIN_MARKUP\" \
   --env \"T_JWT_ISSUER=$T_JWT_ISSUER\" \
   --env \"T_JWT_EXPIRES_IN=$T_JWT_EXPIRES_IN\" \
+  --env \"T_DEVICE_JWT_SECRET=$T_DEVICE_JWT_SECRET\" \
+  --env \"T_SESSION_JWT_SECRET=$T_SESSION_JWT_SECRET\" \
+  --env \"T_DEVICE_ACCESS_TOKEN_EXPIRES_IN=$T_DEVICE_ACCESS_TOKEN_EXPIRES_IN\" \
+  --env \"T_DEVICE_REFRESH_TOKEN_EXPIRES_IN=$T_DEVICE_REFRESH_TOKEN_EXPIRES_IN\" \
   --env \"T_ONLY_PROCESS_THESE_GROUPS=$T_ONLY_PROCESS_THESE_GROUPS\" \
   --env \"T_LIMIT_NUMBER_OF_CHANGES=$T_LIMIT_NUMBER_OF_CHANGES\" \
   --env \"T_UPLOAD_WITHOUT_UPDATING_REV=$T_UPLOAD_WITHOUT_UPDATING_REV\" \
-  --volume $(pwd)/content-sets:/tangerine/content-sets:delegated \
-  --volume $(pwd)/data/dat-output:/dat-output/ \
-  --volume $(pwd)/data/reporting-worker-state.json:/reporting-worker-state.json \
-  --volume $(pwd)/data/paid-worker-state.json:/paid-worker-state.json \
-  --volume $(pwd)/data/id_rsa:/root/.ssh/id_rsa:delegated \
-  --volume $(pwd)/data/id_rsa.pub:/root/.ssh/id_rsa.pub:delegated \
-  --volume $(pwd)/data/client/releases:/tangerine/client/releases/ \
-  --volume $(pwd)/data/csv:/csv/ \
-  --volume $(pwd)/data/archives:/archives/ \
-  --volume $(pwd)/data/groups:/tangerine/groups/ \
-  --volume $(pwd)/data/client/content/groups:/tangerine/client/content/groups \
-  --volume $(pwd)/translations:/tangerine/translations:delegated \
+  --env \"T_LOCK_POLICY=$T_LOCK_POLICY\" \
+  --env \"T_BODY_LIMIT=$T_BODY_LIMIT\" \
+  --env \"T_BODY_LIMIT_LARGE=$T_BODY_LIMIT_LARGE\" \
+  --env \"T_UPLOAD_INFLATED_LIMIT_BYTES=$T_UPLOAD_INFLATED_LIMIT_BYTES\" \
+  --env \"T_CLAIM_ATTEMPT_MAX=$T_CLAIM_ATTEMPT_MAX\" \
+  --env \"T_CLAIM_ATTEMPT_WINDOW_MS=$T_CLAIM_ATTEMPT_WINDOW_MS\" \
+  --env \"T_RATE_LIMIT_XLSFORM_READ_MAX=$T_RATE_LIMIT_XLSFORM_READ_MAX\" \
+  --env \"T_RATE_LIMIT_XLSFORM_CHECK_MAX=$T_RATE_LIMIT_XLSFORM_CHECK_MAX\" \
+  --env \"T_RATE_LIMIT_XLSFORM_WRITE_MAX=$T_RATE_LIMIT_XLSFORM_WRITE_MAX\" \
+  --env \"T_UPGRADE_TIMEOUT_MINUTES=$T_UPGRADE_TIMEOUT_MINUTES\" \
+  --env \"T_SURVEY_MEDIA_RATE=$T_SURVEY_MEDIA_RATE\" \
+  --env \"T_SURVEY_MEDIA_PENDING_MAX_MB=$T_SURVEY_MEDIA_PENDING_MAX_MB\" \
+  --env \"T_XLSFORM_MAX_ENTRIES=$T_XLSFORM_MAX_ENTRIES\" \
+  --env \"T_XLSFORM_MAX_UNCOMPRESSED=$T_XLSFORM_MAX_UNCOMPRESSED\" \
+  --env \"T_XLSFORM_MAX_RATIO=$T_XLSFORM_MAX_RATIO\" \
+  --env \"T_XLSFORM_MAX_ROWS=$T_XLSFORM_MAX_ROWS\" \
+  --env \"T_XLSFORM_MAX_CELL=$T_XLSFORM_MAX_CELL\" \
+  --env \"T_SECRETS_KEY=$T_SECRETS_KEY\" \
+  --env \"T_SECRETS_KEY_FILE=$T_SECRETS_KEY_FILE\" \
+  --env \"T_SESSION_JWT_SECRET_FILE=$T_SESSION_JWT_SECRET_FILE\" \
+  --env \"T_DEVICE_JWT_SECRET_FILE=$T_DEVICE_JWT_SECRET_FILE\" \
+  --env \"T_DEVICE_GROUPLESS_TOKEN_CUTOFF=$T_DEVICE_GROUPLESS_TOKEN_CUTOFF\" \
+  --env \"T_ROSTER_PAGE_SIZE=$T_ROSTER_PAGE_SIZE\" \
+  --env \"T_ROSTER_MAX_DOCS=$T_ROSTER_MAX_DOCS\" \
+  --env \"T_COUCHDB_SHARDS=$T_COUCHDB_SHARDS\" \
+  --volume \"$HOST_DIR/content-sets:/tangerine/content-sets:delegated\" \
+  --volume \"$HOST_DIR/data/dat-output:/dat-output/\" \
+  --volume \"$HOST_DIR/data/reporting-worker-state.json:/reporting-worker-state.json\" \
+  --volume \"$HOST_DIR/data/paid-worker-state.json:/paid-worker-state.json\" \
+  --volume \"$HOST_DIR/data/id_rsa:/root/.ssh/id_rsa:delegated\" \
+  --volume \"$HOST_DIR/data/id_rsa.pub:/root/.ssh/id_rsa.pub:delegated\" \
+  --volume \"$HOST_DIR/data/client/releases:/tangerine/client/releases/\" \
+  --volume \"$HOST_DIR/data/csv:/csv/\" \
+  --volume \"$HOST_DIR/data/archives:/archives/\" \
+  --volume \"$HOST_DIR/data/signing-keystore:/signing-keystore/\" \
+  --volume \"$HOST_DIR/data/groups:/tangerine/groups/\" \
+  --volume \"$HOST_DIR/data/client/content/groups:/tangerine/client/content/groups\" \
+  --volume \"$HOST_DIR/translations:/tangerine/translations:delegated\" \
 " 
 
 # Disable Tangerine claiming a port as it will be proxied by nginx.
@@ -250,8 +334,8 @@ RUN_OPTIONS="
   --env \"T_MYSQL_USER=$T_MYSQL_USER\" \
   --env \"T_MYSQL_PASSWORD=$T_MYSQL_PASSWORD\" \
   --env \"T_MYSQL_MULTI_PARTICIPANT_SCHEMA=$T_MYSQL_MULTI_PARTICIPANT_SCHEMA\" \
-  --volume $(pwd)/data/mysql/state:/mysql-module-state:delegated \
-  --volume $(pwd)/server/src/modules/mysql-js/conf.d:/etc/mysql/conf.d:delegated \
+  --volume \"$HOST_DIR/data/mysql/state:/mysql-module-state:delegated\" \
+  --volume \"$HOST_DIR/server/src/modules/mysql-js/conf.d:/etc/mysql/conf.d:delegated\" \
   $RUN_OPTIONS
 "
 fi
@@ -262,8 +346,10 @@ echo "Running $T_CONTAINER_NAME at version $T_TAG"
 echo "$CMD"
 eval ${CMD}
 
-echo "Installing missing plugin..."
-docker exec ${T_CONTAINER_NAME} bash -c "cd /tangerine/client/builds/apk/ && cordova --no-telemetry plugin add cordova-plugin-whitelist --save"
+# NOTE: the old "Installing missing plugin" step that added cordova-plugin-whitelist
+# at runtime was removed. That plugin is deprecated and unnecessary since
+# cordova-android 6 (navigation/intent/CSP allow-listing is handled in config.xml +
+# core), and re-adding it against cordova-android 13 errors / pollutes the APK build dir.
 echo ""
 echo ""
 echo ""

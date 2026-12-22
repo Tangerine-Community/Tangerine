@@ -115,28 +115,25 @@ async function prepare(initialGroups) {
   return workerState
 }
 
-/*
- * Add a group for the reporting worker to process.
+/**
+ * Adds every group of the `groups` database that the state does not list yet, from its first change.
+ * A failed read is logged and the batch goes on with the groups it knows.
+ *
+ * @param {object} workerState - changed in place
+ * @param {Function} DB - PouchDB constructor for the server's CouchDB
  */
-async function addGroup(group) {
-  // Bail if this group already exists
-  let initialWorkerState = await getWorkerState()
-  if (initialWorkerState.databases.find(db => db.name === group._id) || !group._id) {
-    return
+async function addNewGroups(workerState, DB) {
+  try {
+    const known = new Set(workerState.databases.map(database => database.name))
+    const { rows } = await new DB('groups').allDocs()
+    for (const { id } of rows) {
+      if (id.startsWith('_design/') || known.has(id)) continue
+      log.info(`Add group to reporting worker state: ${id}`)
+      workerState.databases.push({ name: id, sequence: 0 })
+    }
+  } catch (error) {
+    log.error(`Could not look for new groups to report on: ${error.message}`)
   }
-  log.info(`Add group to reporting worker state: ${group._id}`)
-  // Something may have paused the process like clearing cache.
-  while (await isPaused()) {
-    log.info(`Pausing reporting-worker for ${REPORTING_WORKER_PAUSE_LENGTH} ms.`)
-    await sleep(REPORTING_WORKER_PAUSE_LENGTH)
-  }
-  await setWorkingFlag()
-  // Now it's safe to get the state.
-  let workerState = await getWorkerState()
-  workerState.databases.push({ name: group._id, sequence: 0 })
-  await setWorkerState(workerState)
-  await unsetWorkingFlag()
-  return 
 }
 
 /*
@@ -158,6 +155,7 @@ async function batch() {
       workerState.batchSizePerDatabase = process.env.T_LIMIT_NUMBER_OF_CHANGES
     }
     const DB = PouchDB.defaults(workerState.pouchDbDefaults)
+    await addNewGroups(workerState, DB)
     const startTime = new Date().toISOString()
     let processed = 0
     let onlyProcessTheseGroups = []
@@ -230,7 +228,6 @@ async function batch() {
 module.exports.getWorkerState = getWorkerState
 module.exports.setWorkerState = setWorkerState
 module.exports.prepare = prepare
-module.exports.addGroup = addGroup
 module.exports.batch = batch
 module.exports.isWorking = isWorking
 module.exports.setWorkingFlag = setWorkingFlag

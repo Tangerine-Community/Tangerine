@@ -12,6 +12,7 @@ interface EventFormInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-event-form-add',
   templateUrl: './event-form-add.component.html',
   styleUrls: ['./event-form-add.component.css']

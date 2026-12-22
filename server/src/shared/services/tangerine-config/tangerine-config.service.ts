@@ -17,12 +17,9 @@ export class TangerineConfigService {
       userOneUsername: process.env.T_USER1,
       userOnePassword: process.env.T_USER1_PASSWORD,
       dbAdminUsername: process.env.T_COUCHDB_USER_ADMIN_NAME,
-      dbAdminPassword: process.env.T_COUCHDB_USER_ADMIN_PASSWORD,
-      syncUsername: process.env.T_SYNC_USERNAME,
-      syncPassword: process.env.T_SYNC_PASSWORD,
+      dbAdminPassword: process.env.T_COUCHDB_USER_ADMIN_PASS,
       hideSkipIf: process.env.T_HIDE_SKIP_IF === 'true' ? true : false,
-      reportingDelay: parseInt(process.env.T_REPORTING_DELAY),
-      couchdbSync4All: process.env.T_COUCHDB_SYNC_4_ALL === 'true' ? true : false
+      reportingDelay: parseInt(process.env.T_REPORTING_DELAY)
     }
   }
 }

@@ -1,5 +1,8 @@
 # Using P2P Sync for Offline Data Transfer
 
+!!! warning "Temporarily not maintained"
+    P2P sync is not maintained at the moment. This page stays here for reference and may not match the current app.
+
 Use the P2P sync feature to transfer data between two or more tablets without an Internet connection.
 
 !!! note 

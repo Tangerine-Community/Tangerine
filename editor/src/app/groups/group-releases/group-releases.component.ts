@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { TangyErrorHandler } from '../../shared/_services/tangy-error-handler.service';
 
 @Component({
+  standalone: false,
   selector: 'app-group-releases',
   templateUrl: './group-releases.component.html',
   styleUrls: ['./group-releases.component.css']

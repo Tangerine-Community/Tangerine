@@ -12,7 +12,13 @@ export class SyncCustomService {
   async processPush(groupId, data) {
     let db = new DB(groupId)
     try {
-      const payload = pako.inflate(data, { to: 'string' })
+      // The client uses pako 1.x, which deflates to a binary string, so `data` may
+      // arrive as a JS string (one char code per byte). pako 2.x's inflate requires a
+      // Uint8Array, so convert a binary string to bytes first.
+      const bytes = typeof data === 'string'
+        ? Uint8Array.from(data, c => c.charCodeAt(0) & 0xff)
+        : data
+      const payload = pako.inflate(bytes, { to: 'string' })
       const packet = JSON.parse(payload)
       // Force insert even if doc exists.
       try {

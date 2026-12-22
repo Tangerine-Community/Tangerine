@@ -1,13 +1,12 @@
 /* You can add global styles to this file, and also import other style files */
-@import "~@angular/material/prebuilt-themes/indigo-pink.css";
 
 /* This is a suggestion found at https://theinfogrid.com/tech/developers/angular/material-icons-angular-5/ */
 .material-icons {
   vertical-align: middle;
 }
 
-$material-design-icons-font-directory-path: '~material-design-icons-iconfont/dist/fonts/';
-@import '~material-design-icons-iconfont/src/material-design-icons';
+$material-design-icons-font-directory-path: 'material-design-icons-iconfont/dist/fonts/';
+@import 'material-design-icons-iconfont/src/material-design-icons';
 /* TODO: I'm not sure this is having any affect */
 @import './_tangy-app-variables.scss';
 @import "./tangerine-theme.scss";
@@ -19,6 +18,9 @@ $material-design-icons-font-directory-path: '~material-design-icons-iconfont/dis
 
 //@import "../node_modules/angular-calendar/css/angular-calendar.css";
 
+/* The background-recording badge (tangy-form) sits just below the toolbar: 64px, 56px on a phone. */
+@media screen and (max-width: 600px) { html { --tangy-recording-badge-top: 56px; } }
+
 html {
 
   /* Background color of the document */
@@ -27,19 +29,25 @@ html {
   --primary-text-color: #050505;
   --paper-color: #FFF;
 
-  /* Primary color for headings, etc. */
-  --primary-color: #3c5b8d;
-  /* Another primary color to use when an object is close to something with primary color. */
-  --primary-color-dark: #212a3f;
+  /* Primary color for headings, etc. — RTI Blue (brand). */
+  --primary-color: #1E4F96;
+  /* Another primary color to use when an object is close to something with primary color. — Navy (brand supporting). */
+  --primary-color-dark: #002E5F;
   /* Text color to use when text overlays on primary color. */
   --primary-text-color-overlay: #FFF;
 
-  /* Secondary color for used for bringing attention to something */
-  --accent-color: #f26f10;
+  /* Secondary color for attention. !important because tangy-form's paper-styles theme
+     injects a pink --accent-color at :root at runtime and would otherwise win. */
+  --accent-color: #f26f10 !important;
   /* Another secondary color to use when an object is close to something with secondary color. */
-  --accent-color-dark: #cc5500;
+  --accent-color-dark: #cc5500 !important;
   /* Text color to use when text overlays on secondary color. */
-  --accent-text-color: #FFF;
+  --accent-text-color: #FFF !important;
+
+  /* Material Web Components theme: tangy-form's mwc buttons use these, not --accent-color.
+     Mirrors editor/src/styles.css. */
+  --mdc-theme-primary: #1E4F96 !important;
+  --mdc-theme-secondary: #f26f10 !important;
 
   /* Tangy Form variables */
   --error-color: #ff0000;
@@ -52,6 +60,32 @@ html {
   --paper-tabs-selection-bar-color: #f26f10;
   --label-font-size: 1.2rem;
 
+  /* Unified Coach/Dashboard Design Tokens */
+  --cm-blue: #1E4F96;
+  --cm-navy: #002E5F;
+  --cm-blue-tint: #B5D4F4;
+  --cm-orange: #F26F10;
+  --cm-orange-dark: #CC5500;
+  --cm-orange-tint: #FCEFE4;
+  --cm-gray: #6D6E71;
+  --cm-gray-light: #A7A9AC;
+  --cm-surface: #FFFFFF;
+  --cm-bg: #F1EFE8;
+  --cm-border: #E8E8E8;
+  --cm-ink: #050505;
+
+  --ch-blue: var(--cm-blue);
+  --ch-navy: var(--cm-navy);
+  --ch-blue-tint: var(--cm-blue-tint);
+  --ch-orange: var(--cm-orange);
+  --ch-orange-dark: var(--cm-orange-dark);
+  --ch-orange-tint: var(--cm-orange-tint);
+  --ch-gray: var(--cm-gray);
+  --ch-gray-light: var(--cm-gray-light);
+  --ch-surface: var(--cm-surface);
+  --ch-bg: var(--cm-bg);
+  --ch-border: var(--cm-border);
+  --ch-ink: var(--cm-ink);
 }
 
 /*
@@ -78,6 +112,8 @@ html {
 body {
   background: var(--document-background-color);
   color: var(--primary-text-color);
+  /* Brand system font: Roboto (preferred), Helvetica Neue / Arial alternatives. */
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
   margin: 0px;
   padding: 0px;
   overscroll-behavior: contain;
@@ -238,7 +274,11 @@ div.more {
   font-weight: 700;
 }
 
-.mat-menu-item span {
+/*
+ * Angular Material 20 renamed .mat-* to .mat-mdc-* / .mdc-*; each rule below keeps the legacy
+ * selector and adds the MDC equivalent.
+ */
+.mat-menu-item span, .mat-mdc-menu-item span {
   position:relative;
   bottom:8px;
   text-align: left;
@@ -249,39 +289,61 @@ div.more {
   top: 45px !important;
 }
 
-.mat-focused .mat-form-field-placeholder {
+.mat-focused .mat-form-field-placeholder,
+.mat-mdc-form-field.mat-focused .mdc-floating-label {
   color: var(--primary-color) !important;
   font-size: 18px !important;
 }
-.mat-focused .mat-form-field-placeholder span i {
+.mat-focused .mat-form-field-placeholder span i,
+.mat-mdc-form-field.mat-focused .mdc-floating-label span i {
   font-size: 21px;
 }
 .mat-form-field-ripple {
   background-color: var(--primary-color) !important;
 }
+/* MDC underline: color lives on the line-ripple's bottom border. */
+.mat-mdc-form-field .mdc-line-ripple::after {
+  border-bottom-color: var(--primary-color) !important;
+}
 
-.mat-tab-labels {
+.mat-tab-labels, .mat-mdc-tab-labels {
   background-color: var(--primary-color);
   color: var(--primary-text-color-overlay);
   font-weight: 700;
 }
-.mat-tab-label, .mat-tab-link {
+.mat-tab-label, .mat-tab-link,
+.mat-mdc-tab, .mat-mdc-tab-link {
   color: var(--primary-text-color-overlay) !important;
   font-weight: 700 !important;
 }
+/* MDC renders the tab caption in a child .mdc-tab__text-label. */
+.mat-mdc-tab .mdc-tab__text-label,
+.mat-mdc-tab-link .mdc-tab__text-label {
+  color: var(--primary-text-color-overlay) !important;
+}
 
-.mat-tab-label-active {
+.mat-tab-label-active,
+.mat-mdc-tab.mdc-tab--active {
   background-color: var(--accent-color) !important;
   opacity: 1.0 !important;
   color: var(--accent-text-color) !important;
   font-weight: 700;
 }
+.mat-mdc-tab.mdc-tab--active .mdc-tab__text-label {
+  color: var(--accent-text-color) !important;
+}
 .mat-tab-group.mat-primary .mat-ink-bar, .mat-tab-nav-bar.mat-primary .mat-ink-bar {
   background-color: var(--accent-color-dark) !important;
   height: 5px;
 }
+/* MDC ink bar = the tab indicator's underline (a border, not a bg). */
+.mat-mdc-tab-group .mdc-tab-indicator__content--underline,
+.mat-mdc-tab-nav-bar .mdc-tab-indicator__content--underline {
+  border-color: var(--accent-color-dark) !important;
+  border-top-width: 5px !important;
+}
 
-.mat-tab-header {
+.mat-tab-header, .mat-mdc-tab-header {
   margin-left: -10px;
 }
 
@@ -350,24 +412,7 @@ div.more {
     --paper-input-container-shared-input-style_-_line-height: 1.2rem;
   }
 
-  /*
-   * Custom Icon List Item component
-   *
-   * Example:
-
-      <div class="icon-list-item">
-        <mwc-icon slot="item-icon">arrow_forward</mwc-icon>
-        <div>
-          <div>
-            foo
-          </div>
-          <div secondary>
-            bar
-          </div>
-        </div>
-      </div>
-
-   */
+  /* Custom Icon List Item component: .icon-list-item > mwc-icon[slot=item-icon] + div > div, div[secondary] */
   .icon-list-item {
     background: var(--paper-color);
     display: flex;
@@ -407,3 +452,41 @@ div.more {
   .icon-list-item>mwc-icon{
     color: var(--primary-color) !important;
   }
+
+/* Feedback dialog (student grouping report) — bounded, scrollable card with a
+   pinned close button. Opened with panelClass "feedback-dialog-panel". */
+.feedback-dialog-panel {
+  position: relative;
+}
+.feedback-dialog-panel .mat-mdc-dialog-surface,
+.feedback-dialog-panel .mdc-dialog__surface {
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+}
+.feedback-dialog-panel .feedback-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 10;
+  background: rgba(241, 242, 244, 0.92);
+  border-radius: 50%;
+}
+.feedback-dialog-panel .feedback-content,
+.feedback-dialog-panel .mat-mdc-dialog-content {
+  max-height: 85vh;
+  padding: 16px 20px 24px;
+  margin: 0;
+  box-sizing: border-box;
+}
+/* Flatten the inner mat-card so the dialog itself reads as the card. */
+.feedback-dialog-panel .feedback-card {
+  box-shadow: none !important;
+  border: none;
+  padding: 8px 4px 0;
+  background: transparent;
+}
+.feedback-dialog-panel .feedback-card .mat-mdc-card-title,
+.feedback-dialog-panel mat-card-title {
+  padding-right: 40px;
+}

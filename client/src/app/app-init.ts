@@ -1,6 +1,7 @@
 import { Injectable }  from '@angular/core';
 import { EncryptionPlugin } from './shared/_classes/app-config.class';
 import { connectToCryptoPouchDb, connectToPouchDb, connectToSqlCipherDb, DB } from './shared/_factories/db.factory';
+import { buildChcpConfigUrl, resolveBuildChannel } from './build-chcp-config-url';
 const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true), milliseconds))
 
 function getAppConfig() {
@@ -15,6 +16,52 @@ function getAppConfig() {
     oReq.open("GET", "./assets/app-config.json");
     oReq.send();
   })
+}
+
+// Read a bundled asset as text over XHR. The Cordova WebView serves from file://, where fetch()
+// throws "URL scheme file is not supported" — so anything reading ./assets must use XHR, the same
+// reason getAppConfig above does. Rejects on a non-2xx so a 404 body never becomes a real value.
+function getAsset(url): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const oReq = new XMLHttpRequest();
+    oReq.addEventListener("load", function () {
+      this.status >= 200 && this.status < 300
+        ? resolve(this.responseText)
+        : reject(new Error('asset ' + this.status + ' ' + url))
+    });
+    oReq.addEventListener("error", () => reject(new Error('asset load failed: ' + url)));
+    oReq.open("GET", url);
+    oReq.send();
+  })
+}
+
+// APK only: point the CHCP update channel at the same server app-config uses for sync.
+// It binds on the next launch, so re-assert it on every deviceready.
+// Channel (qa/prod) comes from the release's build asset; group and serverUrl from app-config.
+async function configureChcpUpdateChannel(appConfig) {
+  try {
+    const chcp = window['chcp']
+    const serverUrl = appConfig && appConfig['serverUrl']
+    const groupId = appConfig && appConfig['groupId']
+    if (!chcp || typeof chcp.configure !== 'function' || !serverUrl || !groupId) {
+      return
+    }
+    let channel = 'prod'
+    try {
+      channel = resolveBuildChannel(await getAsset('./assets/tangerine-build-channel'))
+    } catch (e) {
+      // Read failed (asset missing, or fetch-on-file:// before the XHR fix) -> keep 'prod'. A wrong
+      // guess only mis-points the poll URL; the next correct release corrects it.
+    }
+    const configUrl = buildChcpConfigUrl(serverUrl, channel, groupId)
+    chcp.configure({ config_url: configUrl }, (error) => {
+      console.log(error
+        ? 'chcp.configure failed: ' + JSON.stringify(error)
+        : 'chcp.configure set config_url=' + configUrl + ' (takes effect next launch)')
+    })
+  } catch (e) {
+    console.log('chcp.configure wiring error: ' + e)
+  }
 }
 
 async function hasInstalledOnPouchDB() {
@@ -136,6 +183,7 @@ export class AppInit {
           if (appConfig['changes_batch_size']) {
             window['changes_batch_size'] = appConfig['changes_batch_size']
           }
+          await configureChcpUpdateChannel(appConfig)
           resolve()
         })
       } else {

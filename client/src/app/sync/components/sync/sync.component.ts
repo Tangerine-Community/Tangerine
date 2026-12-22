@@ -11,6 +11,7 @@ const STATUS_COMPLETED = 'STATUS_COMPLETED'
 const STATUS_ERROR = 'STATUS_ERROR'
 
 @Component({
+  standalone: false,
   selector: 'app-sync',
   templateUrl: './sync.component.html',
   styleUrls: ['./sync.component.css']
@@ -34,6 +35,9 @@ export class SyncComponent implements OnInit, OnDestroy {
   errorMessage: any
   pullError: any
   pushError: any
+  // Improved SP1 (feat/sp1-two-way-sync): set when the server locked this device (sync 423).
+  deviceLocked = false
+  deviceLockMessage = ''
   wakeLock: any
   runComparison: string;
   comparisonDisabled = false;
@@ -47,6 +51,9 @@ export class SyncComponent implements OnInit, OnDestroy {
 
   @Input() fullSync: string;
   currentCheckedValue: boolean = null
+  isOffline = false;
+  private onlineListener = () => { this.isOffline = false; };
+  private offlineListener = () => { this.isOffline = true; };
 
   constructor(
     private syncService: SyncService,
@@ -56,6 +63,9 @@ export class SyncComponent implements OnInit, OnDestroy {
   ) { }
 
   async ngOnInit() {
+    this.isOffline = !navigator.onLine
+    window.addEventListener('online', this.onlineListener)
+    window.addEventListener('offline', this.offlineListener)
     this.syncMessage = ''
     this.direction = ''
     this.checkpointMessage = ''
@@ -86,6 +96,8 @@ export class SyncComponent implements OnInit, OnDestroy {
     this.errorMessage = ''
     this.pullError = ''
     this.pushError = ''
+    this.deviceLocked = false
+    this.deviceLockMessage = ''
     this.indexingMessage = ''
     this.indexing = null
     
@@ -162,9 +174,13 @@ export class SyncComponent implements OnInit, OnDestroy {
           } else {
             this.direction = ''
           }
+          if (progress.deviceLocked) {
+            this.deviceLocked = true
+            this.deviceLockMessage = progress.deviceLockMessage || ''
+          }
           if (progress.indexing) {
             this.indexing = progress.indexing
-            this.indexingMessage = progress.indexingMessage 
+            this.indexingMessage = progress.indexingMessage
           } else {
             this.indexing = false
             this.indexingMessage = ''
@@ -239,6 +255,8 @@ export class SyncComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('online', this.onlineListener)
+    window.removeEventListener('offline', this.offlineListener)
     if (this.isSyncing) {
       this.syncService.cancel()
     }

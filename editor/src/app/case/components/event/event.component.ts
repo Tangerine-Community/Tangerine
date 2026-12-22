@@ -9,6 +9,7 @@ import { CaseEventDefinition } from '../../classes/case-event-definition.class';
 import { EventForm } from '../../classes/event-form.class';
 import {GroupIssuesService} from "../../../groups/services/group-issues.service";
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 interface EventFormInfo {
   eventFormDefinition:EventFormDefinition
@@ -24,6 +25,7 @@ interface ParticipantInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-event',
   templateUrl: './event.component.html',
   styleUrls: ['./event.component.css']
@@ -53,7 +55,8 @@ export class EventComponent implements OnInit {
     private caseService: CaseService,
     authenticationService: AuthenticationService,
     private groupIssuesService:GroupIssuesService,
-    private ref: ChangeDetectorRef
+    private ref: ChangeDetectorRef,
+    private appDialog: AppDialogService
   ) { 
     ref.detach()
     this.window = window
@@ -159,8 +162,7 @@ export class EventComponent implements OnInit {
       this.conflictingEventsExist = false
       if (conflictRevisionIds) {
         for (const conflictRevisionId of conflictRevisionIds) {
-          const token = localStorage.getItem('token');
-          const conflictRevisionDoc = (<any>await axios.get(`/group-responses/readRev/${this.groupId}/${caseId}/${conflictRevisionId}`, {headers: {authorization: token}})).data
+          const conflictRevisionDoc = (<any>await axios.get(`/group-responses/readRev/${this.groupId}/${caseId}/${conflictRevisionId}`)).data
           conflicts.push(conflictRevisionDoc)
         }
       }
@@ -203,10 +205,10 @@ export class EventComponent implements OnInit {
   }
 
   async onRestore(form) {
-    const restoreConfirmed = confirm(_TRANSLATE('Restore this event form?'));
+    const restoreConfirmed = await this.appDialog.confirm(_TRANSLATE('Restore this event form?'));
     if (restoreConfirmed) {
       if (form.restored) {
-        alert("Already restored.")
+        await this.appDialog.alert(_TRANSLATE('Already restored.'))
       } else {
         form.restored = Date.now()
         await this.caseService.save()
@@ -227,7 +229,7 @@ export class EventComponent implements OnInit {
   }
 
   async onEventFormDelete(eventFormId) {
-    const unarchiveConfirmed = confirm(_TRANSLATE('Are you sure you want to delete this form?'));
+    const unarchiveConfirmed = await this.appDialog.confirm(_TRANSLATE('Are you sure you want to delete this form?'));
     if (unarchiveConfirmed) {
         this.caseService.deleteEventForm(this.caseEvent.id, eventFormId)
         await this.caseService.save()
@@ -237,7 +239,7 @@ export class EventComponent implements OnInit {
   }
 
   async onEventFormArchive(eventFormId) {
-    const unarchiveConfirmed = confirm(_TRANSLATE('Are you sure you want to archive this form?'));
+    const unarchiveConfirmed = await this.appDialog.confirm(_TRANSLATE('Are you sure you want to archive this form?'));
     if (unarchiveConfirmed) {
         await this.caseService.archiveEventForm(this.caseEvent.id, eventFormId)
         await this.loadEventFormsInfos(true)
@@ -246,7 +248,7 @@ export class EventComponent implements OnInit {
   }
 
   async onEventFormUnarchive(eventFormId) {
-    const unarchiveConfirmed = confirm(_TRANSLATE('Are you sure you want to unarchive this form?'));
+    const unarchiveConfirmed = await this.appDialog.confirm(_TRANSLATE('Are you sure you want to unarchive this form?'));
     if (unarchiveConfirmed) {
         await this.caseService.unarchiveEventForm(this.caseEvent.id, eventFormId)
         await this.loadEventFormsInfos(true)

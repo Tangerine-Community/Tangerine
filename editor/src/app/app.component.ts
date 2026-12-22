@@ -14,6 +14,7 @@ import { MatSidenav } from '@angular/material/sidenav';
 import { UserService } from './core/auth/_services/user.service';
 import { AppConfigService } from './shared/_services/app-config.service';
 import { _TRANSLATE } from './shared/_services/translation-marker';
+import { EditorLanguage, translationFile, setEditorLanguage } from './shared/editor-language';
 import { NgxPermissionsService } from 'ngx-permissions';
 import { CaseService } from './case/services/case.service';
 import { Get } from 'tangy-form/helpers.js'
@@ -21,8 +22,10 @@ import {ProcessMonitorService} from "./shared/_services/process-monitor.service"
 import {LoadingUiComponent} from "./core/loading-ui.component";
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ProcessMonitorDialogComponent } from './shared/_components/process-monitor-dialog/process-monitor-dialog.component';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
@@ -31,6 +34,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
 
   loggedIn = false;
+  // Set by loadEditorLanguage (main.ts) before Angular boots.
+  language: EditorLanguage = (window as any).editorLanguage || { code: 'en', label: 'EN', name: 'English', dir: 'ltr' };
+  languages: EditorLanguage[] = (window as any).editorLanguages || [this.language];
+  setLanguage = setEditorLanguage;
   validSession: boolean;
   user_id: string = localStorage.getItem('user_id');
   private childValue: string;
@@ -66,10 +73,11 @@ export class AppComponent implements OnInit, OnDestroy {
     private appConfigService: AppConfigService,
     private permissionService: NgxPermissionsService,
     private processMonitorService:ProcessMonitorService,
-    public dialog: MatDialog
+    public dialog: MatDialog,
+    private appDialog: AppDialogService
   ) {
     translate.setDefaultLang('translation');
-    translate.use('translation');
+    translate.use(translationFile(this.language.code));
     this.mobileQuery = media.matchMedia('(max-width: 600px)');
     this.mobileQuery.addEventListener('change', (event => this.snav.opened = !event.matches));
     this._mobileQueryListener = () => changeDetectorRef.detectChanges();
@@ -126,7 +134,6 @@ export class AppComponent implements OnInit, OnDestroy {
         this.router.navigate(['/login']);
       }
     });
-    this.window.translation = await this.appConfigService.getTranslations();
     this.processMonitorService.change.subscribe((isDone) => {
       if (this.processMonitorService.processes.length === 0) {
         this.dialog.closeAll()
@@ -142,12 +149,18 @@ export class AppComponent implements OnInit, OnDestroy {
     })
     let appStartProcess = this.processMonitorService.start('init', "App starting...")
     if (window.location.href.includes('/app/group')) {
-      const appConfig = await this.appConfigService.getAppConfig(window.location.pathname.split('/')[2]);
-      // Use experimental mode in Tangy Form that only captures the properties of inputs that have changed from their original state in the form.
-      if (appConfig.saveLessFormData) {
-        window['useShrinker'] = true
+      const groupId = window.location.pathname.split('/')[2];
+      try {
+        // Renews the session cookie, which may predate this group or the user's access to it.
+        await this.authenticationService.getUserGroupPermissionsByGroupName(groupId);
+        const appConfig = await this.appConfigService.getAppConfig(groupId);
+        // Use experimental mode in Tangy Form that only captures the properties of inputs that have changed from their original state in the form.
+        if (appConfig.saveLessFormData) {
+          window['useShrinker'] = true
+        }
+      } finally {
+        this.processMonitorService.stop(appStartProcess.id)
       }
-      this.processMonitorService.stop(appStartProcess.id)
     } else {
       // Animate the start of the app.
       setTimeout(() => this.processMonitorService.stop(appStartProcess.id), 500)
@@ -159,13 +172,13 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   async sessionTimeoutCheck() {
-    const token = localStorage.getItem('token');
-    const claims = JSON.parse(atob(token.split('.')[1]));
-    const expiryTimeInMs = claims['exp'] * 1000;
+    // The token is httpOnly now and unreadable from JS; the expiry is stored separately at login.
+    const expiryTimeInMs = parseInt(localStorage.getItem('token_exp') || '0', 10);
+    if (!expiryTimeInMs) { return; }
     const minutesBeforeExpiry = expiryTimeInMs - (15 * 60 * 1000); // warn 15 minutes before expiry of token
     if (Date.now() >= minutesBeforeExpiry && !this.isConfirmDialogActive) {
       this.isConfirmDialogActive = true;
-      const extendSession = confirm(_TRANSLATE('You are about to be logged out from Tangerine. Should we extend your session?'));
+      const extendSession = await this.appDialog.confirm(_TRANSLATE('You are about to be logged out from Tangerine. Should we extend your session?'));
       if (extendSession) {
         await this.authenticationService.extendUserSession();
         this.isConfirmDialogActive = false;

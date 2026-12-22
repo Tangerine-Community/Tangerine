@@ -6,38 +6,19 @@ import { MenuService } from './../../shared/_services/menu.service';
 import { HttpClient } from '@angular/common/http';
 import { TangyFormService } from './../../tangy-forms/tangy-form.service';
 import { GroupDevicesService } from './../services/group-devices.service';
+import { escapeHtml } from '../../shared/html-escape';
+import { editDeviceDialogMarkup, generateDevicesDialogMarkup } from './device-dialog-markup';
 import { Component, OnInit, ViewChild, ElementRef, Input } from '@angular/core';
 import { GroupDevice } from '../classes/group-device.class';
 import { TangerineForm } from 'src/app/shared/_classes/tangerine-form.class';
 import {TangyFormResponseModel} from 'tangy-form/tangy-form-response-model.js'
 import { Loc } from 'tangy-form/util/loc.js';
 import * as qrcode from 'qrcode-generator-es6';
-import * as moment from 'moment'
+import moment from 'moment'
 import * as XLSX from "xlsx";
 import { UAParser } from 'ua-parser-js';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
-const template__calculateDownSyncSizeFunction = `
-  window.calculateDownSyncSize = async function() {
-    const locationIds = Object.keys(inputs).reduce((locationIds, variableName) => {
-      return inputs[variableName].tagName === 'TANGY-LOCATION' && 
-        variableName.includes('sync_location') &&
-        inputs[variableName].value &&
-        inputs[variableName].value.length > 0
-          ? [...locationIds, inputs[variableName].value[inputs[variableName].value.length - 1].value]
-          : locationIds
-    }, [])
-    let totalNumberOfDownSyncDocs = 0
-    for (let locationId of locationIds) {
-      const numberOfDownSyncDocsForLocation = parseInt(await (await fetch('downSyncDocCountByLocationId/' + locationId)).text())
-      totalNumberOfDownSyncDocs += numberOfDownSyncDocsForLocation
-    }
-    alert('Estimated total number of docs to sync down is ' + totalNumberOfDownSyncDocs.toString() + '.')
-  }
-`
-
-const template__calculateDownSyncSizeButton = `
-  <paper-button onclick="window.calculateDownSyncSize()" style="background: #f26f10; color: #FFF">Calculate down-sync size</paper-button>
-`
 
 
 interface LocationNode {
@@ -65,6 +46,7 @@ interface UserField {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-group-devices',
   templateUrl: './group-devices.component.html',
   styleUrls: ['./group-devices.component.css']
@@ -82,7 +64,7 @@ export class GroupDevicesComponent implements OnInit {
   flatLocationList
   locationFilter:Array<LocationNode> = []
   tab = 'TAB_USERS'
-  devicesDisplayedColumns = ['id', 'description', 'assigned-location', 'sync-location', 'claimed', 'registeredOn', 'syncedOn', 'updatedOn', 'version', 'tagVersion', 'tangerineVersion', 'encryptionLevel', 'errorMessage', 'dbDocCount',  'localDocsForLocation', 'storageAvailable', 'network', 'os', 'browserVersion', 'star']
+  devicesDisplayedColumns = ['id', 'description', 'assigned-location', 'sync-location', 'claimed', 'locked', 'registeredOn', 'syncedOn', 'updatedOn', 'version', 'tagVersion', 'tangerineVersion', 'encryptionLevel', 'errorMessage', 'dbDocCount',  'localDocsForLocation', 'storageAvailable', 'network', 'os', 'browserVersion', 'star']
 
   @Input('groupId') groupId:string
   @ViewChild('dialog', {static: true}) dialog: ElementRef;
@@ -96,12 +78,13 @@ export class GroupDevicesComponent implements OnInit {
     private httpClient:HttpClient,
     private groupsService:GroupsService,
     private groupDevicesService:GroupDevicesService,
+    private appDialog: AppDialogService
   ) { }
 
   async ngOnInit() {
     this.breadcrumbs = [
       <Breadcrumb>{
-        label: 'Devices',
+        label: _TRANSLATE('Devices'),
         url: 'devices'
       }
     ]
@@ -234,7 +217,7 @@ export class GroupDevicesComponent implements OnInit {
         try {
           assignedLocation = device.assignedLocation?.value.map(value => `<b>${value.level}</b>: ${this.flatLocationList.locations.find(node => node.id === value.value).label}`).join('<br>')
         } catch (e) {
-          assignedLocation = "Location lookup error with " + JSON.stringify(device.assignedLocation.value)
+          assignedLocation = _TRANSLATE('Location lookup error with') + ' ' + JSON.stringify(device.assignedLocation.value)
           console.log("Cannot coerce assignedLocation for " + JSON.stringify(device.assignedLocation.value))
         }
         try {
@@ -279,7 +262,7 @@ export class GroupDevicesComponent implements OnInit {
     if (device.replicationStatus) {
       window['dialog'].innerHTML = `
     <paper-dialog-scrollable>
-      ${JSON.stringify(device.replicationStatus)}
+      ${escapeHtml(JSON.stringify(device.replicationStatus))}
     </paper-dialog-scrollable>
     `
     } else if (device.replicationStatuses) {
@@ -294,7 +277,7 @@ export class GroupDevicesComponent implements OnInit {
         '  vertical-align: top;\n  display: inline-block; margin-bottom: 5px;\n' +
         '}</style><table class="syncLog">';
       replicationStatusesReversed.forEach(status => {
-        output = output + "<tr><td><strong>" + moment(status.syncCouchdbServiceEndime).format("YYYY-MM-DD HH:mm:SS") + "</strong></td></tr><tr><td><pre>" + JSON.stringify(status, null, 2) + "</pre></td></tr>"
+        output = output + "<tr><td><strong>" + moment(status.syncCouchdbServiceEndime).format("YYYY-MM-DD HH:mm:SS") + "</strong></td></tr><tr><td><pre>" + escapeHtml(JSON.stringify(status, null, 2)) + "</pre></td></tr>"
       })
       output = output + "</table>"
       window['dialog'].innerHTML = `
@@ -323,6 +306,28 @@ export class GroupDevicesComponent implements OnInit {
     this.update()
   }
 
+  /**
+   * Improved SP1 (feat/sp1-two-way-sync) — lock a device. Default drain-then-lock policy grants
+   * the device one final push-only drain before full cut-off, so no local data is lost.
+   * A locked device is refused at sync-session start (423) — see sync-session-v2.controller.
+   */
+  async lockDevice(deviceId:string) {
+    if (!await this.appDialog.confirm(_TRANSLATE('Lock this device? It will get one final drain-then-lock sync, then be refused until unlocked.'))) { return }
+    await this.groupDevicesService.lockDevice(this.groupId, deviceId, { policy: 'drainThenLock' })
+    this.update()
+  }
+
+  async lockDeviceImmediate(deviceId:string) {
+    if (!await this.appDialog.confirm(_TRANSLATE('Immediately lock this device with NO final drain? Unsynced local records will not be recoverable via sync. Use for lost/stolen devices.'))) { return }
+    await this.groupDevicesService.lockDevice(this.groupId, deviceId, { policy: 'immediate' })
+    this.update()
+  }
+
+  async unlockDevice(deviceId:string) {
+    await this.groupDevicesService.unlockDevice(this.groupId, deviceId)
+    this.update()
+  }
+
   getDeviceRegistrationCode(deviceId:string) {
     const device = this.deviceInfos.find(deviceInfo => deviceInfo._id === deviceId)
     const qr = new qrcode.default(0, 'H')
@@ -336,133 +341,7 @@ export class GroupDevicesComponent implements OnInit {
   async editDevice(deviceId:string) {
     const locationList = <any>await this.httpClient.get('./assets/location-list.json').toPromise()
     const device = await this.groupDevicesService.getDevice(this.groupId, deviceId)
-    const maxSyncLocations = 20
-    const syncLocations = []
-    let i = 0
-    while (i < maxSyncLocations) {
-      syncLocations.push(device.syncLocations[i]
-        ? device.syncLocations[i]
-        : null
-      )
-      i++
-    }
-    window['dialog'].innerHTML = `
-      <paper-dialog-scrollable>
-        <h2>Device Settings</h2>
-        <tangy-form>
-          <tangy-form-item id="edit-device" 
-            on-open="
-              ${template__calculateDownSyncSizeFunction}
-            "
-            on-change="
-              const locationsLevels = [ ${locationList.locationsLevels.map(level => `'${level}'`).join(',')} ]
-              ${syncLocations.map((syncLocation, i) => `
-                if (getValue('sync_location__show_levels__${i}')) {
-                  inputs.sync_location__${i}.setAttribute('show-levels', locationsLevels.slice(0, locationsLevels.indexOf(getValue('sync_location__show_levels__${i}'))+1).join(','))
-                }
-              `).join('')}
-            "
-          >
-            <style>
-              .device-settings-list {
-                vertical-align: top;
-                font-size: larger;
-                font-weight: bold ;
-              }
-              .device-settings-list-element {
-                vertical-align: top;
-                padding-top: 40px;
-              }
-              table {
-                  margin-left: 1em;
-              }
-            </style>
-            <table>
-              <tr><td class="device-settings-list">ID</td><td>${device._id}</td></tr>
-              <tr><td class="device-settings-list">Token</td><td>${device.token}</td></tr>
-              <tr><td class="device-settings-list">Claimed</td><td>${device.claimed ? 'Yes' : 'No'}</td></tr>
-            </table>
-            <tangy-input name="description" label="Device description" value="${device.description ? device.description : ''}"></tangy-input>
-            <tangy-checkbox 
-              name="reconfigure_assigned_location"
-              label="Reconfigure assigned location"
-              hint-text="Warning: Reconfiguring assigned location will not take affect on the Device until this Device record is Reset and then the app is reinstalled on the Tablet."
-            >
-            </tangy-checkbox>
-            <tangy-location
-              name="assigned_location"
-              label="Assign device to location at which location?"
-              hint-text="This determines the default location metadata for syncing that is applied to a new Case. Your forms may reassign a Case, see change-location-of-case form in the case-module content set for an example."
-              disable-if="!getValue('reconfigure_assigned_location')"
-              show-levels='${locationList.locationsLevels.join(',')}'
-              ${device.assignedLocation && device.assignedLocation.value ? `
-                value='${JSON.stringify(device.assignedLocation.value)}'
-              ` : ''}
-            >
-            </tangy-location>
-            <tangy-checkbox 
-              name="reconfigure_sync"
-              label="Reconfigure sync"
-              hint-text="Warning: Reconfiguring sync will result in the device deleting all of its data and downloading everything given the new sync settings."
-            >
-            </tangy-checkbox>
-            <tangy-select
-              name="number_of_sync_locations"
-              label="Number of locations to sync to"
-              disable-if="!getValue('reconfigure_sync')"
-              value="${device.syncLocations.length ? device.syncLocations.length : 0}"
-            >
-              ${syncLocations.map((syncLocation, i) => `
-                <option value=${i+1}>${i+1}</option>
-              `).join('')}
-            </tangy-select>
-            ${syncLocations.map((syncLocation, i) => `
-              <tangy-box
-                name="sync_location__title__${i}"
-                disable-if="!getValue('reconfigure_sync')"
-                show-if="parseInt(getValue('number_of_sync_locations'))-1 >= ${i}"
-              >
-                <h2 style="padding: 0px; margin: 0px;">Sync Location ${i+1}</h2>
-              </tangy-box>
-              <tangy-radio-buttons
-                label="Sync device to location at which level?"
-                name="sync_location__show_levels__${i}"
-                disable-if="!getValue('reconfigure_sync')"
-                show-if="parseInt(getValue('number_of_sync_locations'))-1 >= ${i}"
-                ${syncLocations && syncLocations[i] && syncLocations[i].showLevels ? `
-                  value='${
-                    JSON.stringify(
-                      locationList.locationsLevels.map(level => {
-                        return {
-                          name: level,
-                          value: level === syncLocations[i].showLevels.slice(-1)[0] ? 'on' : ''
-                        }
-                      })
-                    )
-                  }'
-                ` : ''}
-              >
-                ${locationList.locationsLevels.map(level => `
-                  <option value="${level}">${level}</option>
-                `).join('')}
-              </tangy-radio-buttons>
-              <tangy-location
-                disable-if="!getValue('reconfigure_sync')"
-                name="sync_location__${i}"
-                show-if="parseInt(getValue('number_of_sync_locations'))-1 >= ${i}"
-                label="Sync device to which location?"
-                ${syncLocations && syncLocations[i] && syncLocations[i].value ? `
-                  show-levels='${syncLocations[i].showLevels.join(',')}'
-                  value='${JSON.stringify(syncLocations[i].value)}'
-                ` : ''}
-              >
-              </tangy-location>
-            `).join('')}
-            ${template__calculateDownSyncSizeButton}
-          </tangy-form-item>
-        </tangy-form>
-      </paper-dialog-scrollable>
-    `
+    window['dialog'].innerHTML = editDeviceDialogMarkup(device, locationList.locationsLevels)
     window['dialog'].querySelector('tangy-form').addEventListener('submit', async (event) => {
       const inputs = event.target.inputs
       device.description = inputs.find(input => input.name === 'description').value
@@ -493,104 +372,7 @@ export class GroupDevicesComponent implements OnInit {
 
   async generateDevices() {
     const locationList = <any>await this.httpClient.get('./assets/location-list.json').toPromise()
-    const maxSyncLocations = 20
-    // Set up an array of blank syncLocations for the template to iterate over.
-    const syncLocations = []
-    let i = 0
-    while (i < maxSyncLocations) {
-      syncLocations.push(null)
-      i++
-    }
-    window['dialog'].innerHTML = `
-    <paper-dialog-scrollable>
-      <tangy-form>
-        <tangy-form-item id="edit-device" 
-        on-open="
-          ${template__calculateDownSyncSizeFunction}
-        "
-        on-change="
-          const locationsLevels = [ ${locationList.locationsLevels.map(level => `'${level}'`).join(',')} ]
-          ${syncLocations.map((syncLocation, i) => `
-            if (getValue('sync_location__show_levels__${i}')) {
-              inputs.sync_location__${i}.setAttribute('show-levels', locationsLevels.slice(0, locationsLevels.indexOf(getValue('sync_location__show_levels__${i}'))+1).join(','))
-            }
-          `).join('')}
-        ">
-          <style>
-            .device-settings-list {
-              vertical-align: top;
-              font-size: larger;
-              font-weight: bold ;
-            }
-            .device-settings-list-element {
-              vertical-align: top;
-              padding-top: 40px;
-            }
-            table {
-                margin-left: 1em;
-            }
-          </style>
-          <tangy-input name="number_of_devices" value="1" label="Number of devices to generate" type="number" required></tangy-input>
-          <tangy-input name="description" label="Device description"></tangy-input>
-          <tangy-location
-            name="assigned_location"
-            label="Assign device to location at which location?"
-            hint-text="This determines the default location metadata for syncing that is applied to a new Case. Your forms may reassign a Case, see change-location-of-case form in the case-module content set for an example."
-            show-levels='${locationList.locationsLevels.join(',')}'
-          >
-          </tangy-location>
-          <tangy-select
-            name="number_of_sync_locations"
-            label="Number of locations to sync to"
-            value="1"
-          >
-            ${syncLocations.map((syncLocation, i) => `
-              <option value=${i+1}>${i+1}</option>
-            `).join('')}
-          </tangy-select>
-          ${syncLocations.map((syncLocation, i) => `
-            <tangy-box
-              name="sync_location__title__${i}"
-              show-if="parseInt(getValue('number_of_sync_locations'))-1 >= ${i}"
-            >
-              <h2 style="padding: 0px; margin: 0px;">Sync Location ${i+1}</h2>
-            </tangy-box>
-            <tangy-radio-buttons
-              label="Sync device to location at which level?"
-              name="sync_location__show_levels__${i}"
-              show-if="parseInt(getValue('number_of_sync_locations'))-1 >= ${i}"
-              ${syncLocations && syncLocations[i] && syncLocations[i].showLevels ? `
-                value='${
-                  JSON.stringify(
-                    locationList.locationsLevels.map(level => {
-                      return {
-                        name:level,value:level === syncLocations[i].showLevels.slice(-1)[0] ? 'on' : ''
-                      }
-                    })
-                  )
-                }'
-              ` : ''}
-            >
-              ${locationList.locationsLevels.map(level => `
-                <option value="${level}">${level}</option>
-              `).join('')}
-            </tangy-radio-buttons>
-            <tangy-location
-              name="sync_location__${i}"
-              show-if="parseInt(getValue('number_of_sync_locations'))-1 >= ${i}"
-              label="Sync device to which location?"
-              ${syncLocations && syncLocations[i] && syncLocations[i].value ? `
-                show-levels='${syncLocations[i].showLevels.join(',')}'
-                value='${JSON.stringify(syncLocations[i].value)}'
-              ` : ''}
-            >
-            </tangy-location>
-          `).join('')}
-          ${template__calculateDownSyncSizeButton}
-        </tangy-form-item>
-      </tangy-form>
-    </paper-dialog-scrollable>
-    `
+    window['dialog'].innerHTML = generateDevicesDialogMarkup(locationList.locationsLevels)
     window['dialog'].querySelector('tangy-form').addEventListener('submit', async (event) => {
       const numberOfDevicesToGenerate = parseInt(event.target.inputs.find(input => input.name === 'number_of_devices').value) 
       const assignedLevels = event.target.inputs.find(input => input.name === 'assigned_location').showLevels.split(',')

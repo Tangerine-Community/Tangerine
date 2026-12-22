@@ -3,6 +3,7 @@ import { UserService } from 'src/app/shared/_services/user.service';
 import { FormInfo } from 'src/app/tangy-forms/classes/form-info.class';
 import { TangyFormResponse } from 'src/app/tangy-forms/tangy-form-response.class';
 import { TangyFormsInfoService } from 'src/app/tangy-forms/tangy-forms-info-service';
+import { isUnlistedForm } from 'src/app/tangy-forms/form-listing';
 import { VariableService } from './variable.service';
 
 @Injectable({
@@ -32,7 +33,7 @@ export class ActivityService {
 
   async saveActivity(doc:any) {
     const formInfo = this.formsInfo.find(formInfo => formInfo.id === doc.form.id)
-    if (!formInfo.searchSettings?.shouldIndex) return
+    if (!formInfo.searchSettings?.shouldIndex || isUnlistedForm(formInfo)) return
     if (this.recentActivity.includes(doc._id)) {
       this.recentActivity.splice(this.recentActivity.indexOf(doc._id), 1)
       this.recentActivity.unshift(doc._id)

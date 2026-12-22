@@ -1,5 +1,6 @@
 import { sharedStyles } from './shared-styles.js'
 import * as Jsondiffpatch from 'jsondiffpatch'
+import * as JsondiffpatchHtmlFormatter from 'jsondiffpatch/formatters/html'
 var jsondiffpatch = Jsondiffpatch.create({});
 import { LitElement, html } from 'lit-element'
 import { unsafeHTML } from 'lit-html/directives/unsafe-html';
@@ -107,7 +108,7 @@ class DataLog extends LitElement {
             <td class="diff">
               ${this.selection.diff ? html`
                 <h2>Diff for Conflict ${this.selection._id}</h2>
-                ${unsafeHTML(Jsondiffpatch.formatters.html.format(this.selection.diff, this.selection.originalDoc))}
+                ${unsafeHTML(JsondiffpatchHtmlFormatter.format(this.selection.diff, this.selection.originalDoc))}
               ` : ``}
             </td>
           </table>

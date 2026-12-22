@@ -7,6 +7,7 @@ import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.
 import { _TRANSLATE } from 'src/app/shared/translation-marker';
 
 @Component({
+  standalone: false,
   selector: 'app-new-case',
   templateUrl: './new-case.component.html',
   styleUrls: ['./new-case.component.css'],

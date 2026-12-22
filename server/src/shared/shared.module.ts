@@ -1,6 +1,7 @@
 import { GroupResponsesService } from './services/group-responses/group-responses.service';
 import { GroupDeviceService } from './services/group-device/group-device.service';
-import {Module, HttpService, HttpModule} from '@nestjs/common';
+import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 import { GroupService } from './services/group/group.service';
 import { TangerineConfigService } from './services/tangerine-config/tangerine-config.service';
 import { ClientUserService } from './services/client-user/client-user.service';

@@ -18,6 +18,7 @@ const NotificationTypeIconMap = {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-case-notifications',
   templateUrl: './case-notifications.component.html',
   styleUrls: ['./case-notifications.component.css']

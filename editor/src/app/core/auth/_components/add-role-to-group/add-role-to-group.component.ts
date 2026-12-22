@@ -7,6 +7,7 @@ import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.
 import { ProcessMonitorService } from 'src/app/shared/_services/process-monitor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-add-role-to-group',
   templateUrl: './add-role-to-group.component.html',
   styleUrls: ['./add-role-to-group.component.css']
@@ -40,7 +41,7 @@ export class AddRoleToGroupComponent implements OnInit {
       }
     ];
     this.groupId = this.route.snapshot.paramMap.get('groupId');
-    const permissions = await this.authenticationService.getPermissionsList();
+    const permissions = await this.authenticationService.getGroupPermissionsList(this.groupId);
     this.permissionsList = permissions['groupPermissions'].sort();
   }
 
@@ -57,11 +58,17 @@ export class AddRoleToGroupComponent implements OnInit {
     }
   }
   async submit() {
-    const process = this.processMonitorService.start('addRoleSaving', 'Saving role...')
+    const process = this.processMonitorService.start('addRoleSaving', _TRANSLATE('Saving role...'))
     const data = { role: this.newRole, permissions: this.groupPermissions };
-    await this.authenticationService.addNewRoleToGroup(this.groupId, data);
-    this.errorHandler.handleError('Role Added to Group Successfully');
-    this.router.navigate([`groups/${this.groupId}/configure/security`]);
-    this.processMonitorService.stop(process.id)
+    try {
+      // The service has already shown why a failed save failed; stay on the screen.
+      await this.authenticationService.addNewRoleToGroup(this.groupId, data);
+      this.errorHandler.handleError('Role Added to Group Successfully');
+      this.router.navigate([`groups/${this.groupId}/configure/security`]);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.processMonitorService.stop(process.id)
+    }
   }
 }

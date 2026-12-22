@@ -1,8 +1,9 @@
+import { isArchived, markArchived, clearArchived } from '../../shared/_services/is-archived';
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {FormMetadata} from '../form-metadata';
 import {StudentResult} from '../reports/student-grouping-report/student-result';
-import {Feedback} from '../feedback';
+import {Feedback, FEEDBACK_ALL_PERCENTILES, FEEDBACK_ALL_FORM_ITEMS} from '../feedback';
 import {ClassGroupingReport} from '../reports/student-grouping-report/class-grouping-report';
 import {ClassUtils} from '../class-utils';
 import {UserService} from '../../shared/_services/user.service';
@@ -13,15 +14,22 @@ import {TangyFormResponse} from "../../tangy-forms/tangy-form-response.class";
 import {VariableService} from "../../shared/_services/variable.service";
 import {DateTime} from "luxon";
 import {sanitize} from "sanitize-filename-ts";
+import { v4 as UUID } from 'uuid';
 import {Subject} from "rxjs";
 import {ClassFormService} from "./class-form.service";
 import {AppConfigService} from "../../shared/_services/app-config.service";
+import {preserveProvenance} from "./preserve-provenance";
+import {FeedbackService} from "../../shared/_services/feedback.service";
+import {isRepeat, poolSittings} from "./repeat-sittings";
+import {itemPercentage} from "./scoring-triplet";
+import {statusRole} from "./attendance-rules";
+import {gradeStreamChoices, classesInStream, gradeTitle} from "./grade-streams";
 // import Stats from 'stats-lite';
 
-// A dummy function so TS does not complain about our use of emit in our pouchdb queries.
-const emit = (key, value) => {
-  return true;
-};
+// Ambient only. Must NOT be a real `const`: esbuild minifies the name (e.g. to `Rc`)
+// and map functions stored via `.toString()` would leak the renamed identifier,
+// throwing `ReferenceError` when PouchDB runs the map.
+declare const emit: (key: any, value?: any) => any;
 @Injectable()
 export class DashboardService {
 
@@ -31,7 +39,8 @@ export class DashboardService {
     private tangyFormsInfoService : TangyFormsInfoService,
     private variableService: VariableService,
     private classFormService: ClassFormService,
-    private appConfigService: AppConfigService
+    private appConfigService: AppConfigService,
+    private feedbackService: FeedbackService
   ) {}
 
   db: UserDatabase;
@@ -51,11 +60,146 @@ export class DashboardService {
   // public readonly enabledClasses$: BehaviorSubject<any> = new BehaviorSubject(this.getEnabledClasses());
   public readonly enabledClasses$: Subject<any> = new Subject();
   public readonly selectedClass$: Subject<any> = new Subject();
-  public readonly selectedCurriculumId$: Subject<any> = new Subject();
 
   async getUserDB() {
     return await this.userService.getUserDatabase();
   }
+
+  /** Load the optional class-curriculum-list.json for Grade→Subject→Form mapping. */
+  private classCurriculumListCache: any = undefined;
+  async getClassCurriculumList(): Promise<any | null> {
+    if (this.classCurriculumListCache !== undefined) {
+      return this.classCurriculumListCache;
+    }
+    try {
+      const list = await this.http.get('./assets/locations/class-curriculum-list.json').toPromise();
+      this.classCurriculumListCache = list;
+      return list;
+    } catch (e) {
+      this.classCurriculumListCache = null; // file not present — fallback to legacy
+    }
+    return this.classCurriculumListCache;
+  }
+
+  // Group annotations (order, intake, markerColor) from the curriculum list; all optional, reported as-is.
+  // Absent is undefined, not false: only an explicit false means "the list says no".
+  // Indexed by both group node id and subject formId (older classes carry only the curriculum forms).
+
+  private groupAnnotationIndex: Map<string, any> = undefined;
+
+  /**
+   * Forget the annotation index so the next read rebuilds it from the list on disk.
+   * Needed because a content update replaces the list under a running app.
+   */
+  invalidateGroupAnnotations(): void {
+    this.groupAnnotationIndex = undefined;
+  }
+
+  /** Build the id → annotation index once, from the already-cached list. */
+  private async ensureGroupAnnotations(): Promise<Map<string, any>> {
+    if (this.groupAnnotationIndex !== undefined) { return this.groupAnnotationIndex; }
+    const index = new Map<string, any>();
+    const list = await this.getClassCurriculumList();
+    const grades = (list && list.locations) || {};
+    Object.keys(grades).forEach(gradeKey => {
+      const grade = grades[gradeKey] || {};
+      const groups = grade.children || {};
+      Object.keys(groups).forEach(groupKey => {
+        const group = groups[groupKey] || {};
+        const annotation = {
+          groupId: group.id || groupKey,
+          groupLabel: group.label,
+          gradeId: grade.id || gradeKey,
+          gradeLabel: grade.label,
+          // Only what the list actually declares. `undefined` is a valid, meaningful value.
+          order: typeof group.order === 'number' ? group.order : undefined,
+          intake: typeof group.intake === 'boolean' ? group.intake : undefined,
+          markerColor: group.markerColor || undefined,
+          // Groups declaring the same set within one grade are ALTERNATIVES -- a child holds at most
+          // one at a time. Parallel subject groups declare nothing and stay independent, which is the
+          // correct default. Interpreted in exactly one place: the placement fold.
+          exclusiveSet: typeof group.exclusiveSet === 'string' && group.exclusiveSet
+            ? group.exclusiveSet : undefined,
+          subjectOrder: 0
+        };
+        index.set(annotation.groupId, annotation);
+        Object.keys(group.children || {}).forEach((subjectKey, i) => {
+          const subject = group.children[subjectKey] || {};
+          // The subject's own place under its group, so two subjects of one group keep a
+          // stable order relative to each other.
+          const perSubject = Object.assign({}, annotation, { subjectOrder: i });
+          index.set(subjectKey, perSubject);
+          // Grades can share a formId; the first grade to claim it wins.
+          // Fine for annotations (same rung in both), so never resolve a grade from a formId.
+          if (subject.formId && !index.has(subject.formId)) { index.set(subject.formId, perSubject); }
+        });
+      });
+    });
+    this.groupAnnotationIndex = index;
+    return index;
+  }
+
+  /**
+   * The list's annotations for a group node id, a subject node id, or a curriculum formId.
+   * Returns null when the list is absent or says nothing about this id — which is the
+   * normal case for a deployment that never wrote the optional fields.
+   */
+  async getGroupAnnotation(id: string): Promise<any | null> {
+    if (!id) { return null; }
+    const index = await this.ensureGroupAnnotations();
+    return index.get(id) || null;
+  }
+
+  /**
+   * Copy the declared annotations onto an object, OMITTING every field the list did not
+   * state. Assigning `undefined` would make `'order' in subject` true and read as "declared
+   * but empty" to a caller checking presence.
+   */
+  async annotateWithGroup(target: any, id: string): Promise<any> {
+    const a = await this.getGroupAnnotation(id);
+    if (!a) { return target; }
+    if (a.groupId !== undefined) { target.groupId = a.groupId; }
+    if (a.groupLabel !== undefined) { target.groupLabel = a.groupLabel; }
+    if (a.order !== undefined) { target.order = a.order; }
+    // Only alongside a declared group order, since on its own it orders nothing.
+    if (a.order !== undefined) { target.subjectOrder = a.subjectOrder; }
+    if (a.intake !== undefined) { target.intake = a.intake; }
+    if (a.markerColor !== undefined) { target.markerColor = a.markerColor; }
+    if (a.exclusiveSet !== undefined) { target.exclusiveSet = a.exclusiveSet; }
+    return target;
+  }
+
+  /**
+   * The exclusive set a group node belongs to, as `{ setKey, order }`, or null (independent group).
+   * Scoped to the grade: set names repeat across grades. Takes a group node id only, never a formId.
+   */
+  async exclusiveSetOf(groupNodeId: string): Promise<{ setKey: string, order: number | null } | null> {
+    const a = await this.getGroupAnnotation(groupNodeId);
+    if (!a || !a.exclusiveSet || a.groupId !== groupNodeId) { return null; }
+    return {
+      setKey: `${a.gradeId}::${a.exclusiveSet}`,
+      order: typeof a.order === 'number' ? a.order : null
+    };
+  }
+
+  /**
+   * Sort by the list's declared order, leaving anything undeclared in its existing
+   * relative position AFTER what is declared. A list that annotates only some of its
+   * groups must not push the rest to the front.
+   */
+  sortByDeclaredOrder<T extends { order?: number, subjectOrder?: number }>(items: T[]): T[] {
+    const rank = (x: any) => (typeof x.order === 'number'
+      ? x.order * 1000 + (typeof x.subjectOrder === 'number' ? x.subjectOrder : 0)
+      : Number.MAX_SAFE_INTEGER);
+    return (items || [])
+      .map((item, i) => ({ item, i }))
+      .sort((a, b) => (rank(a.item) - rank(b.item)) || (a.i - b.i))
+      .map(x => x.item);
+  }
+
+  // The header derives Grade/Class from class-registration docs and Subject from each class's `curriculum`
+  // (see getGradesFromClasses / getClassesForGrade); the curriculum list still feeds form options and grade labels.
+
 
   async getFormList() {
     const formList: Array<FormMetadata> = await this.http.get<Array<FormMetadata>>('./assets/forms.json')
@@ -63,9 +207,24 @@ export class DashboardService {
     return formList;
   }
 
+  /**
+   * A curriculum's form.html, fetched at most once per session.
+   * Caches the in-flight promise, not the text, so parallel report reads share one fetch.
+   * Assets are immutable within a release, so the cache cannot go stale.
+   */
+  private curriculaForms: Map<string, Promise<string>> = new Map();
+
   async getCurriculaForms(curriculum) {
-    const formHtml =  await this.http.get(`./assets/${curriculum}/form.html`, {responseType: 'text'}).toPromise();
-    return formHtml;
+    let pending = this.curriculaForms.get(curriculum);
+    if (!pending) {
+      pending = this.http.get(`./assets/${curriculum}/form.html`, {responseType: 'text'}).toPromise() as Promise<string>;
+      // A cached rejection would be the same never-retries latch that zeroes the group listing:
+      // fail once while the views are rebuilding and every later read gets that failure back
+      // without touching the network. Drop the entry so the next caller tries again.
+      pending.catch(() => { this.curriculaForms.delete(curriculum); });
+      this.curriculaForms.set(curriculum, pending);
+    }
+    return pending;
   }
 
   async getMyClasses() {
@@ -78,9 +237,10 @@ export class DashboardService {
   }
 
   async getEnabledClasses() {
+    await this.getClassCurriculumList();
     const classes = await this.getMyClasses();
     const enabledClasses = classes.map(klass => {
-      if ((klass.doc.items[0].inputs.length > 0) && (!klass.doc.archive)) {
+      if ((klass.doc.items[0].inputs.length > 0) && (!isArchived(klass.doc))) {
         return klass
       }
     });
@@ -137,7 +297,9 @@ export class DashboardService {
       }))
       .rows
       .map(row => row.doc)
-    return curriculumResponsesForClass.find(response => response.metadata.studentRegistrationDoc.id === studentId)
+    // The child's MAIN record. A re-sit record names the same child, form and class, and must never be
+    // mistaken for it -- the next section sat would be written into the re-sit.
+    return curriculumResponsesForClass.find(response => !isRepeat(response) && response.metadata.studentRegistrationDoc.id === studentId)
   }
 
   clean = function(obj, deleteValue) {
@@ -155,17 +317,13 @@ export class DashboardService {
    * @param id
    */
   async archiveDoc(id) {
-    try {
-      this.db = await this.getUserDB();
-      const doc = await this.db.get(id);
-      doc.archive = true;
-      const lastModified = Date.now();
-      doc.lastModified = lastModified;
-      const result = await this.db.put(doc);
-      return result;
-    } catch (e) {
-      console.log('Error deleting document: ' + e);
-    }
+    // No catch: a write that does not land must reach the caller, never read as done.
+    this.db = await this.getUserDB();
+    const doc = await this.db.get(id);
+    markArchived(doc);
+    const lastModified = Date.now();
+    doc.lastModified = lastModified;
+    return await this.db.put(doc);
   }
 
   /**
@@ -173,17 +331,14 @@ export class DashboardService {
    * @param id
    */
   async enableDoc(id) {
-    try {
-      this.db = await this.getUserDB();
-      const doc = await this.db.get(id);
-      delete doc.archive
-      const lastModified = Date.now();
-      doc.lastModified = lastModified;
-      const result = await this.db.put(doc);
-      return result;
-    } catch (e) {
-      console.log('Error enabling document: ' + e);
-    }
+    // No catch: a write that does not land must reach the caller, never read as done.
+    this.db = await this.getUserDB();
+    const doc = await this.db.get(id);
+    // Both flags: `archived` alone (the editor's Archive button) also hides a class now.
+    clearArchived(doc);
+    const lastModified = Date.now();
+    doc.lastModified = lastModified;
+    return await this.db.put(doc);
   }
 
   /**
@@ -214,8 +369,9 @@ export class DashboardService {
       }
 
     }
-    // return Promise.all(transformedResults);
-    return transformedResults;
+    // One row per child and section, however many times it was sat: the latest sitting, with all of
+    // them on `sittings`. Every reader keyed results by child and section and let the last one win.
+    return poolSittings(transformedResults);
   }
 
   private populateTransformedResult(item, i: number, form, observation) {
@@ -417,6 +573,7 @@ export class DashboardService {
         startDatetime: observation.doc.startUnixtime,
         formIndex: i,
         _id: observation.doc._id,
+        repeatOf: observation.doc.repeatOf,
         itemCount: itemCount,
         studentId: studentId,
         lastModified: lastModified,
@@ -430,7 +587,8 @@ export class DashboardService {
         totalIncorrect: totalIncorrect,
         maxValueAnswer: maxValueAnswer,
         totalCorrect: totalCorrect,
-        scorePercentageCorrect: customScore ? customScore : scorePercentageCorrect,
+        // The form's own saved percentage wins over the recount above. See itemPercentage.
+        scorePercentageCorrect: customScore ? customScore : itemPercentage(item, scorePercentageCorrect),
         duration: duration,
         customScore: customScore
       };
@@ -489,7 +647,8 @@ export class DashboardService {
     for (const student of students) {
       const studentResults: StudentResult = new StudentResult();
       const student_name = this.getValue('student_name', student.doc)
-      const classId = this.getValue('classId', student.doc)
+      // Decorate with the class being reported on (outer `classId`), not the student's `classId` list,
+      // which would put another subject's class on this row.
       studentResults.id = student.id;
       studentResults.name = student_name
       studentResults.classId = classId
@@ -639,54 +798,26 @@ export class DashboardService {
     return classGroupReport;
   }
 
+  // Feedback: implemented in `shared/_services/feedback.service.ts`; these five are delegating wrappers.
+
   public calculatePercentile(score) {
-    let percentile;
-    if (score >= 80) {
-      percentile = 4;
-    } else if (score >= 60 && score <= 79) {
-      percentile = 3;
-         } else if (score >= 40 && score <= 59) {
-      percentile = 2;
-         } else if (score >= 20 && score <= 39) {
-      percentile = 1;
-         } else {
-      percentile = 0;
-         }
-    return percentile;
+    return this.feedbackService.calculatePercentile(score);
   }
 
   public calculatePercentileRange(percentile) {
-    let percentileRange;
-    if (percentile == 4) {
-      percentileRange = '80% - 100%';
-    } else if (percentile == 3) {
-      percentileRange = '60% - 79%';
-    } else if (percentile == 2) {
-      percentileRange = '40% - 59%';
-    } else if (percentile == 1) {
-      percentileRange = '20% - 39%';
-    } else if (percentile == 0) {
-      percentileRange = '0% - 19%';
-    }
-    return percentileRange;
+    return this.feedbackService.calculatePercentileRange(percentile);
+  }
+
+  public async getFeedbackItems(formId): Promise<Array<Feedback>> {
+    return await this.feedbackService.getFeedbackItems(formId);
+  }
+
+  public async getFeedbackList(percentile, curriculumId, itemId): Promise<Array<Feedback>> {
+    return await this.feedbackService.getFeedbackList(percentile, curriculumId, itemId);
   }
 
   public async getFeedback(percentile, curriculumId, itemId) {
-    let feedback: Feedback;
-    const forDefs = await this.getFormList();
-    const formMetadata: FormMetadata = forDefs.find(form => form.id === curriculumId);
-    if (formMetadata.feedbackItems) {
-      feedback = formMetadata.feedbackItems.find(item => item.formItem === itemId && String(item.percentile) === String(percentile));
-      if (feedback) {
-        const tpl = eval('`' + feedback.message + '`');
-        feedback.message = tpl;
-      } else {
-        feedback = new Feedback();
-        feedback.percentile = percentile;
-        feedback.message = 'No feedback available for this percentile.';
-      }
-    }
-    return feedback;
+    return await this.feedbackService.getFeedback(percentile, curriculumId, itemId);
   }
 
   /**
@@ -751,6 +882,18 @@ export class DashboardService {
 
   saveDoc = async (doc) => {
     this.db = await this.getUserDB()
+    // Stamp session bounds on registers: startUnixtime is set once (read from the persisted doc),
+    // endUnixtime on every save.
+    if (doc && (doc.type === 'attendance' || doc.type === 'behavior' || doc.type === 'scores')) {
+      const now = Date.now()
+      let startUnixtime = doc.startUnixtime
+      if (!startUnixtime) {
+        try { const cur = await this.db.get(doc._id); startUnixtime = cur.startUnixtime } catch (e) { /* new doc */ }
+      }
+      doc.startUnixtime = startUnixtime || now
+      doc.endUnixtime = now
+    }
+    await preserveProvenance(doc, this.db)
     return await this.db.put(doc);
   }
 
@@ -764,8 +907,7 @@ export class DashboardService {
    * @param randomId - the auto-generated id for the class - currentClass.metadata?.randomId.
    * @param searchDateRange - if true, endDate is set to one month before startDate.
    */
-  async searchDocs(type: string, currentClass, startDate: string, endDate: string, curriculumLabel: string, randomId: string, searchDateRange: boolean = true) {
-    let wildcardSearchString = '\uffff'
+  async searchDocs(type: string, currentClass, startDate: string, endDate: string, curriculumId: string, randomId: string, searchDateRange: boolean = true) {
     this.db = await this.getUserDB();
     if (!startDate) {
       startDate = DateTime.local().toISODate()
@@ -774,48 +916,21 @@ export class DashboardService {
       const lastMonth = DateTime.fromISO(startDate).minus({ months: 1 }).toISODate()
       endDate = searchDateRange ? lastMonth : startDate
     }
-    
-    const grade = this.getValue('grade', currentClass)
-    let searchStartKey: string, searchEndKey: string
-    if (curriculumLabel) {
-      if (startDate) {
-        if (startDate === '*') {
-          searchStartKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + sanitize(curriculumLabel.replace(/\s+/g, ''))
-          searchEndKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + sanitize(curriculumLabel.replace(/\s+/g, ''))
-        } else {
-          searchStartKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + sanitize(curriculumLabel.replace(/\s+/g, '')) + '-' + startDate
-          searchEndKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + sanitize(curriculumLabel.replace(/\s+/g, '')) + '-' + endDate
-        }
-        
-      } else {
-        searchStartKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + sanitize(curriculumLabel.replace(/\s+/g, ''))
-        searchEndKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + sanitize(curriculumLabel.replace(/\s+/g, ''))
-      }
-    } else {
-      if (startDate) {
-        if (startDate === '*') {
-          searchStartKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId
-          searchEndKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId
-        } else {
-          searchStartKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + startDate
-          searchEndKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + endDate
-        }
-      } else {
-        searchStartKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId
-        searchEndKey = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId
-      }
-    }
+    // Query teachRegisters keyed only on stable ids: [type, classId, curriculumId, reportDate]
+    // (ids, never labels). `randomId` is kept for signature compatibility but is not part of the key.
+    const classId = currentClass ? (currentClass._id || currentClass.id) : undefined
+    const cur = curriculumId || ''
+    // Date bounds (descending: startkey is the UPPER bound). startDate === '*'
+    // means "all dates for this type/class/curriculum".
+    const hi = startDate === '*' ? '\uffff' : startDate + '\uffff'
+    const lo = startDate === '*' ? '' : endDate
     const options = {
-      startkey: searchStartKey,
-      endkey: searchEndKey + wildcardSearchString,
+      startkey: [type, classId, cur, hi],
+      endkey: [type, classId, cur, lo],
+      descending: true,
       include_docs: true
     }
-    if (startDate) {
-      options['startkey'] = searchStartKey +  wildcardSearchString
-      options['endkey'] = searchEndKey
-      options['descending'] = true
-    }
-    const result = await this.db.allDocs(options);
+    const result = await this.db.query('tangy-class/teachRegistersByTypeClassCurriculumDate', options);
     return result.rows;
   }
 
@@ -826,18 +941,16 @@ export class DashboardService {
    * @param type
    * @param randomId - generated on the client when a class is created by the class-registration form.
    */
-  generateSearchableId(currentClass, curriculumLabel: string, type: string, randomId: string) {
-    let id: string;
+  generateSearchableId(currentClass, curriculumId: string, type: string, randomId: string) {
     const username = this.userService.getCurrentUser()
     const reportDate = DateTime.local().toISODate()
     const reportTime = DateTime.local().toISOTime()
     const grade = this.getValue('grade', currentClass)
-    if (!curriculumLabel) {
-      id = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + reportDate + '-' + sanitize(username) + '-' + reportTime
-    } else {
-      id = type + '-' + sanitize(grade.replace(/\s+/g, '')) + '-' + randomId + '-' + sanitize(curriculumLabel.replace(/\s+/g, '')) + '-' + reportDate + '-' + sanitize(username) + '-' + reportTime
-    }
-    return {reportDate, grade, reportTime, id};
+    // Opaque GUID id — carries NO free text. The `type-` prefix is a human hint
+    // only; records are found via the teachRegisters view (see searchDocs), keyed
+    // on the stable [type, classId, curriculumId, reportDate] fields on the doc.
+    const id = type + '-' + UUID()
+    return {reportDate, grade, reportTime, id, curriculumId: curriculumId || '', username};
   }
   
   /**
@@ -856,11 +969,13 @@ export class DashboardService {
       if (student) {
         registerStudent.reportCount = registerStudent.reportCount ? registerStudent.reportCount + 1 : 1
         registerStudent.presentCount = registerStudent.presentCount ? registerStudent.presentCount : 0
-        if (typeof student.absent !== 'undefined' && student.absent !== true) {
+        // Left early (code 3) is not present.
+        const notPresent = student.absent === true || statusRole(student.status) === 'left_early'
+        if (typeof student.absent !== 'undefined' && !notPresent) {
           registerStudent.presentCount = registerStudent.presentCount + 1
           registerStudent.presentPercentage = this.classUtils.round((registerStudent.presentCount / registerStudent.reportCount) * 100, 2)
         }
-        if (typeof student.absent !== 'undefined' && student.absent === true) {
+        if (typeof student.absent !== 'undefined' && notPresent) {
           registerStudent.presentPercentage = this.classUtils.round((registerStudent.presentCount / registerStudent.reportCount) * 100, 2)
         }
       }
@@ -1041,13 +1156,19 @@ export class DashboardService {
       // find the options that are set to 'on'
       if (curriculumInput) {
         const currArray = curriculumInput.value.filter(input => (input.value === 'on') ? true : false);
-        fullCurrArray =  Promise.all(currArray.map(async curr => {
+        // A class may name a curriculum whose form is not in this release; getFormInfo returns undefined,
+        // so skip it rather than reading `.title` and taking the whole class down.
+        fullCurrArray = Promise.all(currArray.map(async curr => {
           const formId = curr.name;
           const formInfo = await this.tangyFormsInfoService.getFormInfo(formId)
+          if (!formInfo || !formInfo.title) {
+            console.warn(`Class curriculum '${formId}' is not in this release; skipping it.`)
+            return null
+          }
           curr.label = formInfo.title
           curr.labelSafe = sanitize(formInfo.title.replace(/\s+/g, ''))
           return curr
-        }));
+        })).then(curricula => curricula.filter(curr => curr !== null));
       } else {
         fullCurrArray = [];
       }
@@ -1057,9 +1178,77 @@ export class DashboardService {
     return fullCurrArray;
   }
 
+  /** A class's grade label, with its stream when the grade has more than one stream among the enabled classes. */
   getClassTitle(classResponse: TangyFormResponse) {
-    const gradeInput = classResponse?.items[0].inputs.find(input => input.name === 'grade')
-    return gradeInput?.value
+    const gradeId = this.getGradeId(classResponse);
+    const gradeDocs = (this.enabledClasses || []).map(k => k.doc).filter(d => this.getGradeId(d) === gradeId);
+    return gradeTitle(this.getGradeOnlyLabel(classResponse), classResponse, gradeDocs);
+  }
+
+  /** A class's grade label from the curriculum list, else the raw grade value; never with the stream. */
+  getGradeOnlyLabel(classResponse: TangyFormResponse) {
+    const gradeId = this.getValue('grade', classResponse) || '';
+    if (gradeId && this.classCurriculumListCache && this.classCurriculumListCache.locations) {
+      const loc = this.classCurriculumListCache.locations[gradeId];
+      if (loc && loc.label) {
+        return loc.label;
+      }
+    }
+    return gradeId;
+  }
+
+  // Grade to Class grouping: a class is a class-registration doc with a `grade`; classes in a grade differ by `class_name`.
+  // These helpers drive the Grade, Class, Subject selector.
+
+  /** Raw grade value — the grouping key for a class doc. */
+  getGradeId(classDoc): string {
+    return this.getValue('grade', classDoc) || '';
+  }
+
+  /** Human label for a class within its grade: class_name, then school fields. */
+  getClassName(classDoc): string {
+    return this.getValue('class_name', classDoc)
+      || this.getValue('school_name', classDoc)
+      || this.getValue('school_year', classDoc)
+      || '';
+  }
+
+  /** Distinct grades across the enabled classes, in first-seen order. */
+  getGradesFromClasses(enabledClasses: any[]): Array<{id: string, label: string}> {
+    const seen = new Map<string, string>();
+    for (const klass of enabledClasses || []) {
+      const id = this.getGradeId(klass.doc);
+      if (id && !seen.has(id)) {
+        seen.set(id, this.getGradeOnlyLabel(klass.doc));
+      }
+    }
+    return Array.from(seen, ([id, label]) => ({ id, label }));
+  }
+
+  /** One choice per grade and stream across the enabled classes (see `gradeStreamChoices`). */
+  getGradeStreamsFromClasses(enabledClasses: any[]): Array<{id: string, label: string, stream: string}> {
+    return gradeStreamChoices((enabledClasses || []).map(klass => ({
+      gradeId: this.getGradeId(klass.doc),
+      gradeLabel: this.getGradeOnlyLabel(klass.doc),
+      stream: klass.doc && klass.doc.stream,
+      name: this.getValue('class_name', klass.doc),
+    })));
+  }
+
+  /**
+   * Classes belonging to a grade, labeled by class_name (with fallbacks).
+   * @param stream keeps that stream's classes only; omitted, or a one-stream grade, keeps them all
+   */
+  getClassesForGrade(enabledClasses: any[], gradeId: string, stream?: string): Array<{ id: string, label: string, index: number, doc: any }> {
+    const out = [];
+    (enabledClasses || []).forEach((klass, index) => {
+      if (this.getGradeId(klass.doc) === gradeId) {
+        const name = this.getClassName(klass.doc);
+        const label = name || `${this.getClassTitle(klass.doc)} (${index + 1})`;
+        out.push({ id: klass.id, label, index, doc: klass.doc });
+      }
+    });
+    return classesInStream(out, c => c.doc, stream);
   }
 
   async getAllStudentResults(students, studentsResponses, curriculumFormsList, curriculum) {
@@ -1120,9 +1309,6 @@ export class DashboardService {
           studentResult[field] = this.getValue(field, student.doc)
         })
         studentResult['absent'] = null
-        if (appConfig.teachProperties?.showLateAttendanceOption) {
-          studentResult['late'] = null
-        }
         
         list.push(studentResult)
       }
@@ -1299,208 +1485,6 @@ export class DashboardService {
   //   }
   // }
 
-  async initDashboard(classIndex: number, currentClassId: string, curriculumId: string, resetVars: boolean, enabledClasses) {
-    if (typeof enabledClasses === 'undefined') {
-      enabledClasses = await this.getEnabledClasses();
-    }
-    this.enabledClasses = enabledClasses
-    if (typeof this.enabledClasses !== 'undefined' && this.enabledClasses.length > 0) {
-      let currentClass, currentItemId = '';
-      if (resetVars) {
-        await this.variableService.set('class-classIndex', classIndex.toString());
-        await this.variableService.set('class-currentClassId', currentClassId);
-        await this.variableService.set('class-curriculumId', curriculumId);
-      }
-      this.currentClassIndex = 0;
-      const __vars = await this.initExposeVariables(classIndex, curriculumId);
-      classIndex = __vars.classIndex;
-      currentItemId = __vars.currentItemId;
-      currentClassId = __vars.currentClassId;
-      curriculumId = __vars.curriculumId;
-      currentClass = __vars.currentClass;
-
-      if (currentClassId && currentClassId !== '') {
-        this.currentClassId = currentClassId;
-      } else {
-        this.currentClassId = currentClass.id;
-        await this.variableService.set('class-currentClassId', this.currentClassId);
-      }
-      if (currentItemId && currentItemId !== '') {
-        this.currentItemId = currentItemId;
-      } else {
-        this.currentItemId = null;
-      }
-      const curriculumFormHtml = await this.getCurriculaForms(curriculumId);
-      const curriculumFormsList = await this.classUtils.createCurriculumFormsList(curriculumFormHtml);
-
-      this.formList = await this.populateFormsMetadata(curriculumId, curriculumFormsList, currentClass);
-
-      if (!currentItemId || currentItemId === '') {
-        const initialForm = curriculumFormsList[0];
-        this.currentItemId = initialForm.id;
-      }
-      window['T'].classDashboard.selectedClass = this.selectedClass
-      window["T"].classDashboard.formList = this.formList
-      window["T"].classDashboard.enabledClasses = this.enabledClasses
-      
-      const allStudentResults = await this.selectSubTask(this.currentItemId, this.currentClassId, curriculumId, curriculumFormsList);
-      return allStudentResults
-    }
-  }
-
-  async initExposeVariables(classIndex: number, curriculumId: string) {
-    let currentItemId: string
-    let currentClassId: string
-    let currentClass
-    if (!classIndex) {
-      let classClassIndex = await this.variableService.get('class-classIndex')
-      if (classClassIndex !== null) {
-        classIndex = parseInt(classClassIndex)
-        if (!Number.isNaN(classIndex)) {
-          this.currentClassIndex = classIndex;
-        }
-      }
-      currentItemId = await this.variableService.get('class-currentItemId');
-      currentClassId = await this.variableService.get('class-currentClassId');
-      curriculumId = await this.variableService.get('class-curriculumId');
-    } else {
-      this.currentClassIndex = classIndex
-    }
-    
-    currentClass = this.enabledClasses[this.currentClassIndex]?.doc
-    if (typeof currentClass === 'undefined') {
-      // Maybe a class has been removed
-      this.currentClassIndex = 0
-      currentClass = this.enabledClasses[this.currentClassIndex].doc
-    }
-    
-    this.currArray = await this.populateCurrentCurriculums(currentClass);
-    if (typeof curriculumId === 'undefined' || curriculumId === null || curriculumId === '') {
-      const curriculum = this.currArray[0];
-      curriculumId = curriculum.name;
-    }
-    this.selectedCurriculumId$.next(curriculumId)
-
-    await this.variableService.set('class-curriculumId', curriculumId);
-    await this.variableService.set('class-classIndex', this.currentClassIndex);
-    await this.variableService.set('class-currentClassId', this.currentClassId);
-    
-    this.selectedClass = currentClass;
-    this.selectedClass$.next(currentClass)
-    return {classIndex, currentItemId, currentClassId, curriculumId, currentClass};
-  }
-
-// Uses curriculumFormsList to populate formList for a curriculum.
-  async populateFormsMetadata(curriculumId, curriculumFormsList, currentClass) {
-    // this only needs to happen once.
-    if (typeof curriculumFormsList === 'undefined') {
-      const msg = _TRANSLATE(`This is an error - there are no this.curriculumForms
-      for this curriculum or range. Check if the config files are available.`);
-      console.log(msg);
-      alert(msg);
-    }
-
-    const formList = [];
-    let currentClassId;
-    // const currentClass = this.enabledClasses[this.currentClassIndex];
-    if (typeof currentClass !== 'undefined') {
-      currentClassId = currentClass._id;
-    }
-    for (const form of curriculumFormsList) {
-      const formEl = {
-        'title': form.title,
-        'id': form.id,
-        'classId': currentClassId,
-        'curriculumId': curriculumId
-      };
-      formList.push(formEl);
-    }
-    return formList
-  }
-
-  async selectSubTask(itemId, classId, curriculumId, curriculumFormsList) {
-    // console.log("selectSubTask itemId: " + itemId + " classId: " + classId + " curriculumId: " + curriculumId)
-    const curriculumName = curriculumId
-    if (!curriculumFormsList) {
-      const curriculumFormHtml = await this.getCurriculaForms(curriculumId);
-      curriculumFormsList = await this.classUtils.createCurriculumFormsList(curriculumFormHtml);
-    }
-    await this.variableService.set( 'class-currentItemId', itemId );
-    const students = await this.getMyStudents(classId);
-    const item = curriculumFormsList.find(x => x.id === itemId);
-    const results = await this.getResultsByClass(classId, curriculumName, [item], item);
-    const studentsResponses = [];
-    const formsTodisplay = {};
-    curriculumFormsList.forEach(form => {
-      formsTodisplay[form.id] = form;
-    });
-    for (const response of results as any[] ) {
-      if (formsTodisplay[response.formId] !== 'undefined') {
-        const studentId = response.studentId;
-        let studentReponses = studentsResponses[studentId];
-        if (typeof studentReponses === 'undefined') {
-          studentReponses = {};
-        }
-        const formId = response.formId;
-        studentReponses[formId] = response;
-        studentsResponses[studentId] = studentReponses;
-      }
-    }
-    const allStudentResults = [];
-    students.forEach((student) => {
-      const studentResults = {};
-      const student_name = this.getValue('student_name', student.doc)
-      const phone = this.getValue('phone', student.doc);
-      const classId = this.getValue('classId', student.doc)
-      studentResults['id'] = student.id;
-      studentResults['name'] = student_name
-      studentResults['phone'] = phone
-      studentResults['classId'] = classId
-      studentResults['forms'] = {};
-      curriculumFormsList.forEach((form) => {
-        const formResult = {};
-        formResult['formId'] = form.id;
-        formResult['curriculum'] = curriculumName;
-        formResult['title'] = form.title;
-        formResult['src'] = form.src;
-        if (studentsResponses[student.id]) {
-          formResult['response'] = studentsResponses[student.id][form.id];
-        }
-        studentResults['forms'][form.id] = formResult;
-      });
-      allStudentResults.push(studentResults);
-    });
-    return allStudentResults;
-  }
-
-  // Triggered by dropdown selection in UI.
-  async populateCurriculum (classIndex, curriculumId) {
-    const currentClass = this.enabledClasses[classIndex];
-    const currentClassId = currentClass.id;
-    this.allStudentResults = await this.initDashboard(classIndex, currentClassId, curriculumId, true, this.enabledClasses);
-  }
-
-
-  async setCurrentClass() {
-    await this.variableService.set('class-classIndex', null);
-    await this.variableService.set('class-currentClassId', null);
-    await this.variableService.set('class-curriculumId', null);
-    await this.variableService.set('class-currentItemId', null);
-    const classes = await this.getMyClasses();
-    const enabledClasses = classes.map(klass => {
-      if (!klass.doc.archive) {
-        return klass
-      }
-    });
-    const allEnabledClasses = enabledClasses.filter(item => item).sort((a, b) => (a.doc.tangerineModifiedOn > b.doc.tangerineModifiedOn) ? 1 : -1)
-    // set classIndex to allEnabledClasses.length
-    const classIndex = allEnabledClasses.length - 1
-    const currentClass = this.getSelectedClass(allEnabledClasses, classIndex);
-    const currentClassId = currentClass._id
-    await this.variableService.set('class-classIndex', classIndex);
-    await this.variableService.set('class-currentClassId', currentClassId);
-  }
-
   /**
    * Notified subscribers when selectedClass is set.
    * Returns the currentClass doc.
@@ -1519,11 +1503,12 @@ export class DashboardService {
     return currentClass;
   }
   
-  buildAttendanceReport(id: string, timestamp: number, currentClassId, grade, schoolName, schoolYear, reportDate: string, type: string, attendanceList, period='') {
+  buildAttendanceReport(id: string, timestamp: number, currentClassId, grade, schoolName, schoolYear, reportDate: string, type: string, attendanceList, period='', curriculumId='') {
     return {
       _id: id,
       timestamp: timestamp,
       classId: currentClassId,
+      curriculumId: curriculumId || '',
       grade: grade,
       period: period,
       schoolName: schoolName,

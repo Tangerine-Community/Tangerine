@@ -1,0 +1,380 @@
+<div *ngIf="ready" class="sync-setup">
+  <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'sync'"></app-breadcrumb>
+
+  <!-- Mode: shown only until the group is saved as Improved. -->
+  <mat-card class="mat-elevation-z3 card" *ngIf="!isLatched">
+    <mat-card-header>
+      <mat-card-title>{{'Sync Mode'|translate}}</mat-card-title>
+      <mat-card-subtitle>{{'Choose how devices in this group authenticate and sync.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="grid2">
+        <mat-form-field appearance="outline">
+          <mat-label>{{'Mode'|translate}}</mat-label>
+          <mat-select [(ngModel)]="config.mode">
+            <mat-option value="legacy">{{'As Is (keep current behavior)'|translate}}</mat-option>
+            <mat-option value="improved">{{'Improved (two-way capable)'|translate}}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <p class="hint" *ngIf="config.mode === 'legacy'">
+        {{'As Is keeps the existing upload token and one-way sync — nothing changes for current devices.'|translate}}
+      </p>
+
+      <div class="warning" *ngIf="isFlippingToImproved">
+        <mwc-icon>warning</mwc-icon>
+        <div>
+          <strong>{{'This change cannot be undone.'|translate}}</strong>
+          <p>{{'Switching to Improved is permanent — this group cannot return to As Is afterwards. Devices will be required to comply with the new credential and sync model on their next sync.'|translate}}</p>
+          <p class="warning-strong">{{'From this point on, registration follows this screen: set an entry code / QR to lock registration, or leave it open (open registrations stay untrusted and upload-only until you approve them).'|translate}}</p>
+          <mat-checkbox [(ngModel)]="confirmIrreversible">
+            {{'I understand this is irreversible.'|translate}}
+          </mat-checkbox>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Row 1: Registration | Personal and Generic QR code registration. Row 2: the code results, full width. -->
+  <div class="cards-row code-cards" *ngIf="config.mode === 'improved'">
+    <mat-card class="mat-elevation-z3 card registration-card">
+      <mat-card-header>
+        <mat-card-title>{{'Registration'|translate}}</mat-card-title>
+        <mat-card-subtitle>{{'Who can register on a tablet, and what they download once trusted.'|translate}}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-radio-group class="registration-choice" [ngModel]="config.registrationMode" (ngModelChange)="setRegistrationMode($event)">
+          <mat-radio-button value="open" class="registration-option">
+            <strong>{{'Open (no PII collected)'|translate}}</strong>
+            <span class="hint">{{'Anyone can register, with or without a code. A personal QR registers that person trusted; everyone else waits for your approval.'|translate}}</span>
+          </mat-radio-button>
+          <mat-radio-button value="closed" class="registration-option">
+            <strong>{{'Closed (PII collected)'|translate}}</strong>
+            <span class="hint">{{'A code is required: the generic QR for new people, or a personal QR for people you created.'|translate}}</span>
+          </mat-radio-button>
+        </mat-radio-group>
+
+        <div class="closed-sync">
+          <mat-form-field appearance="outline">
+            <mat-label>{{'Sync once trusted'|translate}}</mat-label>
+            <mat-select [(ngModel)]="syncPosture">
+              <mat-option value="upload">{{'Upload only'|translate}}</mat-option>
+              <mat-option value="own">{{'Upload + download own records'|translate}}</mat-option>
+              <mat-option *ngIf="!isOpen" value="full">{{'Upload + download by location'|translate}}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <p *ngIf="isOpen" class="hint">{{'Confirmed users also download their own records. Unconfirmed users upload only.'|translate}}</p>
+          <p *ngIf="syncPosture !== 'upload'" class="hint warning-strong">{{"To bring records back to tablets, turn on Download for each form in"|translate}} <a [routerLink]="['/groups', groupId, 'configure', 'sync', 'forms']">{{'Form Sync'|translate}}</a>. {{"If no form is turned on, no records come down to tablets, not even the user's own."|translate}}</p>
+          <ul class="preset-hints">
+            <li>{{'A personal QR (or claim-by-field value) trusts the person at once.'|translate}}</li>
+            <li>{{isOpen ? ('The generic QR never trusts: the person uploads now and downloads once you approve them in Improved Devices.'|translate) : ('The generic QR never trusts: nothing uploads or downloads until you confirm the person in Improved Devices.'|translate)}}</li>
+            <li *ngIf="!isOpen">{{'Each user\'s own sync settings (Sync scope in Improved Devices) can differ from these group settings.'|translate}}</li>
+          </ul>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="mat-elevation-z3 card qr-card">
+      <mat-card-header>
+        <mat-card-title>{{'Personal and Generic QR code registration'|translate}}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <h4 class="qr-section">{{'Generic QR'|translate}}</h4>
+        <p class="hint">{{isOpen ? ('For people with no pre-created profile. Untrusted: they upload now and download once you approve them in Improved Devices.'|translate) : ('For people with no pre-created profile. Untrusted: nothing uploads or downloads until you confirm them in Improved Devices.'|translate)}}</p>
+        <div class="entry-code-row">
+          <mat-form-field appearance="outline" class="entry-code-field">
+            <mat-label>{{'Group entry code'|translate}}</mat-label>
+            <input matInput [(ngModel)]="config.entryCode" (ngModelChange)="onEntryCodeChange($event)" autocomplete="off" spellcheck="false">
+          </mat-form-field>
+          <button mat-stroked-button type="button" (click)="generateEntryCode()">
+            {{'Generate'|translate}}
+          </button>
+          <p class="hint">
+            {{'Leave empty if only personal QR codes may register. Change the code to stop the old one working.'|translate}}
+          </p>
+          <div class="entry-code-qr" *ngIf="entryCodeQr">
+            <div class="qr-box" [innerHTML]="entryCodeQr"></div>
+            <p class="hint">{{'Print or display this QR — a registering user can scan it instead of typing the code.'|translate}}</p>
+          </div>
+        </div>
+
+        <h4 class="qr-section">{{'Personal QR codes'|translate}}</h4>
+        <p class="hint">{{'For people you created. Trusted at once.'|translate}}</p>
+        <p class="hint">{{'Create users by importing them in Roster or by creating accounts. Then give each person their Personal QR.'|translate}}</p>
+        <div class="claim-field-row">
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>{{'Claim-by-field (optional)'|translate}}</mat-label>
+            <input matInput [(ngModel)]="config.registrationClaimField" autocomplete="off" spellcheck="false"
+                   [placeholder]="'e.g. phone'|translate">
+          </mat-form-field>
+          <p class="hint">
+            {{'Advanced: the user-profile input NAME a registering user’s code is matched against. Leave blank to disable.'|translate}}
+          </p>
+        </div>
+        <div class="codes-error" *ngIf="codesError">{{codesError}}</div>
+        <div class="check-codes-row">
+          <button mat-raised-button color="accent" type="button" class="preset check-codes" [disabled]="codesBusy" (click)="loadCodes()">
+            {{ codesBusy ? ('Working…'|translate) : ('Check who has a QR code'|translate) }}
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!--
+    Sign-in codes. Moved here from the roster add-on: issuing a way onto a tablet is a device concern,
+    and a group that never imports a roster still needs it.
+    Each code is shown ONCE, when it is minted. Nothing reads one back out.
+  -->
+  <mat-card class="codes-card" *ngIf="config.mode === 'improved' && (codes || mintResult)">
+    <mat-card-content>
+      <div *ngIf="codes">
+        <!-- Two people sharing a claim value make BOTH their registrations ambiguous, and the server
+             refuses both rather than guessing. Surfaced before anyone stands at a tablet. -->
+        <div class="codes-warn" *ngIf="codes.duplicates?.length">
+          <strong>{{'Duplicate values need resolving.'|translate}}</strong>
+          <div *ngFor="let duplicate of codes.duplicates">
+            <code>{{duplicate.claimValue}}</code>
+            {{'is held by'|translate}}
+            <span *ngFor="let user of duplicate.users; let last = last">{{user.name}} ({{user.place}}){{last ? '' : ', '}}</span>
+          </div>
+          <p class="hint">{{'Neither person can register until each has their own value. Fix the profiles, then reload.'|translate}}</p>
+        </div>
+
+        <!-- ⚠️ USED IS NOT THE SAME AS NEVER-ISSUED, and the whole point of these four tabs is that the
+             operator can see which. A spent code is the evidence that someone registered; reported as
+             "no live code" it would look identical to a person who was never given anything. -->
+        <div class="codes-states">
+          <button mat-button *ngFor="let state of codeStateTabs"
+                  [class.codes-state--on]="codeState === state.key"
+                  (click)="setCodeState(state.key)">
+            {{state.label|translate}} ({{codeStateCount(state.key)}})
+          </button>
+        </div>
+
+        <div class="codes-toolbar">
+          <mat-form-field appearance="outline">
+            <mat-label>{{'Filter'|translate}}</mat-label>
+            <input matInput [ngModel]="codeFilter" (ngModelChange)="setCodeFilter($event)"
+                   placeholder="{{'Name, value or place'|translate}}" autocomplete="off">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="codes-confirmed-filter">
+            <mat-label>{{'On a device'|translate}}</mat-label>
+            <mat-select [(ngModel)]="confirmedFilter">
+              <mat-option value="all">{{'Everyone'|translate}}</mat-option>
+              <mat-option value="confirmed">{{'Confirmed (registered)'|translate}}</mat-option>
+              <mat-option value="unconfirmed">{{'Not yet registered'|translate}}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field *ngIf="codes.locations?.length" appearance="outline" class="codes-confirmed-filter">
+            <mat-label>{{'Location'|translate}}</mat-label>
+            <mat-select [(ngModel)]="locationFilterId">
+              <mat-option value="">{{'All locations'|translate}}</mat-option>
+              <mat-option *ngFor="let loc of codes.locations" [value]="loc.id">
+                {{loc.label}} ({{loc.count}})
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          <span class="codes-count">
+            {{filteredCodeUsers.length}} {{'shown of'|translate}} {{codes.users.length}}
+          </span>
+          <span style="flex:1"></span>
+          <!-- Plaintext backup of every live code, for lost slips. Weaker than "shown once"; deliberate. -->
+          <button mat-stroked-button class="noprint" [disabled]="codesBusy" (click)="downloadAllLiveCodes()"
+                  title="{{'Download every live code in this group as a CSV backup'|translate}}">
+            {{'Back up all live codes'|translate}}
+          </button>
+        </div>
+
+        <table class="codes-table" *ngIf="filteredCodeUsers.length">
+          <thead>
+            <tr>
+              <th class="codes-select">
+                <input type="checkbox" [checked]="allVisibleSelected()"
+                       (change)="setAllVisible($any($event.target).checked)"
+                       title="{{'Select all shown'|translate}}">
+              </th>
+              <th>{{'Name'|translate}}</th>
+              <th>{{codes.claimField || ('Value'|translate)}}</th>
+              <th>{{'Place'|translate}}</th>
+              <th>{{'On a device'|translate}}</th>
+              <th>{{'QR code'|translate}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of codePageRows" [class.codes-row--dup]="user.duplicateClaimValue">
+              <td class="codes-select">
+                <input type="checkbox" [checked]="isMintSelected(user)"
+                       (change)="setMintSelected(user, $any($event.target).checked)"
+                       title="{{'Mint a code for this person'|translate}}">
+              </td>
+              <td>{{user.name}}</td>
+              <td class="mono">
+                {{user.claimValue}}
+                <!-- Marked on the row itself, so whoever is resolving them is looking at the person. -->
+                <span class="codes-dup" *ngIf="user.duplicateClaimValue">{{'shared — rejected'|translate}}</span>
+              </td>
+              <td>{{user.place}}</td>
+              <td>{{ user.confirmed ? ('Yes'|translate) : ('—') }}</td>
+              <td>{{codeStateLabel(user.codeState)|translate}}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p *ngIf="!filteredCodeUsers.length">{{'Nobody matches that filter.'|translate}}</p>
+
+        <div class="codes-pager" *ngIf="codePageCount > 1">
+          <button mat-button [disabled]="codePage === 0" (click)="codePage = codePage - 1">{{'Previous'|translate}}</button>
+          <span class="codes-count">{{'Page'|translate}} {{codePage + 1}} / {{codePageCount}}</span>
+          <button mat-button [disabled]="codePage >= codePageCount - 1" (click)="codePage = codePage + 1">{{'Next'|translate}}</button>
+        </div>
+
+        <!-- Replacing is a separate act from the ordinary round, which skips anyone already holding a
+             code so that paper already handed out keeps working. -->
+        <mat-slide-toggle [(ngModel)]="reissueMode" class="codes-toggle">
+          {{'Replace codes that were given out but not used yet (lost or unprinted slips)'|translate}}
+        </mat-slide-toggle>
+        <p class="hint" *ngIf="reissueMode">
+          {{'The old code stops working immediately. Anyone still holding a printed slip will need the new one. People who already registered are not touched.'|translate}}
+        </p>
+
+        <!-- ⚠️ A SEPARATE KEY, NOT A LOUDER VERSION OF THE ONE ABOVE. Rotating a spent code hands its
+             owner a working way onto a SECOND device. Reissuing a mislaid stack of slips must never
+             silently mean that. One person needing a second device is granted by name on Improved
+             Devices, which is the right size of decision for it. -->
+        <mat-slide-toggle [(ngModel)]="reopenUsed" class="codes-toggle">
+          {{'Also replace codes that were already used'|translate}}
+        </mat-slide-toggle>
+        <p class="hint codes-weak" *ngIf="reopenUsed">
+          {{'This lets people who are already registered register again, on another device. For one person, do it by name on the Improved Devices screen instead — allow a second device there.'|translate}}
+        </p>
+
+        <mat-slide-toggle *ngIf="codes.claimField" [(ngModel)]="useClaimFieldAsCode" class="codes-toggle">
+          {{'Use each person’s'|translate}} <code>{{codes.claimField}}</code>
+          {{'from their profile as their code, instead of a random one'|translate}}
+        </mat-slide-toggle>
+        <p class="hint codes-weak" *ngIf="useClaimFieldAsCode">
+          {{'Weaker: that value is usually printed on rosters and issued in sequence, so anyone who can guess it can register as that person. A random code cannot be guessed. Anyone with no value, and anyone sharing a value with someone else, is skipped either way.'|translate}}
+        </p>
+        <p class="hint" *ngIf="!codes.claimField">
+          {{'To use a profile field (a phone number, a staff number) as the code instead of a random one, set “Claim by profile field” above to that input’s name and save.'|translate}}
+        </p>
+
+        <!-- Only imported people: a self-registered profile (who set their own phone, etc.) has no
+             roster marker, so this stops a bulk run handing them a code by accident. -->
+        <mat-slide-toggle [(ngModel)]="rosterOnly" class="codes-toggle">
+          {{'Only people imported from the roster'|translate}}
+        </mat-slide-toggle>
+        <p class="hint" *ngIf="rosterOnly">
+          {{'Skips anyone who registered themselves or was added by hand. Only profiles created by a roster import get a code.'|translate}}
+        </p>
+
+        <div class="codes-warn">
+          <strong>{{'Each code is shown once.'|translate}}</strong>
+          {{'Print or save them before leaving this screen. A lost code is replaced, never recovered.'|translate}}
+        </div>
+
+        <!-- Confirmed people are excluded by default (they already claimed an account). This fires only
+             when the operator ticks one back on, which is exactly when it needs saying. -->
+        <div class="codes-warn codes-weak" *ngIf="confirmedInMintSet">
+          <strong>{{confirmedInMintSet}} {{'of these already registered.'|translate}}</strong>
+          {{'Minting a code for someone already on a device lets them register again on another one. Untick them, or grant a second device by name on the Improved Devices screen instead.'|translate}}
+        </div>
+
+        <mat-checkbox [(ngModel)]="codesAcknowledged" class="codes-toggle">
+          {{'I am ready to print and hand these out.'|translate}}
+        </mat-checkbox>
+
+        <button mat-raised-button color="primary" [disabled]="!codesAcknowledged || codesBusy || !codeTargetCount" (click)="issueCodes()">
+          {{ codesBusy ? ('Working…'|translate) : ((reissueMode || reopenUsed)
+              ? (('Replace codes for'|translate) + ' ' + codeTargetCount + ' ' + ('people'|translate))
+              : (('Create codes for'|translate) + ' ' + codeTargetCount + ' ' + ('people'|translate))) }}
+        </button>
+      </div>
+
+      <div *ngIf="mintResult" class="codes-result">
+        <h4>
+          {{mintResult.minted}} {{'issued'|translate}}<span *ngIf="mintResult.failed">, {{mintResult.failed}} {{'failed'|translate}}</span>
+        </h4>
+        <!-- Named, not counted. "3 skipped" tells an operator nothing they can act on; these are the
+             people who will turn up unable to register, and each needs a decision. -->
+        <div class="codes-warn" *ngIf="mintResult.skipped?.length">
+          <strong>{{mintResult.skipped.length}} {{'rejected, and each still needs a code:'|translate}}</strong>
+          <div *ngFor="let skip of mintResult.skipped">
+            {{skip.name || skip.userProfileId}} —
+            {{ (skip.reason === 'claim_value_shared'
+                  ? 'shares that value with someone else'
+                  : 'has no value in that profile field') | translate }}
+          </div>
+        </div>
+        <!-- The people this run deliberately did NOT touch. Without this, someone who already registered
+             is indistinguishable from someone the run never looked at. -->
+        <div class="hint" *ngIf="mintResult.heldBack?.length">
+          {{heldBackUsedCount(mintResult)}}
+          {{'people already used their code and were left as they are. To let one of them register on a second device, use the Improved Devices screen.'|translate}}
+        </div>
+        <p *ngIf="!mintResult.codes?.length">{{'Nothing new to print.'|translate}}</p>
+        <div *ngIf="mintResult.codes?.length">
+          <button mat-stroked-button class="noprint" (click)="printCodes()">{{'Print'|translate}}</button>
+          <!-- Random codes are shown once and never served back (the store keeps them, an endpoint that
+               reads them out would be a lookup service). Saving the CSV here is the backup. -->
+          <button mat-stroked-button class="noprint" (click)="downloadMintedCsv()">{{'Download CSV'|translate}}</button>
+          <div class="slips">
+            <div class="slip" *ngFor="let entry of mintResult.codes">
+              <div class="slip__name">{{entry.name || entry.claimValue}}</div>
+              <div class="slip__place">{{entry.place}}<span *ngIf="entry.claimValue"> · {{entry.claimValue}}</span></div>
+              <!-- Scanned by the registration wizard's own reader. The code stays printed underneath:
+                   a QR that will not scan on a dusty tablet camera must not be the only way in. -->
+              <div class="slip__qr" [innerHTML]="entry.qr"></div>
+              <div class="slip__code">{{entry.code}}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Apply the group settings to everybody, clearing per-user overrides. Improved mode only: on As
+       Is there are no per-user sync scopes to reset. Always starts unticked (reset in save()). -->
+  <div class="reset-users" [hidden]="config.mode !== 'improved'">
+    <mat-checkbox [ngModel]="resetUserSyncSettings" (ngModelChange)="onResetToggled($event)">
+      {{'Apply these settings to every user'|translate}}
+    </mat-checkbox>
+    <p class="reset-users-note">
+      {{'Removes every user\'s assigned location and own-records setting. Until you assign a location again (Sync scope in Improved Devices), each user downloads only their own records. Trust, roster assignments and blocks are not affected.'|translate}}
+    </p>
+
+    <!-- The dry run. Shown before the admin can agree, because the cost is not undoable. -->
+    <div *ngIf="resetUserSyncSettings && resetPreview">
+      <p class="reset-users-count">
+        <strong>{{resetPreview.reset}}</strong> {{'users have their own settings and would be reset.'|translate}}
+      </p>
+      <p class="reset-users-note" [class.warning-strong]="resetPreview.resyncing > 0">
+        <strong>{{resetPreview.resyncing}}</strong>
+        {{'of them will re-download their data from the server on the next sync, and'|translate}}
+        <strong>{{resetPreview.reonboarding}}</strong>
+        {{'will rebuild their tablet\'s local database from scratch. No data is lost — each device uploads everything it holds before it rebuilds — but it is a full download per tablet, over a slow path.'|translate}}
+      </p>
+      <p class="reset-users-note" *ngIf="resetPreview.reset === 0">
+        {{'Nothing to do: every user already follows the group settings.'|translate}}
+      </p>
+      <mat-checkbox [(ngModel)]="confirmReset" *ngIf="resetPreview.reset > 0">
+        {{'I understand this will re-sync the devices listed above.'|translate}}
+      </mat-checkbox>
+      <!-- A reset with nothing to reset needs no warning, but the save must still be reachable. -->
+      <mat-checkbox [(ngModel)]="confirmReset" *ngIf="resetPreview.reset === 0">
+        {{'Apply anyway.'|translate}}
+      </mat-checkbox>
+    </div>
+
+    <p class="reset-users-note warning-strong" *ngIf="resetUserSyncSettings && resetPreviewFailed">
+      {{'Could not work out how many users this would affect, so the reset cannot be confirmed. Untick the box to save the other settings.'|translate}}
+    </p>
+  </div>
+
+  <div class="actions">
+    <button mat-raised-button color="primary" [disabled]="!canSave" (click)="save()">
+      {{ saving ? ('Saving…'|translate) : ('Save'|translate) }}
+    </button>
+  </div>
+</div>

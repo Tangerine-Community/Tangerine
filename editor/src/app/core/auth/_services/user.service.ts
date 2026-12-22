@@ -27,7 +27,8 @@ export class UserService {
       return result.data;
     } catch (error) {
       this.showError(error);
-
+      // A check that did not run is not "free": the caller decides what to show.
+      throw error;
     }
   }
 
@@ -77,13 +78,14 @@ export class UserService {
 
   async getMyUser() {
     try {
-      if (localStorage.getItem('user_id') === 'user1') {
+      const username = localStorage.getItem('user_id');
+      if (username && await this.isSuperAdmin(username)) {
         return {
-          email: 'user1@tangerinecentral.org',
-          firstName: 'user1',
-          lastName: 'user1',
-          username: 'user1',
-          _id: 'user1'
+          email: '',
+          firstName: username,
+          lastName: username,
+          username,
+          _id: username
         }
       } else {
         const data = await this.http.get(`/users/findMyUser/`, {observe: 'response'}).toPromise();

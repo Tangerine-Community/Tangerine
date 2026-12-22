@@ -7,9 +7,9 @@
         <div mat-card-avatar><i class="material-icons tangy-foreground-secondary group-avatar">dashboard</i>
         </div>
         <mat-card-title>
-            <a>Dashboard</a>
+            <a>{{'Dashboard'|translate}}</a>
         </mat-card-title>
-        <mat-card-subtitle>Dashboard with custom reports.</mat-card-subtitle>
+        <mat-card-subtitle>{{'Dashboard with custom reports.'|translate}}</mat-card-subtitle>
     </mat-card-header>
   </mat-card>
   
@@ -62,6 +62,20 @@
     </mat-card>
   </span>
   
+  <ng-container *ngFor="let section of moduleSections">
+    <a *appHasAPermission="let i;group:groupId; permission:section.permission" [routerLink]="['/groups', groupId, 'data', 'modules', section.moduleId]" style="text-decoration:none; color:inherit">
+      <mat-card class="is-link mat-elevation-z3">
+        <mat-card-header>
+            <div mat-card-avatar>
+              <mwc-icon class="tangy-foreground-secondary">{{ section.icon }}</mwc-icon>
+            </div>
+            <mat-card-title>{{ section.label | translate }}</mat-card-title>
+            <mat-card-subtitle *ngIf="section.group">{{ section.group | translate }}</mat-card-subtitle>
+        </mat-card-header>
+      </mat-card>
+    </a>
+  </ng-container>
+
   <mat-card *appHasAPermission="let i;group:groupId; permission:'can_access_uploads'" class="is-link mat-elevation-z3" routerLink="uploads" [hidden]="!showUploads">
     <mat-card-header>
       <div mat-card-avatar>

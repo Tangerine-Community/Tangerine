@@ -1,0 +1,7 @@
+{
+  "name": "lodash.pick",
+  "version": "4.4.1",
+  "description": "Dependency-free, prototype-pollution-safe replacement for the abandoned lodash.pick@4.4.0 micro-package (advisory GHSA-p6mc-m468-83gw, no fixed release).",
+  "main": "index.js",
+  "license": "MIT"
+}

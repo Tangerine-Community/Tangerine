@@ -1,7 +1,6 @@
 /* eslint-disable */
 // import { Window } from 'happy-dom';
-import pkg from 'happy-dom';
-const { Window } = pkg;
+import { Window } from 'happy-dom';
 
 export class TangyForm extends new Window().HTMLElement {
   static get observedAttributes() {
@@ -11,7 +10,7 @@ export class TangyForm extends new Window().HTMLElement {
   constructor() {
     super();
     this.changedAttributes = [];
-    this.attachShadow({ mode: 'closed' });
+    this.attachShadow({ mode: 'open' });
   }
 
   attributeChangedCallback(name, oldValue, newValue) {

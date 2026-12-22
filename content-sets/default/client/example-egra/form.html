@@ -1,0 +1,2233 @@
+
+      <tangy-form id="example-egra" title="Example EGRA" category="null"
+        
+        
+        
+        fullscreen-nav-align="bottom"
+        
+        
+        on-open=""
+        exit-clicks=""
+        cycle-sequences=""
+        on-change="if (typeof inputs.orf != 'undefined' && numberOfItemsAttempted(inputs.orf) >= 7)
+	sectionEnable('item-read-comp')
+else 
+	sectionDisable('item-read-comp')"
+        on-submit=""
+        on-resubmit=""
+      >
+        
+          <tangy-form-item id="item-start" 
+            title="Start time"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open="inputs.date_start.value = new Date().toISOString().split('T')[0]
+           inputs.time_start.value = new Date().toTimeString().substring(0,5)"
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-input name="date_start" disabled="" question-number="" label="Date start" hint-text="" error-text="" warn-text="" class="" style="" type="date"></tangy-input>
+    
+      <tangy-input name="time_start" disabled="" question-number="" label="Time" hint-text="" error-text="" warn-text="" class="" style="" type="time"></tangy-input>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item-student" 
+            title="Student Information"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open="function makeid() {
+  var text = '';
+  var possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+//change 5 to the desired length of the ID
+  for (var i = 0; i <= 5; i++)
+    text += possible.charAt(Math.floor(Math.random() * possible.length));
+  return text;
+}
+//Chagne stu_id to the id of the checkbox
+//change the student_id to math the variable for the student id generated field.
+inputs.stu_id.addEventListener('change', function() { 
+  if (inputs.student_id.value == '') 
+    inputs.student_id.value = makeid()
+})"
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              null
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+      <tangy-checkbox name="stu_id" label="Click here to generate student number" class="" style=""></tangy-checkbox>
+    
+      <tangy-input type="text" allowed-pattern="" inner-label="" name="student_id" required="" label="Student ID" class="" style=""></tangy-input>
+    
+      <tangy-input name="age" required="" label="What is the age of the child?" class="" style="" type="number" inner-label="" allowed-pattern=""></tangy-input>
+    
+      <tangy-radio-buttons name="sex" required="" label="What is the child's sex?" class="" style="">
+        
+          <option value="1">female</option>
+        
+          <option value="0">male</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_consent" 
+            title="Consent"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              null
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="h1" class="" style="">
+              <p><strong>Good morning.&nbsp; My name is ____&nbsp; and I live in _____.&nbsp; I’d like to tell you a little bit about myself.&nbsp;&nbsp;</strong>[Number and ages of children; favorite sport, radio or television program, etc.]<strong>&nbsp; 1. What do you like to do when you are not in school?</strong>&nbsp;[Wait
+    for response; if student is reluctant, ask question 2, but if they seem comfortable continue to verbal consent].&nbsp;<strong>2. What games do you like to play?</strong></p>
+<ul>
+    <li><strong>- Let me tell you why I am here today. I work with the Ministry of Education and we are trying to understand how children learn to read. You were picked by chance.</strong></li>
+    <li><strong>- We would like your help in this. But you do not have to take part if you do not want to.</strong></li>
+    <li><strong>- We are going to play a reading game. I am going to ask you to read letters, words and a short story out loud.&nbsp;</strong></li>
+    <li><strong>- Using this device, I will see how long it takes you to read.&nbsp;</strong></li>
+    <li><strong>- This is NOT a test and it will not affect your grade at school.&nbsp;</strong></li>
+    <li><strong>- I will also ask you other questions about your family, like what language your family uses at home and some of the things your family has.&nbsp;</strong></li>
+    <li><strong>- I will NOT write down your name so no one will know these are your answers.</strong></li>
+    <li><strong>- Once again, you do not have to participate if you do not wish to.&nbsp; Once we begin, if you would rather not answer a question, that’s all right.</strong></li>
+</ul>
+<p><strong><strong>Do you have any questions? Are you ready to get started?</strong></strong>
+</p>
+<p>&nbsp;</p>
+</tangy-box>
+    
+      <tangy-consent name="consent" required="" error-text="" warn-text="" class="" style="" prompt="Does the child consent">
+        undefined
+      </tangy-consent>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_nonwords" 
+            title="Nonwords - English"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open="undefined"
+            on-change="undefined"
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="Assessor instructions" class="" style="">
+          
+          
+          <p><em>Show the pupil the sheet of non-words.</em><br>
+<br>
+Here is a page with some invented words in English. For example, this non-word is “ut” [Point to the word “ut”], read “ut”.<br>
+Let’s practise: Please read this non-word [Point to the word “dif”].</p>
+
+
+<ul>
+	<li>[correct] Good, this non-word is “dif”.<br></li>
+	<li>[incorrect] This non-word is “dif”.</li>
+</ul>
+
+<p><br>
+Now try another one. Please read this non-word [Point to the next word: “mab”].</p>
+
+
+
+<ul>
+	<li>[correct] Good, this non-word is “mab”.<br></li>
+	<li>[incorrect] This non-word is “mab”.</li>
+</ul>
+
+<p><br>
+When I say “Begin”, start here [Point to first non-word] and read across the page [Point]. Point to each word and read it in a loud voice. If you come to a word you cannot read, go on to the next word. Put your finger on the first word. Ready? Begin.</p>
+
+<p>&nbsp;</p>
+
+        
+        
+        
+        
+        </tangy-box>
+    
+      <tangy-timed hint-text="" columns="10" name="nonwords" required="" error-text="" warn-text="" class="" style="" duration="180" auto-stop="5" capture-item-at="60" row-markers="" option-font-size="0.7">
+      
+        <option value="1">loz</option>
+      
+        <option value="2">ep</option>
+      
+        <option value="3">yat</option>
+      
+        <option value="4">zam</option>
+      
+        <option value="5">tob</option>
+      
+        <option value="6">zom</option>
+      
+        <option value="7">ras</option>
+      
+        <option value="8">mon</option>
+      
+        <option value="9">jaf</option>
+      
+        <option value="10">duz</option>
+      
+        <option value="11">tam</option>
+      
+        <option value="12">af</option>
+      
+        <option value="13">ked</option>
+      
+        <option value="14">ig</option>
+      
+        <option value="15">el</option>
+      
+        <option value="16">tig</option>
+      
+        <option value="17">pek</option>
+      
+        <option value="18">dop</option>
+      
+        <option value="19">zac</option>
+      
+        <option value="20">ik</option>
+      
+        <option value="21">uf</option>
+      
+        <option value="22">ral</option>
+      
+        <option value="23">ep</option>
+      
+        <option value="24">bab</option>
+      
+        <option value="25">vif</option>
+      
+        <option value="26">lut</option>
+      
+        <option value="27">sig</option>
+      
+        <option value="28">zop</option>
+      
+        <option value="29">zar</option>
+      
+        <option value="30">jaf</option>
+      
+        <option value="31">ruz</option>
+      
+        <option value="32">huf</option>
+      
+        <option value="33">wab</option>
+      
+        <option value="34">ak</option>
+      
+        <option value="35">jep</option>
+      
+        <option value="36">wub</option>
+      
+        <option value="37">dod</option>
+      
+        <option value="38">ik</option>
+      
+        <option value="39">vus</option>
+      
+        <option value="40">nux</option>
+      
+        <option value="41">pek</option>
+      
+        <option value="42">zel</option>
+      
+        <option value="43">bef</option>
+      
+        <option value="44">wab</option>
+      
+        <option value="45">hiz</option>
+      
+        <option value="46">wof</option>
+      
+        <option value="47">ib</option>
+      
+        <option value="48">dek</option>
+      
+        <option value="49">zek</option>
+      
+        <option value="50">vok</option>
+      
+      </tangy-timed>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item-orf" 
+            title="Oral Reading Passage - English New name"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-timed hint-text="" columns="4" name="orf" required="" error-text="" warn-text="" class="" style="" duration="60" auto-stop="5" auto-stop-mode="consecutive" row-markers="" option-font-size="1">
+      
+        <option value="1">Salma</option>
+      
+        <option value="2">and</option>
+      
+        <option value="3">Ali</option>
+      
+        <option value="4">clean</option>
+      
+        <option value="5">their</option>
+      
+        <option value="6">class</option>
+      
+        <option value="7">every</option>
+      
+        <option value="8">day.</option>
+      
+        <option value="9">Ali</option>
+      
+        <option value="10">cleans</option>
+      
+        <option value="11">the</option>
+      
+        <option value="12">board,</option>
+      
+        <option value="13">Binta</option>
+      
+        <option value="14">sweeps</option>
+      
+        <option value="15">the</option>
+      
+        <option value="16">floor.</option>
+      
+        <option value="17">One</option>
+      
+        <option value="18">day,</option>
+      
+        <option value="19">they</option>
+      
+        <option value="20">could</option>
+      
+        <option value="21">not</option>
+      
+        <option value="22">find</option>
+      
+        <option value="23">Binta’s</option>
+      
+        <option value="24">broom.</option>
+      
+        <option value="25">They</option>
+      
+        <option value="26">looked</option>
+      
+        <option value="27">in</option>
+      
+        <option value="28">every</option>
+      
+        <option value="29">class.</option>
+      
+        <option value="30">Then</option>
+      
+        <option value="31">they</option>
+      
+        <option value="32">saw</option>
+      
+        <option value="33">a</option>
+      
+        <option value="34">goat</option>
+      
+        <option value="35">eating</option>
+      
+        <option value="36">the</option>
+      
+        <option value="37">broom!</option>
+      
+        <option value="38">Binta</option>
+      
+        <option value="39">and</option>
+      
+        <option value="40">Ali</option>
+      
+        <option value="41">told</option>
+      
+        <option value="42">their</option>
+      
+        <option value="43">teacher.</option>
+      
+        <option value="44">Their</option>
+      
+        <option value="45">teacher</option>
+      
+        <option value="46">gave</option>
+      
+        <option value="47">them</option>
+      
+        <option value="48">a</option>
+      
+        <option value="49">new</option>
+      
+        <option value="50">broom.</option>
+      
+      </tangy-timed>
+    
+      <tangy-box name="orf_instructions" class="" style=""><p><strong>Here is a short story. I want you to read it aloud, quickly but carefully. When you finish, I will ask you some questions about what you have read. When I say “Begin,” read the story as best as you can. If you come to a word you do not know, go on to the next word. Put your finger on the first word. Ready? Begin.</strong></p>
+          
+      </tangy-box>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item-read-comp" 
+            title="Reading comprehension - English"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="rc_instructions" class="" style=""><p><strong>Now I am going to ask you a few questions about the story you just read. Try to answer the questions as well as you can. You can provide your answers in whichever language you prefer.</strong></p>
+          
+        </tangy-box>
+    
+      <tangy-radio-buttons name="read_comp1" required="" question-number="" label="1.	What do Binta and Ali do every day at school?  " hint-text="clean their classroom" show-if="numberOfItemsAttempted(inputs.orf) &gt;= 7" error-text="" warn-text="" class="" style="">
+        
+          <option value="1">Correct</option>
+        
+          <option value="0">Incorrect</option>
+        
+          <option value="888">No response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="read_comp2" required="" question-number="" label="2.	What is Binta’s duty at school?   " hint-text="sweeping the floor" show-if="numberOfItemsAttempted(inputs.orf) &gt;= 16" error-text="" warn-text="" class="" style="">
+        
+          <option value="1">Correct</option>
+        
+          <option value="0">Incorrect</option>
+        
+          <option value="888">No response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="read_comp3" required="" question-number="" label="3.	Where did Ali and Binta look for the broom?  " hint-text="in all the classrooms; in the school" show-if="numberOfItemsAttempted(inputs.orf) &gt;= 35" error-text="" warn-text="" class="" style="">
+        
+          <option value="1">Correct</option>
+        
+          <option value="0">Incorrect</option>
+        
+          <option value="888">No response</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item-list-comp" 
+            title="Listening Comprehension - English"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="h2" class="" style="">
+          <strong>I am going to read you a short story aloud ONCE and then ask you some questions. Please listen carefully and answer the questions as best as you can. You can answer the questions in whichever language you prefer. Ready? Let’s begin. </strong>
+
+<p><strong>
+
+Adama has a hen. It lays eggs every day. Adama sells the eggs at the market. One day, Adama dropped her basket of eggs.  All the eggs broke. Adama was very sad. The next day her hen gave new eggs. Adama was very happy. </strong></p>
+        </tangy-box>
+    
+      <tangy-radio-buttons name="list_comp1" required="" question-number="" label="1. What does Adama have?" hint-text="a hen" error-text="" warn-text="" class="" style="">
+        
+          <option value="1">Correct</option>
+        
+          <option value="2">Incorrect</option>
+        
+          <option value="888">Don't know/ Refuse</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="list_comp2" required="" question-number="" label="2. What does Adama sell at the market?" hint-text="eggs" error-text="" warn-text="" class="" style="">
+        
+          <option value="1">Correct</option>
+        
+          <option value="2">Incorrect</option>
+        
+          <option value="888">Don't know/ Refuse</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="list_comp3" required="" question-number="" label="3. What happened to Adama’s eggs?" hint-text="they broke" error-text="" warn-text="" class="" style="">
+        
+          <option value="1">Correct</option>
+        
+          <option value="2">Incorrect</option>
+        
+          <option value="888">Don't know/ Refuse</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_660cadc4989e4b6eae5ebffdac736415" 
+            title="Comments"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-input name="comments" label="Please enter any comments about the EGRA you just administered." hint-text="" type="text" allowed-pattern=""></tangy-input>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item-end" 
+            title="End time"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open="inputs.date_end.value = new Date().toISOString().split('T')[0]
+inputs.time_end.value = new Date().toTimeString().substring(0,5)"
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              null
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-input name="date_end" disabled="" question-number="" label="End Date" hint-text="" error-text="" warn-text="" class="" style="" type="date"></tangy-input>
+    
+      <tangy-input name="time_end" disabled="" question-number="" label=" End Time" hint-text="" error-text="" warn-text="" class="" style="" type="time"></tangy-input>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+      </tangy-form>
+    

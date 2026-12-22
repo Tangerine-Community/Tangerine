@@ -1,218 +1,97 @@
 import { UserService } from 'src/app/shared/_services/user.service';
-import {Component, ElementRef, Inject, OnInit, Renderer2, ViewChild} from '@angular/core';
-import {DashboardService} from '../../_services/dashboard.service';
-import {_TRANSLATE} from '../../../shared/translation-marker';
-import { MatTableDataSource } from '@angular/material/table';
-import {ActivatedRoute, NavigationEnd, Router} from '@angular/router';
-import {ClassUtils} from '../../class-utils';
+import {Component, Inject, OnInit} from '@angular/core';
+import {TeachApiService} from '../../_services/teach-api.service';
+import {ActivatedRoute} from '@angular/router';
 import {ClassGroupingReport} from './class-grouping-report';
-import {StudentResult} from './student-result';
 import {Feedback} from '../../feedback';
 import { tNumber } from 'src/app/t-number.util';
 import {MAT_DIALOG_DATA, MatDialog, MatDialogRef} from "@angular/material/dialog";
+import {AppConfigService} from '../../../shared/_services/app-config.service';
 
+/**
+ * Student Grouping report: subject overview, then one block per subtask with students banded by percentile.
+ * Tapping a band card opens that band's feedback; the data model lives in the facade (getGroupingReportAll).
+ */
 @Component({
+  standalone: false,
   selector: 'app-student-grouping-report',
   templateUrl: './student-grouping-report.component.html',
   styleUrls: ['./student-grouping-report.component.css']
 })
 export class StudentGroupingReportComponent implements OnInit {
 
-  students; dataSource;
-  // allStudentResults:StudentResult[] = [];
-  allStudentResults = [];
-  // studentsResponses:any[];
-  columnsToDisplay: string[] = ['name', 'calculatedScore', 'score', 'status'];
-  classUtils: ClassUtils;
-  formList: any[] = []; // used for the user interface - creates Class grouping list
-  status: string[] =  [_TRANSLATE('Status.Concerning'), _TRANSLATE('Status.Poor'), _TRANSLATE('Status.Good'), _TRANSLATE('Status.Great')];
-  navigationSubscription;
-  feedbackViewInited = false;
-  curriculumFormsList;  // list of all curriculum forms
-  classGroupReport: ClassGroupingReport;
-  // checkFeedbackMessagePosition = false;
-  clickPosition;
-  ready = false
+  classId: string;
+  report: any;
+  today = '';
+  ready = false;
+  // Colour filter: when set, only this percentile band's row is shown per subtask.
+  selectedBand: number | null = null;
+  // Off by default: hide the empty band placeholder cards. Toggle on to reveal
+  // them so a teacher can open generic (student-less) feedback for any band.
+  showFeedbackCards = false;
 
-  @ViewChild('container', {static: true}) container: ElementRef;
-  @ViewChild('feedback') feedbackElement: ElementRef;
-  @ViewChild('feedbackMessage') feedbackMessage: ElementRef;
+  toggleBandFilter(percentile: number) {
+    this.selectedBand = this.selectedBand === percentile ? null : percentile;
+  }
+
+  /** Filtering by a band hides subtasks with no students in it, unless "Show feedback cards" is on. */
+  subtaskVisible(sub: any): boolean {
+    if (this.selectedBand === null) { return true; }
+    const band = (sub.bands || []).find((b: any) => b.percentile === this.selectedBand);
+    if (!band) { return false; }
+    return band.students.length > 0 || this.showFeedbackCards;
+  }
 
   constructor(
     private route: ActivatedRoute,
-    private dashboardService: DashboardService,
+    private teach: TeachApiService,
     private userService: UserService,
-    private router: Router,
-    private renderer: Renderer2,
+    private appConfigService: AppConfigService,
     public dialog: MatDialog
-  )  {
-    // subscribe to the router events - storing the subscription so
-    // we can unsubscribe later.
-    this.navigationSubscription = this.router.events.subscribe(async (e: any) => {
-      // If it is a NavigationEnd event re-initalise the component
-      if (e instanceof NavigationEnd) {
-        await this.ngOnInit();
-      }
-    });
+  ) { }
+
+  tNumber(fragment) {
+    return tNumber(fragment);
   }
 
   async ngOnInit() {
-    this.classUtils = new ClassUtils();
-    const itemId = this.route.snapshot.paramMap.get('type');
-    const classId = this.route.snapshot.paramMap.get('classId');
-    const curriculumId = this.route.snapshot.paramMap.get('curriculumId');
+    const appConfig = await this.appConfigService.getAppConfig();
+    this.today = this.tNumber(window['moment'](Date.now()).format(appConfig.dateFormat));
 
-    // Get data about this particular subtest
-    const curriculumFormHtml = await this.dashboardService.getCurriculaForms(curriculumId);
-    this.curriculumFormsList = await this.classUtils.createCurriculumFormsList(curriculumFormHtml);
+    this.classId = this.route.snapshot.paramMap.get('classId');
 
-    this.formList = [];
-    for (const form of this.curriculumFormsList) {
-      const formEl = {
-        'title': form.title,
-        'id': form.id,
-        'classId': classId,
-        'curriculumId': curriculumId
-      };
-      this.formList.push(formEl);
-    }
-
-    const subtest = this.curriculumFormsList.filter(obj => {
-      return obj.id === itemId;
-    });
-    const item = subtest[0];
-    const results = await this.getResultsByClass(classId, curriculumId, this.curriculumFormsList, item);
-    this.classGroupReport = await this.dashboardService.getClassGroupReport(item, classId, curriculumId, results);
-    // console.log("this.classGroupReport item: " + item + " classId: " + classId + " curriculumId: " + curriculumId + "results: "  + JSON.stringify(results))
-    // console.log("this.classGroupReport feedback: " + JSON.stringify(this.classGroupReport.feedback))
-    this.dataSource = new MatTableDataSource<StudentResult>(this.classGroupReport.allStudentResults);
-    this.ready = true
+    this.report = await this.teach.getGroupingReportAll(this.classId);
+    this.ready = true;
   }
 
-  ngAfterViewChecked() {
-    // if (!this.feedbackViewInited) {
-      this.initFeedbackStyles();
-      // this.feedbackViewInited = true
-    // }
-    // if (this.checkFeedbackMessagePosition) {
-    //   const feedbackMessageHeight = this.feedbackMessage.nativeElement.clientHeight;
-    //   const parentPositionTop = this.getPosition(this.feedbackElement.nativeElement);
-    //   // console.log("feedbackMessageHeight: " + feedbackMessageHeight + " parentPositionTop y: " + parentPositionTop.y)
-    //   let finalPosition =  (this.clickPosition.y - parentPositionTop.y) - feedbackMessageHeight;
-    //   if (finalPosition < 0) {
-    //     finalPosition = 0;
-    //   }
-    //   // console.log("yPositionEvent: " + yPositionEvent + " parentPosition: " + parentPositionTop.y + " clickPosition.y: " + clickPosition.y + " yPosition: " + yPosition + " finalPosition: " + finalPosition)
-    //   this.renderer.setStyle(this.feedbackMessage.nativeElement, 'position',  'relative');
-    //   this.renderer.setStyle(this.feedbackMessage.nativeElement, 'top',  finalPosition + 'px');
-    //   this.initFeedbackStyles();
-    //   this.checkFeedbackMessagePosition = false;
-    // }
-  }
-
-  private initFeedbackStyles() {
-    let el: HTMLElement = document.querySelector('.feedback-example');
-    if (el) {
-      el.style.backgroundColor = 'lightgoldenrodyellow';
-      el.style.margin = '1em';
-      el.style.padding = '1em';
-      // this.feedbackViewInited = true
-    }
-    el = document.querySelector('.feedback-assignment');
-    if (el) {
-      el.style.backgroundColor = 'lightgoldenrodyellow';
-      el.style.margin = '1em';
-      el.style.padding = '1em';
-      // this.feedbackViewInited = true
-    }
-  }
-
-  ngOnDestroy() {
-    // avoid memory leaks here by cleaning up after ourselves. If we
-    // don't then we will continue to run our initialiseInvites()
-    // method on every navigationEnd event.
-    if (this.navigationSubscription) {
-      this.navigationSubscription.unsubscribe();
-    }
-  }
-
-  async getMyStudents(classId: any) {
-    try {
-      // find which class is selected
-      return await this.dashboardService.getMyStudents(classId);
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  async getResultsByClass(selectedClass: any, curriculum, curriculumFormsList, item) {
-    try {
-      // find which class is selected
-      return await this.dashboardService.getResultsByClass(selectedClass, curriculum, curriculumFormsList, item);
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  async getFeedbackForPercentile(percentile, curriculumId, itemId, name, studentId) {
-    // console.log("Get feedback for " + JSON.stringify(element))
-    const feedback: Feedback = await this.dashboardService.getFeedback(percentile, curriculumId, itemId);
+  /** Open the feedback for a subject + subtask + percentile band (fullscreen).
+   *  Works with or without a student — empty band cards pass an empty name/id so
+   *  a teacher can still read the band-level feedback. */
+  async openFeedback(curriculumId: string, itemId: string, percentile: number, name: string, studentId: string) {
+    const feedback: Feedback = await this.teach.getFeedback(percentile, curriculumId, itemId);
     if (feedback) {
-      feedback.percentileRange = this.dashboardService.calculatePercentileRange(percentile);
-      this.classGroupReport.feedback = feedback;
+      feedback.percentileRange = this.teach.calculatePercentileRange(percentile);
     }
-    // this.checkFeedbackMessagePosition = true;
-    const dialogRef = this.dialog.open(FeedbackDialog, {
-      data: {classGroupReport: this.classGroupReport, name: name, studentId},
-      width: '95vw',
-      maxWidth: '95vw',
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      this.classGroupReport.feedback = result
+    const classGroupReport: any = { feedback };
+    this.dialog.open(FeedbackDialog, {
+      data: { classGroupReport, name, studentId },
+      width: '92vw',
+      maxWidth: '92vw',
+      maxHeight: '85vh',
+      autoFocus: false,
+      panelClass: 'feedback-dialog-panel',
     });
   }
-
-  tNumber(fragment) {
-    return tNumber(fragment)
-  }
-
-  // Helper function to get an element's exact position
-  getPosition(el) {
-    let xPos = 0;
-    let yPos = 0;
-
-    while (el) {
-      if (el.tagName == 'BODY') {
-        // deal with browser quirks with body/window/document and page scroll
-        const xScroll = el.scrollLeft || document.documentElement.scrollLeft;
-        const yScroll = el.scrollTop || document.documentElement.scrollTop;
-
-        xPos += (el.offsetLeft - xScroll + el.clientLeft);
-        yPos += (el.offsetTop - yScroll + el.clientTop);
-      } else {
-        // for all other non-BODY elements
-        xPos += (el.offsetLeft - el.scrollLeft + el.clientLeft);
-        yPos += (el.offsetTop - el.scrollTop + el.clientTop);
-      }
-
-      el = el.offsetParent;
-    }
-    return {
-      x: xPos,
-      y: yPos
-    };
-  }
-
 }
 
 export interface DialogData {
   classGroupReport: ClassGroupingReport;
   name: string;
-  studentId
+  studentId;
 }
 
 @Component({
+  standalone: false,
   selector: 'feedback-dialog',
   templateUrl: 'feedback-dialog.html',
 })

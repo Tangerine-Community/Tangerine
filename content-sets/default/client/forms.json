@@ -1,48 +1,92 @@
 [
   {
-    "title": "Example Form",
-    "src": "./assets/example/form.html",
-    "id": "example",
-    "templates": [
-      {
-        "src": "./assets/example/alt.html",
-        "id": "alt",
-        "label": "Alternative View"
-      }
-    ]
+    "title": "User Profile",
+    "src": "./assets/user-profile/form.html",
+    "id": "user-profile",
+    "listed": false,
+    "customSyncSettings": {
+      "pull": false,
+      "enabled": false,
+      "excludeIncomplete": false,
+      "push": false
+    },
+    "couchdbSyncSettings": {
+      "pull": true,
+      "enabled": true,
+      "push": true,
+      "filterByLocation": true
+    }
   },
   {
-    "id" : "about",
-    "src" : "./assets/about/form.html",
-    "listed" : false,    
+    "id": "reports",
+    "title": "Reporting Dashboard",
+    "src": "./assets/reports/form.html",
+    "listed": false,
+    "archived": true,
     "customSyncSettings": {
       "enabled": false,
       "push": false,
       "pull": false,
-      "excludeIncomplete":false
+      "excludeIncomplete": false
+    },
+    "couchdbSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "filterByLocation": true
+    }
+  },
+  {
+    "id": "example-egra",
+    "title": "Example EGRA",
+    "src": "./assets/example-egra/form.html",
+    "customSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "excludeIncomplete": false
+    },
+    "couchdbSyncSettings": {
+      "enabled": false,
+      "push": true,
+      "pull": false,
+      "filterByLocation": false
+    }
+  },
+  {
+    "id": "example-egma",
+    "title": "Example EGMA",
+    "src": "./assets/example-egma/form.html",
+    "customSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "excludeIncomplete": false
+    },
+    "couchdbSyncSettings": {
+      "enabled": false,
+      "push": true,
+      "pull": false,
+      "filterByLocation": false
+    }
+  },
+  {
+    "id": "about",
+    "title": "About",
+    "src": "./assets/about/form.html",
+    "listed": false,
+    "archived": true,
+    "customSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "excludeIncomplete": false
     },
     "couchdbSyncSettings": {
       "enabled": true,
       "filterByLocation": true,
       "push": true,
       "pull": true
-    }
-  },
-  {
-    "title": "User Profile",
-    "src": "./assets/user-profile/form.html",
-    "id": "user-profile",
-    "customSyncSettings" : {
-       "pull" : false,
-       "enabled" : false,
-       "excludeIncomplete" : false,
-       "push" : false
-    },
-    "couchdbSyncSettings" : {
-       "pull" : true,
-       "enabled" : true,
-       "push" : true,
-       "filterByLocation" : true
     }
   }
 ]

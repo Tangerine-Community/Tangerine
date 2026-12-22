@@ -137,8 +137,8 @@ docker run -d \
    -e COUCHDB_USER=$T_COUCHDB_USER_ADMIN_NAME \
    -e COUCHDB_PASSWORD=$T_COUCHDB_USER_ADMIN_PASS \
    -p 5984:5984 \
-   -v $(pwd)/data/couchdb/data:/opt/couchdb/data \
-   -v $(pwd)/data/couchdb/local.d:/opt/couchdb/etc/local.d \
+   -v \"$(pwd)/data/couchdb/data:/opt/couchdb/data\" \
+   -v \"$(pwd)/data/couchdb/local.d:/opt/couchdb/etc/local.d\" \
    --name $T_COUCHDB_CONTAINER_NAME \
    couchdb:2
 
@@ -171,6 +171,7 @@ OPTIONS="--link $T_COUCHDB_CONTAINER_NAME:couchdb \
   --env \"T_CSV_BATCH_SIZE=$T_CSV_BATCH_SIZE\" \
   --env \"T_HIDE_PROFILE=$T_HIDE_PROFILE\" \
   --env \"T_MODULES=$T_MODULES\" \
+  --env \"T_TRUST_PROXY=$T_TRUST_PROXY\" \
   --env \"T_AUTO_COMMIT=$T_AUTO_COMMIT\" \
   --env \"T_AUTO_COMMIT_FREQUENCY=$T_AUTO_COMMIT_FREQUENCY\" \
   --env \"T_LEGACY=$T_LEGACY\" \
@@ -198,30 +199,30 @@ OPTIONS="--link $T_COUCHDB_CONTAINER_NAME:couchdb \
   -p 9227:9227 \
   -p 9226:9226 \
   -p 9225:9225 \
-  --volume $(pwd)/data/groups:/tangerine/groups/:delegated \
-  --volume $(pwd)/data/csv:/csv/:delegated \
-  --volume $(pwd)/data/archives:/archives/:delegated \
-  --volume $(pwd)/data/reporting-worker-state.json:/reporting-worker-state.json:delegated \
-  --volume $(pwd)/data/paid-worker-state.json:/paid-worker-state.json:delegated \
-  --volume $(pwd)/data/client/releases:/tangerine/client/releases/:delegated \
-  --volume $(pwd)/data/client/content/groups:/tangerine/client/content/groups:delegated \
-  --volume $(pwd)/data/client/content/assets:/tangerine/client/content/assets:delegated \
-  --volume $(pwd)/content-sets:/tangerine/content-sets:delegated \
-  --volume $(pwd)/server/package.json:/tangerine/server/package.json:delegated \
-  --volume $(pwd)/server/src:/tangerine/server/src:delegated \
-  --volume $(pwd)/client/src:/tangerine/client/src:delegated \
-  --volume $(pwd)/server/reporting:/tangerine/server/reporting:delegated \
-  --volume $(pwd)/upgrades:/tangerine/upgrades:delegated \
-  --volume $(pwd)/scripts/generate-csv/bin.js:/tangerine/scripts/generate-csv/bin.js:delegated \
-  --volume $(pwd)/scripts/generate-csv/batch.js:/tangerine/scripts/generate-csv/batch.js:delegated \
-  --volume $(pwd)/data/id_rsa:/root/.ssh/id_rsa:delegated \
-  --volume $(pwd)/data/id_rsa.pub:/root/.ssh/id_rsa.pub:delegated \
-  --volume $(pwd)/editor/src:/tangerine/editor/src:delegated \
-  --volume $(pwd)/translations:/tangerine/translations:delegated \
-  --volume $(pwd)/online-survey-app/src:/tangerine/online-survey-app/src:delegated \
-  --volume $(pwd)/client/node_modules/tangy-form:/tangerine/client/node_modules/tangy-form \
-  --volume $(pwd)/editor/node_modules/tangy-form:/tangerine/editor/node_modules/tangy-form \
-  --volume $(pwd)/editor/node_modules/tangy-form-editor:/tangerine/editor/node_modules/tangy-form-editor \
+  --volume \"$(pwd)/data/groups:/tangerine/groups/:delegated\" \
+  --volume \"$(pwd)/data/csv:/csv/:delegated\" \
+  --volume \"$(pwd)/data/archives:/archives/:delegated\" \
+  --volume \"$(pwd)/data/reporting-worker-state.json:/reporting-worker-state.json:delegated\" \
+  --volume \"$(pwd)/data/paid-worker-state.json:/paid-worker-state.json:delegated\" \
+  --volume \"$(pwd)/data/client/releases:/tangerine/client/releases/:delegated\" \
+  --volume \"$(pwd)/data/client/content/groups:/tangerine/client/content/groups:delegated\" \
+  --volume \"$(pwd)/data/client/content/assets:/tangerine/client/content/assets:delegated\" \
+  --volume \"$(pwd)/content-sets:/tangerine/content-sets:delegated\" \
+  --volume \"$(pwd)/server/package.json:/tangerine/server/package.json:delegated\" \
+  --volume \"$(pwd)/server/src:/tangerine/server/src:delegated\" \
+  --volume \"$(pwd)/client/src:/tangerine/client/src:delegated\" \
+  --volume \"$(pwd)/server/reporting:/tangerine/server/reporting:delegated\" \
+  --volume \"$(pwd)/upgrades:/tangerine/upgrades:delegated\" \
+  --volume \"$(pwd)/scripts/generate-csv/bin.js:/tangerine/scripts/generate-csv/bin.js:delegated\" \
+  --volume \"$(pwd)/scripts/generate-csv/batch.js:/tangerine/scripts/generate-csv/batch.js:delegated\" \
+  --volume \"$(pwd)/data/id_rsa:/root/.ssh/id_rsa:delegated\" \
+  --volume \"$(pwd)/data/id_rsa.pub:/root/.ssh/id_rsa.pub:delegated\" \
+  --volume \"$(pwd)/editor/src:/tangerine/editor/src:delegated\" \
+  --volume \"$(pwd)/translations:/tangerine/translations:delegated\" \
+  --volume \"$(pwd)/online-survey-app/src:/tangerine/online-survey-app/src:delegated\" \
+  --volume \"$(pwd)/client/node_modules/tangy-form:/tangerine/client/node_modules/tangy-form\" \
+  --volume \"$(pwd)/editor/node_modules/tangy-form:/tangerine/editor/node_modules/tangy-form\" \
+  --volume \"$(pwd)/editor/node_modules/tangy-form-editor:/tangerine/editor/node_modules/tangy-form-editor\" \
  tangerine/tangerine:local
  "
 
@@ -231,7 +232,7 @@ OPTIONS="
   --env \"T_MYSQL_CONTAINER_NAME=$T_MYSQL_CONTAINER_NAME\" \
   --env \"T_MYSQL_USER=$T_MYSQL_USER\" \
   --env \"T_MYSQL_PASSWORD=$T_MYSQL_PASSWORD\" \
-  --volume $(pwd)/data/mysql/state:/mysql-module-state:delegated \
+  --volume \"$(pwd)/data/mysql/state:/mysql-module-state:delegated\" \
   $OPTIONS
 "
 fi

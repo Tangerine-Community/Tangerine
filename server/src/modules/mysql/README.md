@@ -9,4 +9,3 @@ Delete is curently not supported.
 It pulls on CouchDB changes on a set time intervals and process the changes only after the initial synchronization.
 
 TangerineToMySQL.py: it uses the setting.ini for One tangerine couchDB database to one MySQL database conversion
-MultipleTangerineToMySQL.py: it uses setting2.ini that converts multiple couchDB databases to multiple MySQL database, it doesn't fully work yet, still more to do.

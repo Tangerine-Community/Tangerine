@@ -1,0 +1,60 @@
+<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'modules'"></app-breadcrumb>
+
+<div *ngIf="ready" class="tangy-full-width modules-page">
+
+  <p>{{'Enable or disable modules for a single group, or for the whole site.'|translate}}</p>
+
+  <mat-form-field>
+    <mat-label>{{'Group'|translate}}</mat-label>
+    <mat-select [(ngModel)]="selectedGroupId" (selectionChange)="onGroupChange()">
+      <mat-option value="">{{'-- choose a group --'|translate}}</mat-option>
+      <mat-option *ngFor="let group of groups" [value]="groupId(group)">{{ groupName(group) }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <p *ngIf="message" class="tangy-foreground-secondary"><strong>{{ message }}</strong></p>
+
+  <mat-card *ngFor="let module of modules" class="card" [attr.data-module]="module.id">
+    <mat-card-header>
+      <mat-card-title>
+        {{ (module.name || module.id) | translate }}
+        <span class="mono">{{ module.id }}</span>
+      </mat-card-title>
+      <span class="chips">
+        <span class="chip" *ngIf="isSystem(module) || selectedGroupId" [ngClass]="chip(module)" [ngSwitch]="chip(module)">
+          <ng-container *ngSwitchCase="'system-on'">{{'System · On'|translate}}</ng-container>
+          <ng-container *ngSwitchCase="'system-off'">{{'System · Off'|translate}}</ng-container>
+          <ng-container *ngSwitchCase="'enabled'">{{'Enabled'|translate}}</ng-container>
+          <ng-container *ngSwitchCase="'disabled'">{{'Disabled'|translate}}</ng-container>
+        </span>
+        <span class="chip site-default" *ngIf="module.siteDefault">{{'Site default'|translate}}</span>
+      </span>
+      <a *ngIf="module.help" class="help" mat-icon-button [href]="helpUrl(module.help)" target="_blank" rel="noopener"
+        [attr.aria-label]="('Help for'|translate) + ' ' + ((module.name || module.id) | translate)">
+        <mat-icon>help_outline</mat-icon>
+      </a>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="card-body">
+        <div class="card-text">
+          <p class="description">{{ module.description | translate }}</p>
+          <p *ngIf="isSystem(module)" class="system-note">{{'System modules can be enabled by a system administrator and configured to reflect your needs.'|translate}}</p>
+          <hr class="divider">
+          <p *ngIf="module.needs" class="meta"><strong>{{'Needs'|translate}}:</strong> {{ module.needs | translate }}</p>
+          <p *ngIf="module.where" class="meta"><strong>{{'Where'|translate}}:</strong> {{ module.where | translate }}</p>
+          <p *ngIf="module.runtime === 'nest'" class="meta"><small>{{'Enabling needs a server restart'|translate}}</small></p>
+        </div>
+        <div class="card-actions">
+          <ng-container *ngIf="selectedGroupId && canToggleGroup(module)">
+            <button mat-stroked-button color="primary" *ngIf="!isEnabled(module)" (click)="enableForGroup(module)">{{'Enable for this group'|translate}}</button>
+            <button mat-stroked-button color="accent" *ngIf="isEnabled(module)" (click)="disableForGroup(module)">{{'Disable for this group'|translate}}</button>
+          </ng-container>
+          <ng-container *ngIf="!isSystem(module)">
+            <button mat-stroked-button color="primary" (click)="enableForAll(module)">{{'Enable for all groups'|translate}}</button>
+            <button mat-stroked-button color="accent" (click)="disableForAll(module)">{{'Disable for all groups'|translate}}</button>
+          </ng-container>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

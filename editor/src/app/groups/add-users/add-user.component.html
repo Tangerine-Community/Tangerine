@@ -1,9 +1,9 @@
 <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
 <form class="tangy-full-width" novalidate #addUserToGroupForm="ngForm">
   <div *ngIf="newUser; else showSelected">
-    Begin typing the username to choose the user:
+    {{'Begin typing the username to choose the user:'|translate}}
     <mat-form-field class="tangy-full-width">
-      <input type="text" placeholder="Choose User" #search aria-label="Number" matInput [matAutocomplete]="auto">
+      <input type="text" [placeholder]="'Choose User'|translate" #search [aria-label]="'Number'|translate" matInput [matAutocomplete]="auto">
       <mat-autocomplete #auto="matAutocomplete" (optionSelected)='usernameSelected($event.option.value)'>
         <mat-option *ngFor="let username of users" [value]="username">
           {{ username }}
@@ -13,7 +13,7 @@
   </div>
   <ng-template #showSelected>
     <div>
-      User: {{ selectedUser }}
+      {{'User:'|translate}} {{ selectedUser }}
     </div>
   </ng-template>
   <br>

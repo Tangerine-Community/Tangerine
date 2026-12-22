@@ -1,16 +1,16 @@
 # Data Collector Guide
 
-- [Tangerine app Installation](install-app.md)
-- [Registration and Login](registration.md)
-- [Data Collection](data-collector.md)
-- [Data Synchronization](data-sync.md)
-- [App update](update-app.md)
+This guide is for the people who collect data with the Tangerine app on a tablet or phone.
 
-# Case only 
-- [Using P2P Sync for Offline Data Transfer](p2p/p2p-sync.md)
+## Get started
 
-# Data collection support
+- [Install the app](install-app.md)
+- [Registration and login](registration.md)
+- [Collect data](data-collector.md)
+- [Sync data](data-sync.md)
+- [Update the app](update-app.md)
 
-- [Data Export/ Backups](backups.md)
+## Support
 
-
+- [Export data from a tablet that cannot sync](backups.md)
+- [Deployment](deployment.md) (for administrators: release the app to tablets)

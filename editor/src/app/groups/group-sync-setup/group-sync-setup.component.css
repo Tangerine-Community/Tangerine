@@ -1,0 +1,269 @@
+.sync-setup {
+  /* Use the full width of the content area (was a narrow 720px column). */
+  width: 100%;
+  margin: 0;
+  padding: 8px 16px 40px;
+  box-sizing: border-box;
+}
+
+.card {
+  margin: 8px 0;
+}
+
+/* Card headers conform to the app's shared header bar (breadcrumb): the primary-lighter background
+   with white text, so every section reads with the same "header" experience. Clip to the card's
+   rounded corners. */
+.sync-setup mat-card {
+  overflow: hidden;
+}
+
+.sync-setup mat-card-header {
+  background: var(--primary-color-lighter);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.sync-setup mat-card-title,
+.sync-setup mat-card-subtitle {
+  color: var(--accent-text-color);
+}
+
+/* The two improved-mode cards sit side by side, equal width; stack on narrow screens. */
+.cards-row {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.cards-row > .card {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 8px 0;
+}
+
+/* Inside the now half-width cards the two-up field grid would be cramped — stack the fields. */
+.cards-row .grid2 {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 900px) {
+  .cards-row {
+    flex-direction: column;
+  }
+}
+
+/* Preset buttons paint in the app's orange (theme accent) even where the accent theme doesn't
+   reach the raised-button surface. */
+.sync-setup .preset.mat-mdc-raised-button {
+  background-color: var(--accent-color);
+  color: var(--accent-text-color);
+}
+
+.full {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Two-column layout for the improved-sync selects so the panel reads tight instead of a long
+   single-file stack. Collapses to one column on narrow screens. */
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+  margin-top: 8px;
+}
+
+.grid2 mat-form-field {
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reusable-row {
+  margin-top: 4px;
+}
+
+/* S3a: entry-code field + Generate button share a row; hint wraps below. */
+.entry-code-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.entry-code-field {
+  min-width: 220px;
+}
+
+.entry-code-row .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.entry-code-field input {
+  letter-spacing: 2px;
+  font-family: monospace;
+  text-transform: uppercase;
+}
+
+.hint {
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+/* Three named deployment presets, laid out as a wrapping button row. */
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.preset {
+  margin-top: 0;
+}
+
+.preset-hints {
+  margin: 10px 0 4px;
+  padding-left: 18px;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+}
+
+.preset-hints li {
+  margin: 3px 0;
+}
+
+.warning {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: #FDECEA;
+  border: 1px solid #F26F10;
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-top: 12px;
+}
+
+.warning mwc-icon {
+  color: #F26F10;
+}
+
+.warning p {
+  margin: 6px 0 10px;
+  font-size: 13px;
+}
+
+.warning-strong {
+  font-weight: 600;
+  color: #B23A00;
+}
+
+.latched {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1E4F96;
+  font-weight: 500;
+  margin-top: 12px;
+}
+
+/* "Apply these settings to every user" — sits just above Save, so the consequence is read before the
+   button is pressed rather than discovered afterwards. */
+.reset-users {
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid #A7A9AC;
+  border-radius: 4px;
+}
+
+.reset-users-note {
+  margin: 8px 0 0 0;
+  font-size: 13px;
+  color: #6D6E71;
+}
+
+.reset-users-count {
+  margin: 12px 0 0 0;
+  font-size: 14px;
+  color: #000000;
+}
+
+.actions {
+  margin-top: 20px;
+  text-align: right;
+}
+
+/* S3d Door A — generic entry-code QR. */
+.entry-code-qr {
+  margin-top: 12px;
+}
+.qr-box {
+  width: 180px;
+  max-width: 60vw;
+}
+.qr-box svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.claim-field-row {
+  margin-top: 16px;
+}
+
+
+/* ── Sign-in codes ─────────────────────────────────────────────────────────────────────────── */
+.codes-card { margin-top: 16px; }
+.codes-toolbar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.codes-count { font-size: 12px; color: #6D6E71; }
+.codes-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.codes-table th, .codes-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #ECECEE; }
+.codes-table th { color: #6D6E71; font-weight: 500; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.codes-pager { display: flex; gap: 8px; align-items: center; }
+.codes-toggle { display: block; margin: 12px 0; }
+.codes-warn { border-left: 4px solid #EF4B28; background: #FFF6F3; padding: 10px 12px; margin: 12px 0; }
+.codes-error { border-left: 4px solid #EF4B28; background: #FFF6F3; padding: 10px 12px; margin-bottom: 12px; }
+.codes-weak { color: #CC5500; }
+.codes-states { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
+.codes-state--on { background: #FDF0E6; color: #CC5500; font-weight: 500; }
+.codes-row--dup { background: #FFF6F3; }
+.codes-dup { color: #EF4B28; font-size: 11px; margin-left: 6px; white-space: nowrap; }
+.slip__qr { margin: 6px 0; }
+.slip__qr svg { width: 120px; height: 120px; }
+.slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.slip { border: 1px dashed #A7A9AC; border-radius: 4px; padding: 12px; }
+.slip__name { font-weight: 500; }
+.slip__place { font-size: 12px; color: #6D6E71; margin-bottom: 8px; }
+.slip__code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; letter-spacing: 2px; }
+
+/* Printing IS the export path: the slips are the only thing that should reach paper. */
+@media print {
+  .noprint, .actions, mat-card:not(.codes-card), .codes-toolbar, .codes-pager, .codes-table,
+  .codes-states, .codes-toggle { display: none !important; }
+  .slip { break-inside: avoid; border-style: solid; }
+}
+
+/* Open / Closed registration choice. */
+.registration-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.registration-option strong { display: block; color: #000; }
+.registration-option .hint { display: block; color: #6D6E71; }
+.closed-sync { margin-top: 12px; }
+.closed-sync mat-form-field { width: 100%; max-width: 420px; }
+
+/* QR card: the check button sits at the end of the card; greyed out while registration is Open. */
+.qr-card mat-card-content { display: flex; flex-direction: column; height: 100%; }
+.qr-section { margin: 12px 0 4px; }
+.qr-section:first-child { margin-top: 0; }
+.check-codes-row { margin-top: auto; padding-top: 12px; }

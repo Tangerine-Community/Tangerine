@@ -3,10 +3,10 @@ import './active-conflicts.js'
 import './data-log.js'
 import './search-active-conflicts.js'
 
-import PouchDB from 'pouchdb'
+
 import { LitElement, html } from 'lit-element'
 import { unsafeHTML } from 'lit-html/directives/unsafe-html';
-import { get, put } from './http.js'
+import { get, put, openDb } from './http.js'
 
 class CouchdbConflictManager extends LitElement {
 
@@ -28,6 +28,8 @@ class CouchdbConflictManager extends LitElement {
 
   async connectedCallback() {
     super.connectedCallback()
+    // No credential to install: `dbUrl` points at `/api/<groupId>/couch/<groupId>` and the browser's
+    // own Tangerine session authorizes each request. See `http.js`.
     this.ready = true
   }
 
@@ -122,7 +124,7 @@ class CouchdbConflictManager extends LitElement {
         }
       }
     }
-    const db = new PouchDB(this.dbUrl)
+    const db = openDb(this.dbUrl)
     await db.put(conflictsDdoc)
     const byConflictDocIdDdoc = {
       _id: '_design/byConflictDocId',
@@ -135,7 +137,7 @@ class CouchdbConflictManager extends LitElement {
         }
       }
     }
-    const dbConflictRev = new PouchDB(`${this.dbUrl}-conflict-revs`)
+    const dbConflictRev = openDb(`${this.dbUrl}-conflict-revs`)
     await dbConflictRev.put(byConflictDocIdDdoc)
     this.needsInstall = false
     this.ready = true

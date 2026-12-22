@@ -1,4 +1,5 @@
 import { AppDocs } from './app.docs';
+import { ClassDocs } from './class/class.docs';
 import { DEFAULT_USER_DOCS } from './shared/_tokens/default-user-docs.token';
 import { CaseHomeModule } from './case-home/case-home.module';
 import { SyncModule } from './sync/sync.module';
@@ -35,7 +36,6 @@ import { NewFormResponseModule } from './core/new-form-response/new-form-respons
 import {AppInit} from './app-init';
 import {AdminConfigurationModule} from "./core/admin-configuration/admin-configuration.module";
 import { MaintenanceModule } from './core/maintenance/maintenance.module';
-import {ClassNavBarComponent} from "./class/class-nav-bar/class-nav-bar.component";
 import {MatListModule} from "@angular/material/list";
 import {MatDividerModule} from "@angular/material/divider";
 export { AppComponent }
@@ -48,7 +48,7 @@ export function initializeApp1(appInit: AppInit) {
 
 @NgModule({
   declarations: [
-    AppComponent, ClassNavBarComponent
+    AppComponent
   ],
   schemas: [ CUSTOM_ELEMENTS_SCHEMA ],
   imports: [
@@ -85,6 +85,14 @@ export function initializeApp1(appInit: AppInit) {
     {
       provide: DEFAULT_USER_DOCS,
       useValue: AppDocs,
+      multi: true
+    },
+    {
+      // Teach design docs, in the ROOT injector: user databases are created before any
+      // lazy module boots, and a standalone app driving Teach through window.T.teach
+      // never boots ClassModule at all.
+      provide: DEFAULT_USER_DOCS,
+      useValue: ClassDocs,
       multi: true
     }
   ],

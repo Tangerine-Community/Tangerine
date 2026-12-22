@@ -1,17 +1,18 @@
+import { markArchived } from '../../shared/_services/is-archived';
 import { UserService } from 'src/app/shared/_services/user.service';
 import {Component, ElementRef, OnInit, ViewChild} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {DashboardService} from '../_services/dashboard.service';
+import {TeachApiService} from '../_services/teach-api.service';
 import {PageEvent} from '@angular/material/paginator';
-import {ClassFormService} from '../_services/class-form.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {_TRANSLATE} from '../../shared/translation-marker';
 import {ClassUtils} from '../class-utils';
 import {ClassGroupingReport} from '../reports/student-grouping-report/class-grouping-report';
 import {TangyFormService} from '../../tangy-forms/tangy-form.service';
 import { TangyFormsInfoService } from 'src/app/tangy-forms/tangy-forms-info-service';
-import {VariableService} from "../../shared/_services/variable.service";
 import { TangyFormResponse } from 'src/app/tangy-forms/tangy-form-response.class';
+import { AppConfigService } from '../../shared/_services/app-config.service';
+import { RepeatSettings } from '../_services/repeat-sittings';
 
 export interface StudentResult {
   id: string;
@@ -25,6 +26,7 @@ export interface StudentResponse {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
@@ -37,10 +39,10 @@ export class DashboardComponent implements OnInit {
   currentClassId; currentClassIndex;
   currentItemId; curriculumId;
   selectedClass; selectedCurriculum;
+  wizardActive = false; // true while the class-header selection wizard is showing
 
   curriculumFormsList;  // list of all curriculum forms
   curriculumForms;  // a subset of curriculumFormsList
-  studentsResponses: any[];
   allStudentResults: StudentResult[];
   formColumns: string[] = [];
   formIds: string[] = [];
@@ -64,156 +66,85 @@ export class DashboardComponent implements OnInit {
   pageEvent: PageEvent;
   curriculum; // object that contains name and value of curriculum.
   currArray: any[]; // array of curriculums in a class.
-  classUtils: ClassUtils;
+  classUtils = new ClassUtils();
+  private loadSeq = 0;
   classGroupReport: ClassGroupingReport;
   displayClassGroupReport = false;
   feedbackViewInited = false;
   classTitle: string;
   getValue: (variableName, response) => any;
+
+  // New fields for filter and dialog
+  selectedGradeId = '';
+  selectedSubjectId = '';
+  stickySubtaskId = '';
+  activeStudentForDialog: any = null;
+  selectedDialogSubtaskId = '';
+  scoringPrimaryThreshold = 70;
+  scoringSecondaryThreshold = 60;
   
   @ViewChild('container', {static: true}) container: ElementRef;
 
   constructor(
-    private dashboardService: DashboardService,
+    private teach: TeachApiService,
     private router: Router,
-    private classFormService: ClassFormService,
     private tangyFormsInfoService: TangyFormsInfoService,
-    private variableService: VariableService,
     private route: ActivatedRoute,
+    private appConfigService: AppConfigService
   ) { }
 
-  getClassTitle(classResponse:TangyFormResponse) {
-    const gradeInput = classResponse.items[0].inputs.find(input => input.name === 'grade')
-    return gradeInput.value
+  getClassTitle(classResponse: TangyFormResponse) {
+    return this.teach.getClassTitle(classResponse);
   }
 
   async ngOnInit() {
-    let classIndex
     (<any>window).Tangy = {};
-    await this.classFormService.initialize();
+    await this.teach.initForms();
     this.classes = await this.getMyClasses();
-    this.getValue = this.dashboardService.getValue
-    const enabledClasses = this.classes.map(klass => {
-      if ((klass.doc.items[0].inputs.length > 0) && (!klass.doc.archive)) {
-        return klass
-      }
+    this.getValue = this.teach.getValue;
+
+    // Load config thresholds
+    const appConfig = await this.appConfigService.getAppConfig();
+    this.scoringPrimaryThreshold = appConfig.teachProperties?.scoringPrimaryThreshold ?? 70;
+    this.scoringSecondaryThreshold = appConfig.teachProperties?.scoringSecondaryThreshold ?? 60;
+
+    this.route.queryParams.subscribe(params => {
+      this.selectedGradeId = params['grade'] || '';
+      this.selectedSubjectId = params['subject'] || '';
     });
-    // this.enabledClasses = enabledClasses.filter(item => item).sort((a, b) => (a.doc.tangerineModifiedOn > b.doc.tangerineModifiedOn) ? 1 : -1)
-    this.enabledClasses = await this.dashboardService.getEnabledClasses();
-    
-    // let classMenu = []
-    // for (const classDoc of this.enabledClasses) {
-    //   const grade = this.getValue('grade', classDoc.doc)
-    //   let klass = {
-    //     id: classDoc.id,
-    //     name: grade,
-    //     curriculum: []
-    //   }
-    //   // find the options that are set to 'on'
-    //   const classArray = await this.populateCurrentCurriculums(classDoc);
-    //   if (classArray) {
-    //     this.currArray = classArray
-    //     klass.curriculum = this.currArray
-    //     classMenu.push(klass)
-    //   }
-    // }
-    if (typeof this.enabledClasses !== 'undefined' && this.enabledClasses.length > 0) {
-
-      this.route.queryParams.subscribe(async params => {
-        classIndex = params['classIndex'];
-        let curriculumId = params['curriculumId'];
-
-        const __vars = await this.dashboardService.initExposeVariables(classIndex, curriculumId);
-        const currentClass = __vars.currentClass;
-        if (!classIndex) {
-          classIndex = __vars.classIndex;
-        }
-        curriculumId = __vars.curriculumId;
-        this.selectedClass = currentClass;
-        const currArray = await this.dashboardService.populateCurrentCurriculums(currentClass);
-        this.currArray = currArray
-        // When app is initialized, there is no curriculumId, so we need to set it to the first one.
-        if (!curriculumId && currArray?.length > 0) {
-          curriculumId = currArray[0].name
-        }
-        this.curriculum = currArray.find(x => x.name === curriculumId);
-        const currentClassId = currentClass.id;
-        this.classTitle = this.getClassTitle(currentClass)
-        await this.initDashboard(classIndex, currentClassId, curriculumId, true);
-      })
-    }
-    this.classUtils = new ClassUtils();
-    await this.initDashboard(null, null, null, null);
   }
 
-  async initDashboard(classIndex: number, currentClassId, curriculumId, resetVars) {
-    if (typeof this.enabledClasses !== 'undefined' && this.enabledClasses.length > 0) {
-      let currentClass, currentItemId = '';
-      if (resetVars) {
-        await this.variableService.set('class-classIndex', classIndex.toString());
-        await this.variableService.set('class-currentClassId', currentClassId);
-        await this.variableService.set('class-curriculumId', curriculumId);
-      }
-      this.currentClassIndex = 0;
-      if (classIndex === null) {
-        let classClassIndex = await this.variableService.get('class-classIndex')
-        if (classClassIndex !== null) {
-          classIndex = parseInt(classClassIndex)
-          if (!Number.isNaN(classIndex)) {
-            this.currentClassIndex = classIndex;
-          }
-        }
-        currentItemId = await this.variableService.get('class-currentItemId');
-        currentClassId = await this.variableService.get('class-currentClassId');
-        curriculumId = await this.variableService.get('class-curriculumId');
-      } else {
-        this.currentClassIndex = classIndex
-      }
-      await this.variableService.set('class-classIndex', this.currentClassIndex);
-
-      currentClass = this.enabledClasses[this.currentClassIndex];
-      if (typeof currentClass === 'undefined') {
-        // Maybe a class has been removed
-        this.currentClassIndex = 0
-        currentClass = this.enabledClasses[this.currentClassIndex];
-      } else {
-        this.selectedClass = currentClass;
-      }
-
-      if (currentClassId && currentClassId !== '') {
-        this.currentClassId = currentClassId;
-      } else {
-        this.currentClassId = currentClass.id;
-        await this.variableService.set('class-currentClassId', this.currentClassId);
-      }
-      if (currentItemId && currentItemId !== '') {
-        this.currentItemId = currentItemId;
-      } else {
-        this.currentItemId = null;
-      }
-
-      this.currArray = await this.populateCurrentCurriculums(currentClass);
-      if (typeof curriculumId === 'undefined' || curriculumId === null || curriculumId === '') {
-        const curriculum = this.currArray[0];
-        curriculumId = curriculum.name;
-      }
-      this.curriculumId = curriculumId;
-      await this.variableService.set('class-curriculumId', curriculumId);
-      this.curriculum = this.currArray.find(x => x.name === curriculumId);
-      await this.populateFormsMetadata(curriculumId);
-
-      if (!currentItemId || currentItemId === '') {
-        const initialForm = this.curriculumFormsList[0];
-        this.currentItemId = initialForm.id;
-      }
-      if (this.currentItemId) {
-        this.selectSubTask(this.currentItemId, this.currentClassId, this.curriculumId);
-      }
-
-      // await this.populateFeedback(curriculumId);
-      // console.log("this.classGroupReport item: " + item + " this.currentClassId: " + this.currentClassId + " curriculumId: " + curriculumId + "results: "  + JSON.stringify(results))
-      // console.log("this.classGroupReport feedback: " + JSON.stringify(this.classGroupReport.feedback))
+  /** Shows the class, subject and subtask the facade holds. A load overtaken by a newer one is dropped. */
+  async load() {
+    const seq = ++this.loadSeq;
+    this.isLoading = true;
+    const ctx = await this.teach.getContext();
+    const enabledClasses = await this.teach.getEnabledClasses();
+    const index = enabledClasses.findIndex(k => k.id === ctx.classId);
+    const row = enabledClasses[index];
+    const currArray = row ? ((await this.teach.populateCurrentCurriculums(row.doc)) || []) : [];
+    const curriculum = currArray.find(c => c.name === ctx.curriculumId) || null;
+    let formsList = [];
+    let results = [];
+    if (curriculum) {
+      formsList = (await this.classUtils.createCurriculumFormsList(await this.teach.getCurriculaForms(curriculum.name))) || [];
+      results = await this.selectSubTask(row.id, curriculum, formsList);
     }
+    if (seq !== this.loadSeq) { return; }
+    this.enabledClasses = enabledClasses;
+    this.selectedClass = row ? row.doc : null;
+    this.classTitle = row ? this.getClassTitle(row.doc) : '';
+    this.currentClassIndex = index;
+    this.currentClassId = row ? row.id : null;
+    this.currArray = currArray;
+    this.curriculum = curriculum;
+    this.selectedCurriculum = curriculum;
+    this.curriculumId = curriculum ? curriculum.name : null;
+    this.curriculumFormsList = formsList;
+    this.formList = formsList.map(form => ({ title: form.title, id: form.id, classId: row.id, curriculumId: curriculum.name }));
+    this.currentItemId = formsList.some(f => f.id === ctx.subtaskId) ? ctx.subtaskId : (formsList[0] ? formsList[0].id : null);
+    this.allStudentResults = results;
+    this.isLoading = false;
   }
 
   private async populateFeedback(curriculumId) {
@@ -222,7 +153,7 @@ export class DashboardComponent implements OnInit {
     });
     const item = subtest[0];
     const results = await this.getResultsByClass(this.currentClassId, curriculumId, this.curriculumFormsList, item);
-    this.classGroupReport = await this.dashboardService.getClassGroupReport(item, this.currentClassId, curriculumId, results);
+    this.classGroupReport = await this.teach.getClassGroupReport(item, this.currentClassId, curriculumId, results);
     if (this.classGroupReport) {
       if (this.classGroupReport.studentsAssessed && this.classGroupReport.classSize) {
         const percentComplete = this.classGroupReport.studentsAssessed / this.classGroupReport.classSize;
@@ -236,95 +167,23 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  private async populateCurrentCurriculums(currentClass) {
-    let inputs = [], fullCurrArray
-    currentClass.doc.items.forEach(item => inputs = [...inputs, ...item.inputs]);
-    if (inputs.length > 0) {
-      // find the curriculum element
-      const curriculumInput = inputs.find(input => (input.name === 'curriculum') ? true : false);
-      // find the options that are set to 'on'
-      const currArray = curriculumInput.value.filter(input => (input.value === 'on') ? true : false);
-      fullCurrArray =  Promise.all(currArray.map(async curr => {
-        const formId = curr.name;
-        const formInfo = await this.tangyFormsInfoService.getFormInfo(formId)
-        curr.label = formInfo.title
-        return curr
-      }));
-    }
-   
-    return fullCurrArray;
-  }
-
-// Populates this.curriculumFormsList and this.formList for a curriculum.
-  async populateFormsMetadata(curriculumId) {
-    const curriculumForms = [];
-    // this only needs to happen once.
-    const curriculumFormHtml = await this.dashboardService.getCurriculaForms(curriculumId);
-    this.curriculumFormsList = await this.classUtils.createCurriculumFormsList(curriculumFormHtml);
-
-    if (typeof this.curriculumFormsList === 'undefined') {
-      const msg = `This is an error - there are no this.curriculumForms
-      for this curriculum or range. Check if the config files are available.`;
-      console.log(msg);
-      alert(msg);
-    }
-
-    this.formList = [];
-    let currentClassId;
-    const currentClass = this.enabledClasses[this.currentClassIndex];
-    if (typeof currentClass !== 'undefined') {
-      currentClassId = currentClass.id;
-    }
-    for (const form of this.curriculumFormsList) {
-      const formEl = {
-        'title': form.title,
-        'id': form.id,
-        'classId': currentClassId,
-        'curriculumId': curriculumId
-      };
-      this.formList.push(formEl);
-    }
-
-    this.selectedCurriculum = this.currArray.find(x => x.name === curriculumId);
-    // this.selectedClass = this.enabledClasses[this.currentClassIndex];
-    this.selectedClass = this.dashboardService.getSelectedClass(this.enabledClasses, this.currentClassIndex);
-  }
-
-  async selectSubTask(itemId, classId, curriculumId) {
-    // console.log("selectSubTask itemId: " + itemId + " classId: " + classId + " curriculumId: " + curriculumId)
-    await this.variableService.set( 'class-currentItemId', itemId );
-
-    // this.currentClassId = this.selectedClass.id;
-    this.students = await this.getMyStudents(classId);
-    const item = this.curriculumFormsList.find(x => x.id === itemId);
-    const results = await this.getResultsByClass(classId, this.curriculum.name, [item], item);
-    this.studentsResponses = [];
-    const formsTodisplay = {};
-    this.curriculumFormsList.forEach(form => {
-      formsTodisplay[form.id] = form;
-    });
-    for (const response of results as any[] ) {
-      // console.log("response: " + JSON.stringify(response))
-      // studentsResponses.push();
-      if (formsTodisplay[response.formId] !== 'undefined') {
-        const studentId = response.studentId;
-        let studentReponses = this.studentsResponses[studentId];
-        if (typeof studentReponses === 'undefined') {
-          studentReponses = {};
-        }
-        const formId = response.formId;
-        studentReponses[formId] = response;
-        this.studentsResponses[studentId] = studentReponses;
+  /**
+   * The roster rows of a class for one subject, each with that subject's responses.
+   * @param classId the class
+   * @param curriculum the subject ({name, label})
+   * @param formsList the subject's subtasks
+   */
+  async selectSubTask(classId: string, curriculum: any, formsList: any[]) {
+    const students = await this.getMyStudents(classId);
+    // Reads results for every subtask (null item).
+    const results = (await this.getResultsByClass(classId, curriculum.name, formsList, null)) || [];
+    const studentsResponses = [];
+    for (const response of results as any[]) {
+      if (response && response.formId) {
+        studentsResponses[response.studentId] = { ...(studentsResponses[response.studentId] || {}), [response.formId]: response };
       }
     }
-    this.allStudentResults = await this.dashboardService.getAllStudentResults(this.students, this.studentsResponses, this.curriculumFormsList, this.curriculum);
-  }
-
-  // Triggered by dropdown selection in UI.
-  async populateCurriculum (classIndex, curriculumId) {
-    const currentClass = this.enabledClasses[classIndex];
-    const currentClassId = currentClass.id;
-    await this.initDashboard(classIndex, currentClassId, curriculumId, true);
+    return this.teach.getAllStudentResults(students, studentsResponses, formsList, curriculum);
   }
 
   selectReport(reportId) {
@@ -344,7 +203,7 @@ export class DashboardComponent implements OnInit {
     const src = selectedForm['src'];
     const title = selectedForm['title'];
     let responseId = null;
-    const curriculumResponse = await this.dashboardService.getCurriculumResponse(classId, curriculum, studentId)
+    const curriculumResponse = await this.teach.getCurriculumResponse(classId, curriculum, studentId)
     if (curriculumResponse) {
       responseId = curriculumResponse._id
     }
@@ -397,18 +256,19 @@ export class DashboardComponent implements OnInit {
     const deleteConfirmed = confirm(_TRANSLATE('Delete this student?'));
     if (deleteConfirmed) {
       try {
-        const responses = await this.classFormService.getResponsesByStudentId(studentId);
+        const responses = await this.teach.getResponsesByStudentId(studentId);
         for (const response of responses as any[] ) {
-          response.doc.archive = true;
+          markArchived(response.doc);
           const lastModified = Date.now();
           response.doc.lastModified = lastModified;
-          const archiveResult = await this.classFormService.saveResponse(response.doc);
+          const archiveResult = await this.teach.saveClassResponse(response.doc);
           console.log('archiveResult: ' + archiveResult);
         }
-        const result = await this.dashboardService.archiveDoc(studentId);
+        const result = await this.teach.archiveDoc(studentId);
         console.log('result: ' + result);
       } catch (e) {
-        console.log('Error deleting student: ' + e);
+        console.error('Error deleting student', e);
+        alert(_TRANSLATE('Error saving. Please try again.'));
         return false;
       }
     }
@@ -440,7 +300,7 @@ export class DashboardComponent implements OnInit {
       }
 
       // this only needs to happen once.
-      const curriculumFormHtml = await this.dashboardService.getCurriculaForms(curriculum);
+      const curriculumFormHtml = await this.teach.getCurriculaForms(curriculum);
       const container = this.container.nativeElement;
       container.innerHTML = curriculumFormHtml;
       const formEl = container.querySelectorAll('tangy-form-item');
@@ -484,7 +344,7 @@ export class DashboardComponent implements OnInit {
 
   async getMyClasses() {
     try {
-      const classes = await this.dashboardService.getMyClasses();
+      const classes = await this.teach.listAllClasses();
       // console.log("this.classes:" + JSON.stringify(this.classes))
       return classes;
     } catch (error) {
@@ -495,7 +355,7 @@ export class DashboardComponent implements OnInit {
   async getMyStudents(selectedClass: any) {
     try {
       // find which class is selected
-      return await this.dashboardService.getMyStudents(selectedClass);
+      return await this.teach.listStudents(selectedClass);
     } catch (error) {
       console.error(error);
     }
@@ -504,7 +364,7 @@ export class DashboardComponent implements OnInit {
   async getResultsByClass(selectedClass: any, curriculum, forms, item) {
     try {
       // find which class is selected
-      return await this.dashboardService.getResultsByClass(selectedClass, curriculum, forms, item);
+      return await this.teach.getResultsByClass(selectedClass, curriculum, forms, item);
     } catch (error) {
       console.error(error);
     }
@@ -528,4 +388,242 @@ export class DashboardComponent implements OnInit {
   //     }
   //   }
   // }
+  // ── Helpers for student roster & subtask selection ────────────────────
+  get filteredStudents() {
+    if (!this.allStudentResults) {
+      return [];
+    }
+    let list = this.allStudentResults;
+    if (this.selectedGradeId) {
+      list = list.filter(student => {
+        const studentGrade = student['grade'] || student['Grade'] || '';
+        if (studentGrade) {
+          return studentGrade.toString().toLowerCase().includes(this.selectedGradeId.toLowerCase());
+        }
+        return true;
+      });
+    }
+    return list;
+  }
+
+  getStudentSectionScores(student: any) {
+    const sections = [];
+    const response = student.forms[this.currentItemId]?.response;
+    
+    // Check template in native DOM if parsed
+    const container = this.container?.nativeElement;
+    const activeFormEl = container ? container.querySelector(`tangy-form-item[id="${this.currentItemId}"]`) : null;
+    const scoreInputs = activeFormEl ? activeFormEl.querySelectorAll('[name$="_score"]') : [];
+    
+    if (scoreInputs.length > 0) {
+      scoreInputs.forEach((inputEl: any) => {
+        const name = inputEl.getAttribute('name');
+        const label = inputEl.getAttribute('label') || name;
+        let val = null;
+        if (response) {
+          val = this.teach.getValue(name, response);
+        }
+        sections.push({ name, label, value: val });
+      });
+    } else if (response && response.items) {
+      // Fallback
+      response.items.forEach(item => {
+        if (item && item.inputs) {
+          item.inputs.forEach(input => {
+            if (input && input.name && input.name.endsWith('_score')) {
+              sections.push({ name: input.name, label: input.label || input.name, value: input.value });
+            }
+          });
+        }
+      });
+    }
+    
+    // If absolutely no section scores exist, default to a single mock section if they started it
+    if (sections.length === 0) {
+      sections.push({
+        name: 'completed',
+        label: 'Completed',
+        value: response ? this.scoringPrimaryThreshold : null
+      });
+    }
+    
+    return sections;
+  }
+
+  getAssessmentStatus(student: any) {
+    // Curriculum-level status: counts subtasks with a response, so a partial student reads "In Progress".
+    const prog = this.getSubtaskProgress(student);
+    if (prog.completed === 0) {
+      return { label: 'Not Started', class: 'not-started' };
+    } else if (prog.completed === prog.total) {
+      return { label: 'Complete', class: 'complete' };
+    } else {
+      return { label: 'In Progress', class: 'in-progress' };
+    }
+  }
+
+  getSubtaskProgress(student: any) {
+    if (!this.formList || this.formList.length === 0) {
+      return { completed: 0, total: 0, percentage: 0 };
+    }
+    const completed = this.formList.filter(form => !!student.forms[form.id]?.response).length;
+    const total = this.formList.length;
+    return {
+      completed,
+      total,
+      percentage: (completed / total) * 100
+    };
+  }
+
+  onStudentTap(student: any) {
+    this.activeStudentForDialog = student;
+    this.loadStudentLog(student);
+    this.loadRepeatSettings();
+    const nextIncompleteForm = this.formList.find(form => !student.forms[form.id]?.response);
+    
+    if (this.stickySubtaskId && this.formList.some(f => f.id === this.stickySubtaskId)) {
+      this.selectedDialogSubtaskId = this.stickySubtaskId;
+    } else if (nextIncompleteForm) {
+      this.selectedDialogSubtaskId = nextIncompleteForm.id;
+    } else if (this.formList.length > 0) {
+      this.selectedDialogSubtaskId = this.formList[0].id;
+    } else {
+      this.selectedDialogSubtaskId = '';
+    }
+  }
+
+  // ── re-sits ─────────────────────────────────────────────────────────────────
+  //
+  // A form opts in with `repeatable` in forms.json. A completed section then offers "Retest", which
+  // saves a new record holding only that section; earlier sittings are listed under it, read only.
+  repeatSettings: RepeatSettings = { repeatable: false, maxRepeats: null };
+
+  async loadRepeatSettings() {
+    try { this.repeatSettings = await this.teach.getRepeatSettings(this.curriculumId); } catch (e) {
+      this.repeatSettings = { repeatable: false, maxRepeats: null };
+    }
+  }
+
+  /** Every sitting of a section but the latest, oldest first. */
+  earlierSittings(response: any): any[] {
+    return ((response && response.sittings) || []).slice(0, -1);
+  }
+
+  canRetest(response: any): boolean {
+    return this.teach.repeatsLeftFor(this.repeatSettings, response) > 0;
+  }
+
+  async retest(itemId: string, event: Event) {
+    event.stopPropagation();
+    const student = this.activeStudentForDialog;
+    if (!student) { return; }
+    this.activeStudentForDialog = null;
+    await this.teach.startRepeat({
+      classId: student.classId || this.currentClassId,
+      curriculumId: this.curriculumId,
+      studentId: student.id,
+      subtaskId: itemId,
+    });
+  }
+
+  sittingDate(sitting: any): string {
+    const t = sitting && (sitting.lastModified || sitting.startDatetime);
+    const d = new Date(t);
+    return t && !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+  }
+
+  closeSubtaskDialog() {
+    this.activeStudentForDialog = null;
+    this.studentLogOpen = false;
+  }
+
+  // Student log: the child's other subjects, one row per subtask sitting (not a history).
+  // Empty is normal: only groups with `teachProperties.evalLog` have it, and the section hides itself.
+  studentLog: any[] = [];
+  studentLogLoading = false;
+  studentLogOpen = false;
+
+  async loadStudentLog(student: any) {
+    this.studentLog = [];
+    this.studentLogOpen = false;
+    const studentId = student && student.id;
+    if (!studentId) { return; }
+    this.studentLogLoading = true;
+    try {
+      const rows = await this.teach.getEvalLog({studentId});
+      this.studentLog = (rows || []).filter(r => r.curriculumId !== this.curriculumId);
+    } catch (e) {
+      this.studentLog = [];
+    }
+    this.studentLogLoading = false;
+  }
+
+  toggleStudentLog() {
+    this.studentLogOpen = !this.studentLogOpen;
+  }
+
+  /** `timestamp` is an ISO string on the row; show the date alone — the time of day
+   *  is noise for a history a teacher reads to see WHEN a child was last tested. */
+  studentLogDate(row: any): string {
+    const d = new Date(row && row.timestamp);
+    return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+  }
+
+  async selectSubtaskAndConfirm(itemId: string) {
+    if (!this.activeStudentForDialog || !itemId) return;
+    this.selectedDialogSubtaskId = itemId;
+    this.stickySubtaskId = itemId;
+    await this.confirmDialogSubtask();
+  }
+
+  async confirmDialogSubtask() {
+    if (!this.activeStudentForDialog || !this.selectedDialogSubtaskId) return;
+    
+    this.stickySubtaskId = this.selectedDialogSubtaskId;
+    
+    const student = this.activeStudentForDialog;
+    const itemId = this.selectedDialogSubtaskId;
+    const formsArray = Object.values(student.forms);
+    const selectedForm = formsArray.find(input => (input['formId'] === itemId) ? true : false);
+    
+    const studentId = student.id;
+    const classId = student.classId || this.currentClassId;
+    const selectedFormId = selectedForm ? selectedForm['formId'] : itemId;
+    const curriculum = selectedForm ? selectedForm['curriculum'] : this.curriculumId;
+    const src = selectedForm ? selectedForm['src'] : null;
+    const title = selectedForm ? selectedForm['title'] : null;
+    
+    let responseId = null;
+    const response = student.forms[itemId]?.response;
+    if (response) {
+      responseId = response._id;
+    } else {
+      const curriculumResponse = await this.teach.getCurriculumResponse(classId, curriculum, studentId);
+      if (curriculumResponse) {
+        responseId = curriculumResponse._id;
+      }
+    }
+    
+    this.activeStudentForDialog = null;
+    
+    this.router.navigate(['class-form'], { queryParams:
+        { formId: selectedFormId,
+          curriculum: curriculum,
+          studentId: studentId,
+          classId: classId,
+          itemId: itemId,
+          src: src,
+          title: title,
+          responseId: responseId }
+    });
+  }
+
+  // ── ClassHeader event handlers ──────────────────────────────────────────
+  async onClassChanged(currentClass: any) {
+    if (currentClass) { await this.load(); }
+  }
+
+  async onCurriculumChanged(event: any) {
+    await this.load();
+  }
 }

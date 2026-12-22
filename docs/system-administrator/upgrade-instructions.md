@@ -1,6 +1,9 @@
 ## Server upgrade instructions
 
-Reminder: Consider using the [Tangerine Upgrade Checklist](https://docs.tangerinecentral.org/system-administrator/upgrade-checklist.html) for making sure you test the upgrade safely.
+Reminder: Consider using the [Tangerine Upgrade Checklist](./upgrade-checklist.md) for making sure you test the upgrade safely.
+
+!!! note "Upgrade scripts run by themselves"
+    Since v3.50.1 the server runs its upgrade scripts at start, once each. You run one by hand only when it failed. Other steps must always be run by hand: they are at the top of the version in `CHANGELOG.md`. See [Upgrades](./upgrades.md).
 
 __Preparation__
 
@@ -53,6 +56,14 @@ git checkout -b <new_version> <new_version>
 # Run the start script with the new version.
 ./start.sh <new_version>
 ```
+
+4. Check the upgrade scripts ran
+```bash
+docker logs tangerine 2>&1 | grep '\[upgrade\]'
+```
+A failed script is logged as `[upgrade] FAIL <script>` and must be run by hand. See [Upgrades](./upgrades.md).
+
+5. Run the manual steps at the top of the version in `CHANGELOG.md`, in order.
 
 __Clean Up__
 

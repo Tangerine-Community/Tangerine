@@ -8,6 +8,7 @@ const STATE_SUCCESS = 'STATE_SUCCESS'
 const STATE_ERROR = 'STATE_ERROR'
 
 @Component({
+  standalone: false,
   selector: 'app-search-barcode',
   templateUrl: './search-barcode.component.html',
   styleUrls: ['./search-barcode.component.css']

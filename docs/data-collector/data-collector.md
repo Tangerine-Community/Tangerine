@@ -1,63 +1,153 @@
-# Data collection on Device
+# Data collection on the device
 
-To start collecting data you should open/play the form for the data collection. In the example below I will start the "Simplified EGRA: Reading Assessment" On the first section we always see only the Next button to proceed. Note that depending on how a section is configured you may or may not see the Back button.
+After you log in, the home screen lists your group's forms under **Select Form Name**. Tap a form card
+(**Start a new collection**) to begin. Groups that use Teach or Coach open their own home screen
+instead; see the [Teach](../teach/user-guide.md) and [Coach](../coach/user-guide.md) guides.
 
-Tap the Play button on the left of the form name. This will begin the form, and you can answer each question one by one. All forms are organized sections, and each section contains some questions. 
+<img src="../media/home-forms.png" alt="The home screen with the Example EGMA and Example EGRA forms" width="300">
 
-Use the Back and Next buttons (if enabled)to go back and forth from one section to another:
+The bottom bar holds **Home**, **Sync** (the badge shows how many records wait to be sent) and
+**Reports**.
 
-<img src="../media/dataCol1.png" width="570">
+The menu holds **Home**, **Sync**, **Check for Update**, **Manage Profile**, **Settings**, **About**,
+**Advanced** and **Logout**.
 
-Each page/section contains different question. Some question may be required and others optional. You have to complete all required questions. In a case where you didn't respond a required question, Tangerine will not let you proceed. Below I didn't respond to the gender question and upon clicking Next, Tangerine marked this question with a red exclamation point and forces me to fill it in. 
+<img src="../media/menu.png" alt="The app menu" width="300">
 
-<img src="../media/dataCol2.png" width="570">
+## Fill in a form
 
-Other questions are only visible when certain conditions are met. You can see how below upon tapping Yes for questions 3c, another question appears 3d. 
+A form has sections, and each section holds questions. Use **Back** and **Next** (if enabled) to move
+between sections. The bar at the bottom of the screen shows how far you are in the form.
 
-<img src="../media/dataCol3.gif" width="570">
+<img src="../media/form-egra-student.png" alt="The first section of the Example EGRA form" width="300">
 
-The last page of the form always has a Submit button. It is important to press this Submit button when you reach the last page. By tapping Submit you will mark your form as complete.
+Some questions are required and others are optional. A required question has an orange asterisk.
+Tangerine does not let you go on until every required question has an answer. Below, the student must
+give consent before the assessment starts: tap **Yes, Continue** or **No, Stop**.
 
-<img src="../media/dataCol4.png" width="570">
+<img src="../media/form-required.png" alt="A required consent question in the Example EGMA form" width="300">
 
-After tapping Submit you will get a screen similar to the one below. This summary screen allows you to review the form you just entered. The review is in read only form. No data can be modified after submission. Tap the Open All Items to open each completed section in read only mode or scroll down and tap the Open button on any of the sections to review the responses. 
+Some questions show only when a condition is met. Below, picking **work in small groups**
+shows the question **In grouping students, teacher...**
 
-!!! note 
-    Tap the Tangerine icon to go back to the form listing page
+<img src="../media/form-skip-shown.png" alt="A question about grouping that shows after the answer work in small groups" width="300">
 
-If you are currently entering data on one of the forms and you click any other link in the application (Below I tapped the Tangerine icon on the top left),  you will receive a confirmation message from Tangerine warning you that you are exiting a data entry form. If you tap OK here you will exit the current form. If you pressed a button by mistake tap Cancel to remain on the form. 
+## Submit
 
-<img src="../media/dataCol5.png" width="570">
+The last page of a form has a **Submit** button. Tap it to mark the form as complete.
 
+<img src="../media/form-submit.png" alt="The last page of a form with the Submit button" width="300">
 
-# Timed/untimed grid inputs
+After **Submit**, a summary screen shows the form you entered, read only. Data cannot be changed after submission. Tap **Open All Items** to open every section, or tap **Open** on one section.
 
-We use grid input mostly to perform reading tasks, or even, math operation under some specified time
+!!! note
+    Tap the Tangerine icon to go back to the form list.
 
-!!! warning 
-    Different to all other inputs, where the user/assessor selects the applicable / correct response which will then be marked in blue, in grids, the user has to select all **INCORRECT** items (they will turn blue).
+## Leave a form
 
-<img src="../media/image92.png" width="570">
+If you tap another link while you fill in a form (for example, the Tangerine icon at the top left), Tangerine asks you to confirm that you want to leave. Tap **OK** to leave the form, or **Cancel** to stay.
 
-# Resuming Instrument
+<img src="../media/form-leave.png" alt="The message that asks if you want to leave the form" width="300">
 
-Should an administration be interrupted, or to be completed at a later stage, navigate to "**Visits**" on the top of the tablet screen.
-We use the Visits tab to show previously entered data for a school or go back to a form response to complete it. If the tablet restarts on its own, or you accidentally lose your place in a form, you can always go back to it. 
+## Timed and untimed grids
 
-!!! warning 
-    The visits tab groups all forms by location. Without a location list loaded and a location input on your form, your forms will be available under the noLocation group.
+Grids are used mostly for reading tasks and timed math tasks.
 
-From the main home screen tab the Visits tab to go to previously entered form responses. 
+!!! warning
+    In all other inputs you select the correct answer. In a grid, select every **INCORRECT** item; it turns blue.
 
-<img src="../media/visitsTab1.png" width="570">
+A timed grid starts when you tap **Start**. When the time ends, or the student stops, tap the last
+item the student attempted.
 
-The screen is organized by school, or by the bottom most level in the location input. In some cases this can be student, or teacher. If you the form you want to resume doesn't contain a location selection, this form will be listed under the noLocation. Tap the desired location (or noLocation) to get a listing of all forms available for this location.
+<img src="../media/grid-egra.png" alt="A timed letter grid in the Example EGRA form, with three items marked incorrect" width="300">
 
-On the screen below we see the form name, the complete column indicating if the form was submitted, and the date and time that the form was started.
+<img src="../media/grid-egma.png" alt="The Number Identification grid in the Example EGMA form before it starts" width="300">
 
-<img src="../media/visitsTab2.png" width="570">
+## Icons in the top bar
 
+Icons at the top right show the app's state:
 
-You can return from the "Visits" page to the main screen by hitting the Tangerine icon on the top left corner
+- **Spinning arrows**: the app is syncing in the background (automatic sync). You can keep working.
+- **Download icon**: an update is waiting. It shows after you tap **Delay 30 minutes** on the update
+  message; tap it to update. See [App update](update-app.md).
 
+<img src="../media/header-sync-update.png" alt="Top bar with the sync icon and the update icon" width="300">
 
+- **Crossed-out Wi-Fi**: the tablet has no internet connection. You can keep collecting data; sync
+  when you are back online.
+
+<img src="../media/header-offline.png" alt="Top bar with the no-connection icon" width="300">
+
+## Resume a form
+
+A form you started and did not submit is saved on the tablet. To continue it, go to the home screen and
+tap **Incomplete Forms**, then tap the form. **Complete Forms** lists the forms you submitted; they open
+read only.
+
+## Find your forms
+
+**Incomplete Forms** and **Complete Forms** open the same screen, with one tab for each. The number on a tab
+is how many forms it holds.
+
+- **Complete** lists the forms you submitted.
+- **Pending** lists the forms you started and did not submit. The percentage shows how far you are.
+
+Each card shows the form's name, its location, and its date and time.
+
+### See what was synced
+
+The cloud at the right of each card shows if the form reached the server:
+
+- **Cloud with a tick and a date**: the form was synced on that date.
+- **Crossed-out cloud and Not synced**: the form is only on this tablet, or it changed after the last sync.
+  [Sync](data-sync.md) to send it.
+
+<img src="../media/records-complete.png" alt="The Complete tab: some forms show the date they were synced and others show Not synced" width="300">
+
+### Show the last 30, 60 or 90 days
+
+The list opens with the last **30 days**. Tap **60 days** or **90 days** to see older forms. Forms older than
+90 days are not listed here; they are still on the tablet.
+
+### Group by location
+
+Tap **Group by location** to put the forms of one school or place together. Each group shows how many forms
+it has. Tap it again to go back to the list by date.
+
+<img src="../media/records-pending-grouped.png" alt="The Pending tab grouped by location" width="300">
+
+!!! note
+    The location comes from the form's **Location** question. Forms without that question, or with no place
+    picked yet, are under **No location** at the end. To use this grouping, the form needs a Location
+    question: see [Location](../editor/getting-started-editor/input-types.md#location).
+
+## Reports
+
+Tap **Reports** in the bottom bar to see charts of the forms collected on this tablet. Pick the period and
+the form with the cards at the top:
+
+- **Year**: the last three years. The current year is picked when the page opens.
+- **Month**: the current month is picked. In the current year, months still to come are greyed out.
+- **Form**: the first form is picked. Tap the form card to open the list and choose another; the list folds
+  again once you pick. Archived and hidden forms are not listed.
+
+The report below shows the number of submissions in that month, then one chart or table per question.
+Scroll down to see all of them.
+
+On a tablet held sideways everything fits in two rows: the years beside January to June, the form beside
+July to December.
+
+<img src="../media/report-cards-landscape.jpg" alt="Reports on a tablet held sideways: year, month and form cards above the report" width="570">
+
+<img src="../media/report-cards-landscape-forms.jpg" alt="The form list open over the report" width="570">
+
+Held upright, the cards stack and every form shows as a card. On a phone, the months show four to a row
+and the form list folds into one card.
+
+<img src="../media/report-cards-portrait.jpg" alt="Reports on a tablet held upright" width="300">
+<img src="../media/report-cards-phone.jpg" alt="Reports on a phone" width="300">
+
+## See also
+
+- [Sync data](data-sync.md)
+- [Registration and login](registration.md)

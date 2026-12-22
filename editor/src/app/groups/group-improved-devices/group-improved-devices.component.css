@@ -1,0 +1,187 @@
+.improved-devices {
+  /* Use the full width of the content area (was a narrow 860px column). */
+  width: 100%;
+  margin: 0;
+  padding: 8px 16px 40px;
+  box-sizing: border-box;
+}
+
+.card {
+  margin: 8px 0;
+}
+
+/* Device id + inventory chips share the header title row; the users list is the whole body. */
+.device-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.device-id {
+  font-weight: 600;
+}
+
+.scope-cell {
+  color: rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+
+.locked-tag {
+  color: #b00020;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* Inventory chips sit to the right of the device id, on the same header row. */
+.inventory {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: 8px;
+}
+
+/* Clickable username → user profile. */
+.user-link {
+  color: #1E4F96;
+  cursor: pointer;
+  text-decoration: none;
+}
+.user-link:hover {
+  text-decoration: underline;
+}
+
+.chip {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 14px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.chip b {
+  color: rgba(0, 0, 0, 0.55);
+  margin-right: 4px;
+  font-weight: 600;
+}
+
+.users {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.users th,
+.users td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 14px;
+}
+
+.users th {
+  color: rgba(0, 0, 0, 0.55);
+  font-weight: 600;
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trust-badge { font-weight: 600; }
+.trust-badge .trusted { color: #1b7f3b; }
+.trust-badge .unconfirmed { color: #b26a00; }
+.trust-badge .blocked { color: #b00020; }
+
+.empty {
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+}
+
+/* --- client-only toolbar: search + two bulk groups + pagination --- */
+.devices-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 8px 0 4px;
+}
+.devices-toolbar .search { min-width: 260px; }
+.toolbar-spacer { flex: 1 1 auto; }
+
+.bulk-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+}
+.bulk-group .select-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.6);
+  margin-bottom: 8px;
+}
+
+.selected-card { outline: 2px solid #F26F10; }
+.device-check { margin-right: 8px; transform: scale(1.15); }
+.user-check-cell { width: 28px; text-align: center; }
+
+/* FINDING 52 - the refusal note under a device row, and the no-device section. */
+.refusal-row .refusal-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 8px 0;
+  font-size: 12px;
+  color: #6D6E71;
+}
+.refusal-row .refusal-note mwc-icon {
+  --mdc-icon-size: 16px;
+  color: #CC5500;
+}
+.refusal-row .never-issued {
+  color: #CC5500;
+  font-weight: 600;
+}
+.unassigned-card {
+  border-left: 4px solid #F68B1F;
+}
+
+/* Card headers match Sync Setup: blue header bar, white text, clipped to the card corners. */
+.improved-devices mat-card {
+  overflow: hidden;
+}
+.improved-devices mat-card-header {
+  background: var(--primary-color-lighter);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.improved-devices mat-card-title,
+.improved-devices mat-card-subtitle {
+  color: var(--accent-text-color);
+}
+/* Header chips and the LOCKED tag stay readable on the blue bar. */
+.improved-devices mat-card-header .chip {
+  background: rgba(255, 255, 255, 0.2);
+}
+.improved-devices mat-card-header .chip b {
+  color: var(--accent-text-color);
+}
+.improved-devices mat-card-header .locked-tag {
+  background: #fff;
+  border-radius: 10px;
+  padding: 2px 8px;
+}

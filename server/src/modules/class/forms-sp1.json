@@ -15,8 +15,32 @@
     "id": "attendance"
   },
   {
+    "title": "Math (sample)",
+    "src": "./assets/form-d7e14877-252c-47b7-93e6-c057547e2aef/form.html",
+    "id": "form-d7e14877-252c-47b7-93e6-c057547e2aef"
+  },
+  {
+    "title": "Language (sample)",
+    "src": "./assets/form-4eaabf26-7c3f-469b-be4a-c76a1c52722d/form.html",
+    "id": "form-4eaabf26-7c3f-469b-be4a-c76a1c52722d"
+  },
+  {
     "title": "scores",
     "src": "./assets/daily-scores/form.html",
     "id": "scores"
+  },
+  {
+    "title": "Behavior",
+    "src": "./assets/form-internal-behaviour/form.html",
+    "id": "form-internal-behaviour",
+    "type": "form",
+    "listed": false
+  },
+  {
+    "title": "Student Log",
+    "src": "./assets/student-log/form.html",
+    "id": "student-log",
+    "listed": false,
+    "archived": true
   }
 ]

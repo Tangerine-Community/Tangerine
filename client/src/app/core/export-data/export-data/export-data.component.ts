@@ -14,6 +14,7 @@ const VARIABLES_DATABASE_NAME = 'tangerine-variables';
 declare const cordova: any;
 
 @Component({
+  standalone: false,
   selector: 'app-export-data',
   templateUrl: './export-data.component.html',
   styleUrls: ['./export-data.component.css']

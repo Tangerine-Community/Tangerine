@@ -4,13 +4,13 @@ html,
 body {
   height: 100%;
   --document-background-color: #f7f6f6;
-  --mdc-theme-primary: #3c5b8d !important;
+  --mdc-theme-primary: #1E4F96 !important;
   --mdc-theme-secondary: #f26f10 !important;
-  --primary-color-dark: #3c5b8d;
+  --primary-color-dark: #002E5F;
   --primary-color-lighter: #2d7dd2;
   --primary-text-color-overlay: #FFF;
   --primary-text-color: #555;
-  --primary-color: #3c5b8d;
+  --primary-color: #1E4F96;
   --accent-color: var(--mdc-theme-secondary);
   --lighter-accent-color: #ff9522;
   --accent-text-color: #fff;
@@ -83,6 +83,53 @@ fieldset {
     }
     mat-toolbar, mat-tab-header {
       display:none !important;
+    }
+    /* The sidenav is hidden in print, but Angular Material leaves an inline margin-left on the
+       content equal to the drawer width — that pushed the whole printout ~half a page right.
+       Zero it (and the collapsed-drawer padding) so print starts at the left edge. */
+    mat-sidenav-content,
+    .mat-sidenav-content,
+    .mat-drawer-content {
+      margin-left: 0 !important;
+      padding-left: 0 !important;
+    }
+    /* Kill drawer and tab-body transitions so print snapshots the final position, not a mid-animation frame. */
+    mat-sidenav-content,
+    .mat-sidenav-content,
+    .mat-drawer-content,
+    .mat-drawer-transition .mat-drawer-content,
+    mat-tab-group,
+    .mat-mdc-tab-group,
+    .mat-mdc-tab-body,
+    .mat-mdc-tab-body-wrapper,
+    .mat-mdc-tab-body-content {
+      transition: none !important;
+      animation: none !important;
+    }
+    /* Release height/overflow on the scroll containers so the full form prints across pages. */
+    html, body {
+      height: auto !important;
+      overflow: visible !important;
+    }
+    mat-sidenav-container,
+    .mat-drawer-container,
+    mat-sidenav-content,
+    .mat-sidenav-content,
+    .mat-drawer-content,
+    .tangy-main-container,
+    .tangy-main-sidenav-container,
+    /* The print content sits inside a Material tab body, whose wrapper is overflow:hidden with a
+       fixed height — the main reason the last pages were cut off. Release the whole tab group. */
+    mat-tab-group,
+    .mat-mdc-tab-group,
+    .mat-mdc-tab-body-wrapper,
+    .mat-mdc-tab-body,
+    .mat-mdc-tab-body-content {
+      position: static !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      transform: none !important;
     }
 }
 

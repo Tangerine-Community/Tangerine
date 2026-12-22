@@ -4,10 +4,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsService } from 'src/app/shared/_services/forms-service.service';
 import { CaseService } from 'src/app/case/services/case.service';
 import { TangyFormService } from '../tangy-form.service';
+import { SurveyMedia } from '../survey-media';
+import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 
 const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true), milliseconds))
 
 @Component({
+  standalone: false,
   selector: 'app-tangy-forms-player',
   templateUrl: './tangy-forms-player.component.html',
   styleUrls: ['./tangy-forms-player.component.css']
@@ -31,6 +34,11 @@ export class TangyFormsPlayerComponent implements OnInit {
 
   throttledSaveLoaded
   throttledSaveFiring
+
+  uploadStatus = ''
+  canRetry = false
+  get retryLabel() { return _TRANSLATE('Retry upload') }
+  submitSurvey: () => Promise<void>
   
   constructor(
     private route: ActivatedRoute, 
@@ -137,17 +145,35 @@ export class TangyFormsPlayerComponent implements OnInit {
         }
       });
     } else {
-      tangyForm.addEventListener('after-submit', async (event) => {
-        event.preventDefault();
+      // Photo, video and audio go up as media files first; the response is posted only once every
+      // file is accepted, so a response never points at a file the server does not have.
+      const media = new SurveyMedia(tangyForm);
+      this.submitSurvey = async () => {
+        this.canRetry = false;
+        this.uploadStatus = _TRANSLATE('Uploading...');
         try {
-          if (await this.formsService.uploadFormResponse(event.target.response)){
+          await media.settled();
+          const response = tangyForm.response;
+          const result = await media.uploadAll(response, item => this.formsService.uploadMedia(response._id, item));
+          if (result.dropped.length) {
+            alert(`${_TRANSLATE('This file was too large and was not saved')}: ${result.dropped.join(', ')}`);
+          }
+          if (result.ok && await this.formsService.uploadFormResponse(response)) {
+            this.uploadStatus = '';
             this.router.navigate(['/form-submitted-success']);
-          } else {
-            alert('Form could not be submitted. Please retry');
+            return;
           }
         } catch (error) {
           console.error(error);
         }
+        this.uploadStatus = _TRANSLATE('Form could not be submitted. Please retry');
+        this.canRetry = true;
+        window.scrollTo(0, 0);
+        setTimeout(() => (document.querySelector('.retry-upload') as HTMLElement)?.focus());
+      };
+      tangyForm.addEventListener('after-submit', (event) => {
+        event.preventDefault();
+        this.submitSurvey();
       });
     }
   }

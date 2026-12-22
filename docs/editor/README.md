@@ -10,13 +10,19 @@ Next, you deploy your app and install it on a mobile device or use it in the Chr
 -	[Editing the Form](getting-started-editor/edit-form.md)
 -	[Adding Sections and Questions](getting-started-editor/add-sections.md)
 -	[Different Input Types](getting-started-editor/input-types.md)
--   [Location list import](getting-started-editor/input-types/#location)
+-   [Location Lists](getting-started-editor/location-lists.md)
 -	[Skip Logic](getting-started-editor/skip-logic.md)
 -	[Validation](getting-started-editor/validation.md)
 - [Calculated Inputs](getting-started-editor/calculated-inputs.md)
--   [Deployment](../data-collector/deployment)
+- [Form Library](getting-started-editor/shared-forms.md)
+- [XLSForm Import and Export](getting-started-editor/xlsform-interoperability.md)
+-   [Deployment](../data-collector/deployment.md)
 -  [Downloading your data](getting-started-editor/downloading-your-data.md)
 -  [User Management](getting-started-editor/user-management.md)
+-  [Roster: Import Users, Schools, Students and Classes](getting-started-editor/roster.md)
+-  [Turning Modules On and Off](getting-started-editor/modules.md)
+-  [Improved Devices](getting-started-editor/improved-devices.md)
+-  [Sync Settings](getting-started-editor/sync-configuration.md)
 
 ## Advanced Form Programming Guides
 
@@ -40,33 +46,19 @@ Next, you deploy your app and install it on a mobile device or use it in the Chr
   
 ## Case Module
 
-  - [Case Management Data Model](case-module/case-data-model.md)
-  - [Case Data Structure](case-module/data-structure.md)
-  - [Case Management Group](case-module/case-management-group.md)
-  - [Case Archive](case-module/case-archive.md)
-  - [Case Module Cookbook](case-module/case-module-cookbook.md)
-  - [Configuring Case functionality](case-module/README.md)
-  - [Custom Case Reports](case-module/custom-case-reports.md)
-  - [Get and Set Event Data](case-module/get-and-set-event-data.md)
-  - [Workflow for Changing Location](case-module/how-to-create-a-workflow-for-changing-case-location.md)
-  - [Pass Data Between Form](case-module/how-to-pass-data-between-forms-in-a-case.md)
-  - [Use Respondse Data in Event](case-module/how-to-use-form-response-data-in-an-event-form-listing.md)
-  - [Device Data Corrections](case-module/on-device-data-corrections.md)
-  - [Device Data Corrections Using Issues](case-module/on-device-data-corrections-using-issues.md)
-  - [Prepare Form Logic for Issues](case-module/prepare-form-logic-for-issues.md)
-
+The Case Module is temporarily not maintained. See the [Case Module overview](case-module/README.md).
 
 
 # Starting Points
 | Role         | Function     | Skill Set  | User Guide   |
 | ------------ | ------------ | ------------ | ------------ |
-|  Forms Editor | Converts surveys into a digitial form using the Tangerine Form Editor and/or Javascript.  |  Web Form Editor, Javascript (For Advanced Functions only)  | [Form Editor Guide](editor/README.md) <br> [Tangerine Academy](https://moodle.tangerinecentral.org/course/view.php?id=37)|
- |  Data Collector | Field Level Data collector, administers surveys, directly handles devices loaded with Tangerine | Survey and Data Collection   | [Data Collector Guide](data-collector/README.md) <br> [Tangerine Academy](https://moodle.tangerinecentral.org/course/view.php?id=38)|
-|  System Administrator | Install and implement the technical side of Tangerine.|AWS, SSL, SSH, running script in Terminal, Server/DB Management | [System Administrator Guide](system-administrator/README.md) |
-|  Developer | Develop new features, bug fixes| Node.js, Angular, CouchDB | [Developer Guide](developer/README.md) |
+|  Forms Editor | Converts surveys into a digitial form using the Tangerine Form Editor and/or Javascript.  |  Web Form Editor, Javascript (For Advanced Functions only)  | [Form Editor Guide](README.md) <br> [Tangerine Academy](https://moodle.tangerinecentral.org/course/view.php?id=37)|
+ |  Data Collector | Field Level Data collector, administers surveys, directly handles devices loaded with Tangerine | Survey and Data Collection   | [Data Collector Guide](../data-collector/README.md) <br> [Tangerine Academy](https://moodle.tangerinecentral.org/course/view.php?id=38)|
+|  System Administrator | Install and implement the technical side of Tangerine.|AWS, SSL, SSH, running script in Terminal, Server/DB Management | [System Administrator Guide](../system-administrator/README.md) |
+|  Developer | Develop new features, bug fixes| Node.js, Angular, CouchDB | [Developer Guide](../developer/README.md) |
 
 
 
 The starting point for Tangerine is dependent on what your role with the product will be. Are you a Project Manager looking to deploy Tangerine to help you manage data collection in your next project? Are you a Systems Administrator working on the back-end to make sure that Tangerine is operational on your company's technology? Or are you a forms developer, taking the questions for the survey and creating the digital forms in Tangerine, or are you a in the field data collector actually running the surveys? Depending on which of these roles fits will define where you should start. 
 
-Since Tangerine is an open-source platform, you are welcome to develop off of our code if you wish. Go to the [Tangerine Community](https://github.com/Tangerine-Community/Tangerine/) to see the code or navigate to our [Developer Guide](developer/README.md).
+Since Tangerine is an open-source platform, you are welcome to develop off of our code if you wish. Go to the [Tangerine Community](https://github.com/Tangerine-Community/Tangerine/) to see the code or navigate to our [Developer Guide](../developer/README.md).

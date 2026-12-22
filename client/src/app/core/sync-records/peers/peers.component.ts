@@ -6,6 +6,7 @@ import {PeersService} from '../_services/peers.service';
 import {Message} from './message';
 
 @Component({
+  standalone: false,
   selector: 'app-peers',
   templateUrl: './peers.component.html',
   styleUrls: ['./peers.component.css']

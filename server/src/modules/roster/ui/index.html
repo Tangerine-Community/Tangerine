@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roster</title>
+  <style>body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; color: #6D6E71; }</style>
+</head>
+<body>
+  <!-- The module's whole UI. custom-scripts.js is the webpack bundle of index.js; it registers
+       <roster-import-app> and reads the group id from the URL path (currentGroupId() matches group-…),
+       which is why this page is served under /editor-modules/:groupId/roster/. -->
+  <roster-import-app></roster-import-app>
+  <script src="custom-scripts.js"></script>
+</body>
+</html>

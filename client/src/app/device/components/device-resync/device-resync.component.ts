@@ -4,6 +4,7 @@ import { UserService } from 'src/app/shared/_services/user.service';
 import { DeviceSyncComponent } from '../device-sync/device-sync.component';
 
 @Component({
+  standalone: false,
   selector: 'app-device-resync',
   templateUrl: './device-resync.component.html',
   styleUrls: ['./device-resync.component.css']

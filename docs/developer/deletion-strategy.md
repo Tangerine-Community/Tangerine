@@ -1,26 +1,51 @@
 # Deletion Strategy
 
-## Introduction:
+## The archive rule
 
-To delete a case in Editor, click the "Trashcan" button to the right of the case ID in the "breadcrumbs" area at the top of the case document. This adds `archived:true` to the case document as well as all eventForm responses for the case. 
+Tangerine archives records instead of deleting them. A record is archived when its root has `archive` **or** `archived` set to true.
 
-The client search index code filters out docs with the `archived:true` flag. 
+- The client treats either flag as archived: `isArchived(doc)` in `client/src/app/shared/_services/is-archived.ts`. The server twin is `isArchived` in `server/src/access-user-ids/index.js`, which accepts the flags when they are exactly `true`.
+- To archive from client code use `markArchived(doc)`. It writes both flags so the tablet, the exports and the Coach digest all see the record as archived.
+- To restore, use `clearArchived(doc)`. It deletes both flags. Never write `false`, so there is one shape for one state.
+- Views and queries must exclude both flags. A view map is serialized to the database and cannot call `isArchived`, so it spells the test inline.
 
-Once you start using this deletion feature, create an update using the following code:
+```js
+responsesByClassIdCurriculumId: {
+  map: function (doc) {
+    if (doc.collection === 'TangyFormResponse' && !doc.archive && !doc.archived) {
+      // emit keys here
+    }
+  }.toString()
+}
+```
+
+See `client/src/app/class/_services/class-form.service.ts` for the views that apply this.
+
+## Archiving a record in code
+
+```ts
+import { markArchived } from 'src/app/shared/_services/is-archived'
+
+markArchived(doc)
+doc.lastModified = Date.now()
+await this.dashboardService.saveDoc(doc)
+```
+
+## Deleting a case in the editor
+
+Legacy, to be upgraded. In the editor, the trash button next to the case id adds `archived:true` to the case document and to all of its event form responses. The client search index filters out docs with `archived:true`.
+
+After you start using this feature, add an update that rebuilds the client search index so tablets that already hold data return correct results:
 
 ```js
 await window['T'].search.createIndex()
 await userDb.query('search', { limit: 1 })
 ```
 
-This code will rebuild the index on client in order to return the correct results when running a search on a tablet that already has data collected on it.
+The editor Delete and Archive buttons both add the flag. They differ in two ways:
 
-## Difference between Delete and Archive feature in Editor
-
-In Editor, the "Delete" and "Archive" buttons both add the `archived:true` flag to a document, but they do differ in the following ways:
-- Deleting a case creates "stub" documents with minimal properties. The case doc keeps its inputs so search works properly.
-- A case that has been archived can be un-archived. The only difference between an archived doc and a non-archived doc 
-  is the presence of the `archived:true` flag.
+- Deleting a case creates stub documents with minimal properties. The case document keeps its inputs so search works.
+- An archived case can be un-archived. The only difference between an archived document and a live one is the flag.
 
 ## Deleting a record in Tangerine manually on the server
 

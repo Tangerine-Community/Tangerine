@@ -1,0 +1,406 @@
+/* ClassHeaderComponent: follows the cm-* design system of the case-management form-list. */
+
+:host {
+  --ch-blue: #1E4F96;
+  --ch-navy: #002E5F;
+  --ch-blue-tint: #B5D4F4;
+  --ch-orange: #F26F10;
+  --ch-orange-dark: #CC5500;
+  --ch-orange-tint: #FCEFE4;
+  --ch-gray: #6D6E71;
+  --ch-gray-light: #A7A9AC;
+  --ch-surface: #FFFFFF;
+  --ch-bg: #F1EFE8;
+  --ch-border: #E8E8E8;
+  --ch-ink: #050505;
+
+  display: block;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ch-ink);
+}
+
+/* ── Offline banner ─────────────────────────────────────────────────────────── */
+.ch-offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #FFF3E0;
+  border-bottom: 2px solid var(--ch-orange);
+  color: var(--ch-orange-dark);
+  font-size: 13px;
+  font-weight: 500;
+}
+.ch-offline-banner .material-icons {
+  font-size: 18px;
+  animation: chOfflinePulse 1.5s infinite ease-in-out;
+}
+
+@keyframes chOfflinePulse {
+  0%   { opacity: 1;   transform: scale(1); }
+  50%  { opacity: 0.6; transform: scale(0.92); }
+  100% { opacity: 1;   transform: scale(1); }
+}
+
+/* Wizard (grade, class/group, subject): same card visual as the student roster (cm-card), only the icon differs. */
+.ch-wizard {
+  min-height: calc(100vh - 120px);
+  background: var(--ch-surface);
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.ch-step {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.ch-wizard-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 4px 14px;
+}
+
+.ch-step-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: .2px;
+  color: var(--ch-navy);
+}
+
+.ch-step-context {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ch-gray);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 45%;
+}
+
+/* ── Card list (mirrors dashboard .cm-card so the wizard matches the roster) ──── */
+.cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cm-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--ch-border);
+  border-radius: 14px;
+  background: var(--ch-surface);
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.cm-card:hover {
+  border-color: var(--ch-orange);
+  background: #FFFBF7;
+}
+.cm-card:active { transform: scale(.985); }
+
+.cm-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--ch-orange-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.cm-card__icon .material-icons {
+  color: var(--ch-orange);
+  font-size: 24px;
+}
+
+.cm-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cm-card__title {
+  font-size: 15px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--ch-ink);
+}
+.cm-card__chevron {
+  color: var(--ch-gray-light);
+  font-size: 22px;
+  flex: 0 0 auto;
+}
+
+.cm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  color: var(--ch-gray);
+  text-align: center;
+}
+.cm-empty .material-icons {
+  font-size: 40px;
+  color: var(--ch-gray-light);
+}
+/* Keep the button's leading icon at normal size (not the 40px empty-state icon). */
+.cm-empty button .mat-icon,
+.cm-empty button .material-icons {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+  margin-right: 6px;
+  color: inherit;
+  vertical-align: middle;
+}
+
+/* ── Back arrow (wizard heads + action bar) ──────────────────────────────────── */
+.ch-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: var(--ch-bg);
+  color: var(--ch-blue);
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: background .12s ease;
+}
+.ch-back:hover { background: var(--ch-blue-tint); }
+.ch-back--bar { background: var(--ch-bg); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SELECTED mode — ONE action bar: back + nav tabs + period + date + cog
+   ════════════════════════════════════════════════════════════════════════════ */
+.ch-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--ch-surface);
+  border-bottom: 1px solid var(--ch-border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
+}
+
+.ch-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  /* Centre the bar on the same 720px column as the dashboard content below. */
+  max-width: 720px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.ch-flex-spacer { flex: 1 1 auto; }
+
+/* ── Navigation hub (segmented tab row) ─────────────────────────────────────── */
+.ch-nav-hub {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ch-nav-hub::-webkit-scrollbar { display: none; }
+
+.ch-nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 14px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ch-gray);
+  transition: color .15s ease, border-color .15s ease;
+  white-space: nowrap;
+}
+.ch-nav-btn .material-icons { font-size: 20px; }
+.ch-nav-btn:hover { color: var(--ch-blue); }
+.ch-nav-btn--active {
+  color: var(--ch-blue);
+  border-bottom-color: var(--ch-orange);
+}
+
+/* ── Period select ──────────────────────────────────────────────────────────── */
+.ch-period-field { max-width: 120px; }
+.ch-select-field { width: 100%; }
+
+:host ::ng-deep .ch-select-field .mat-mdc-form-field-infix {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  min-height: 36px !important;
+}
+:host ::ng-deep .ch-select-field .mat-mdc-text-field-wrapper { padding: 0 12px; }
+:host ::ng-deep .ch-select-field .mdc-notched-outline__leading,
+:host ::ng-deep .ch-select-field .mdc-notched-outline__notch,
+:host ::ng-deep .ch-select-field .mdc-notched-outline__trailing {
+  border-color: var(--ch-border) !important;
+}
+:host ::ng-deep .ch-select-field.mat-focused .mdc-notched-outline__leading,
+:host ::ng-deep .ch-select-field.mat-focused .mdc-notched-outline__notch,
+:host ::ng-deep .ch-select-field.mat-focused .mdc-notched-outline__trailing {
+  border-color: var(--ch-blue) !important;
+}
+
+/* ── Subheader: page · date · class · subject ───────────────────────────────── */
+.ch-subheader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 3px 14px 3px;
+  border-top: 1px solid var(--ch-border);
+  /* Centre on the same 720px column as the action bar / dashboard content. */
+  max-width: 720px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.ch-chip--grade { background: var(--ch-blue-tint); color: var(--ch-navy); }
+
+.ch-sub-page {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ch-navy);
+}
+
+.ch-sub-sep { color: var(--ch-gray-light); }
+
+.ch-sub-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ch-blue);
+}
+.ch-sub-date .material-icons { font-size: 15px; }
+.ch-sub-date:hover { background: var(--ch-bg); }
+.ch-sub-date--static { cursor: default; color: var(--ch-gray); }
+.ch-sub-date--static:hover { background: none; }
+
+.ch-sub-spacer { flex: 1 1 auto; }
+
+/* Highlighted, clickable breadcrumb chips: Grade › Class › Subject */
+.ch-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--ch-blue-tint);
+  color: var(--ch-navy);
+  transition: filter .12s ease;
+}
+.ch-chip:hover { filter: brightness(0.95); }
+.ch-chip--subject {
+  background: var(--ch-orange-tint);
+  color: var(--ch-orange-dark);
+}
+.ch-bc-sep {
+  color: var(--ch-gray-light);
+  font-size: 13px;
+}
+
+/* Hidden datepicker host — must occupy ZERO space (it sits below the subheader) */
+.ch-date-picker-field {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+:host ::ng-deep .ch-date-picker-field .mat-mdc-form-field-subscript-wrapper {
+  display: none !important;
+}
+:host ::ng-deep .ch-date-picker-field .mat-mdc-form-field-infix {
+  width: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}
+:host ::ng-deep .ch-date-picker-field .mat-mdc-text-field-wrapper { padding: 0 !important; }
+:host ::ng-deep .ch-date-picker-field .mdc-notched-outline { display: none !important; }
+.ch-date-input {
+  width: 0;
+  height: 0;
+  padding: 0;
+  opacity: 0;
+  position: absolute;
+}
+
+.ch-cog-btn {
+  flex: 0 0 auto;
+  color: var(--ch-gray);
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  /* Keep the whole bar on ONE line; the nav hub flexes to fill and never wraps. */
+  .ch-action-bar {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .ch-nav-hub {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: space-around;
+  }
+  /* Icons only — hide the text labels so all four tabs fit on one row. */
+  .ch-nav-btn {
+    flex: 1 1 0;
+    padding: 6px 6px;
+  }
+  .ch-nav-btn span { display: none; }
+  .ch-nav-btn .material-icons { font-size: 22px; }
+  /* Keep the period select compact so it doesn't push the bar wider. */
+  .ch-period-field { max-width: 96px; }
+
+  /* Breadcrumb stays on one line; chips shrink and ellipsize only when the row
+     can't fit them (so the first few letters stay visible). */
+  .ch-subheader {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .ch-chip {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+  }
+}

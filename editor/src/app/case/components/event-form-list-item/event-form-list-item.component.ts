@@ -5,7 +5,7 @@ import { Case } from '../../classes/case.class';
 import { CaseEventDefinition } from '../../classes/case-event-definition.class';
 import { _TRANSLATE } from 'src/app/shared/translation-marker';
 import { DatePipe } from '@angular/common';
-import * as moment from 'moment';
+import moment from 'moment';
 import { EventFormDefinition } from '../../classes/event-form-definition.class';
 import { EventForm } from '../../classes/event-form.class';
 import { CaseDefinition } from '../../classes/case-definition.class';
@@ -16,8 +16,10 @@ import { t } from 'tangy-form/util/t.js'
 import { GroupsService } from 'src/app/groups/services/groups.service';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 import * as qrcode from 'qrcode-generator-es6';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-event-form-list-item',
   templateUrl: './event-form-list-item.component.html',
   styleUrls: ['./event-form-list-item.component.css']
@@ -58,7 +60,8 @@ export class EventFormListItemComponent implements OnInit {
     private router:Router,
     private caseService: CaseService,
     private groupsService: GroupsService,
-    private tangyErrorHandler: TangyErrorHandler
+    private tangyErrorHandler: TangyErrorHandler,
+    private appDialog: AppDialogService
   ) {
     ref.detach();
   }
@@ -66,8 +69,8 @@ export class EventFormListItemComponent implements OnInit {
   async ngOnInit() {
     this.groupId = window.location.pathname.split('/')[2]
 
-    const group = await this.groupsService.getGroupInfo(this.groupId);
-    const groupOnlineSurveys = group?.onlineSurveys ?? [];
+    // Surveys have their own read (members, never upload keys); the group read no longer carries them.
+    const groupOnlineSurveys = await this.groupsService.getOnlineSurveys(this.groupId);
 
     this.canLinkToOnlineSurvey = groupOnlineSurveys.some(survey => 
       survey.published && 
@@ -120,18 +123,18 @@ export class EventFormListItemComponent implements OnInit {
     this.ref.detectChanges();
   }
 
-  navigateToEventForm() {
+  async navigateToEventForm() {
     // Bail if there is a form response for this event form but the coresponding Form Response is not available.
     if (!this.response && this.eventForm.formResponseId) {
       return
     }
     if (!this.eventForm.formResponseId) {
-      if (!confirm(t('This Event Form has not yet started. Opening it will modify data and may lead to merge conflicts. Are you sure you want to proceed?'))) {
+      if (!await this.appDialog.confirm(t('This Event Form has not yet started. Opening it will modify data and may lead to merge conflicts. Are you sure you want to proceed?'))) {
         return
       }
     }
     if (this.eventForm.formResponseId && !this.response.form.complete) {
-      if (!confirm(t('This Event Form is incomplete. Opening it will modify data and may lead to merge conflicts. Are you sure you want to proceed?'))) {
+      if (!await this.appDialog.confirm(t('This Event Form is incomplete. Opening it will modify data and may lead to merge conflicts. Are you sure you want to proceed?'))) {
         return
       }
     }

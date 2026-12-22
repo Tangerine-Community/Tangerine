@@ -7,7 +7,9 @@ import { TangyErrorHandler } from '../../shared/_services/tangy-error-handler.se
 import { GroupsService } from '../services/groups.service';
 // import * as snakeCase from 'just-snake-case';
 import snakeCase from '@queso/snake-case'
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 @Component({
+  standalone: false,
   selector: 'app-manage-location-list-metadata',
   templateUrl: './manage-location-list-metadata.component.html',
   styleUrls: ['./manage-location-list-metadata.component.css']
@@ -31,7 +33,8 @@ export class ManageLocationListMetadataComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private errorHandler: TangyErrorHandler,
-    private groupsService: GroupsService) { }
+    private groupsService: GroupsService,
+    private appDialog: AppDialogService) { }
 
   async ngOnInit() {
 
@@ -40,7 +43,7 @@ export class ManageLocationListMetadataComponent implements OnInit {
       this.groupId = params.groupId;
     });
     this.locationLevel = this.level;
-    this.title = `${this.level} Metadata`
+    this.title = `${this.level} ${_TRANSLATE('Metadata')}`
     try {
       const data: any = await this.groupsService.getLocationList(this.groupId, this.locationListFileName);
       this.locationListData = data;
@@ -49,7 +52,7 @@ export class ManageLocationListMetadataComponent implements OnInit {
       this.currentMetadata = this.locationListData.metadata[this.locationLevel];
 
     } catch (error) {
-      this.errorHandler.handleError('Could Not Load Location List Data');
+      this.errorHandler.handleError(_TRANSLATE('Could Not Load Location List Data'));
     }
   }
 
@@ -73,7 +76,7 @@ export class ManageLocationListMetadataComponent implements OnInit {
       this.isFormShown = false;
       await this.saveLocationListToDisk();
     } else {
-      this.errorHandler.handleError("The variable name already Exists in the location list");
+      this.errorHandler.handleError(_TRANSLATE("The variable name already Exists in the location list"));
     }
 
   }
@@ -90,7 +93,7 @@ export class ManageLocationListMetadataComponent implements OnInit {
   }
 
   async deleteItem(item) {
-    const proceedWithDeletion = confirm(`Delete ${item.label} ?`);
+    const proceedWithDeletion = await this.appDialog.confirm(`${_TRANSLATE('Delete')} ${item.label} ?`);
     if (proceedWithDeletion) {
       this.currentMetadata = this.currentMetadata.filter(metadata => metadata.id !== item.id);
       this.locationListData.metadata[this.locationLevel] = this.currentMetadata;
@@ -126,7 +129,7 @@ export class ManageLocationListMetadataComponent implements OnInit {
     try {
       await this.groupsService.saveFileToGroupDirectory(this.groupId, this.locationListData, this.locationListFileName);
     } catch (error) {
-      this.errorHandler.handleError('Error Saving Location List File to disk');
+      this.errorHandler.handleError(_TRANSLATE('Error Saving Location List File to disk'));
     }
   }
 

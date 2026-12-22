@@ -50,3 +50,30 @@ mat-radio-button {
 .mat-raised-button {
   margin-left: 1em;
 }
+
+.sync-offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1em;
+  padding: 0.75em 1em;
+  border-radius: 8px;
+  background: #fdecea;
+  border-left: 5px solid #b00020;
+  color: #7a0014;
+  font-weight: 500;
+}
+
+/* Improved SP1 (feat/sp1-two-way-sync): device-locked banner. */
+.sync-locked-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1em;
+  padding: 0.75em 1em;
+  border-radius: 8px;
+  background: #fff4e5;
+  border-left: 5px solid #b26a00;
+  color: #6b3f00;
+  font-weight: 500;
+}

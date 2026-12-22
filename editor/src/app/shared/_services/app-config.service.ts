@@ -45,14 +45,6 @@ export class AppConfigService {
     const result:any = await this.getAppConfig(groupName);
     return result.homeUrl;
   }
-  async getTranslations() {
-    try {
-      return await this.http.get('assets/translation.json').toPromise();
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
   async getLocationList():Promise<any> {
     this.locationList = this.locationList ? this.locationList : <LocationList>await this.http.get('./assets/location-list.json').toPromise();
     return this.locationList;

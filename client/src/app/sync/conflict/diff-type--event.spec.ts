@@ -4,7 +4,7 @@ import { diff } from './diff';
 import { merge } from './merge';
 import {DIFF_TYPE__EVENT, diffType_Event} from "./diff-type--event";
 import {DIFF_TYPE__EVENT_FORM} from "./diff-type--event-form";
-import * as moment from 'moment'
+import moment from 'moment'
 
 const caseDefinition:CaseDefinition = {
   id: "test",

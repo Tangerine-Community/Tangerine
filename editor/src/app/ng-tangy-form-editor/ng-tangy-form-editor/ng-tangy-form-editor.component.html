@@ -1,14 +1,47 @@
-<mat-tab-group class="tangy-full-width" [selectedIndex]="selectedIndex">
+<div class="form-locked-banner" *ngIf="lockedBy">
+  <i class="material-icons">group</i>
+  <span *ngIf="!lockedBySelf"><strong>{{ lockedBy }}</strong> {{ 'currently has this form open.'|translate }}</span>
+  <span *ngIf="lockedBySelf">{{ 'You already have this form open in another tab or window.'|translate }}</span>
+</div>
+<div class="form-locked-banner form-locked-banner--blocked" *ngIf="lockedBy && saveBlocked">
+  <i class="material-icons">lock</i>
+  <span *ngIf="!lockedBySelf">{{ 'Your changes were not saved.'|translate }} <strong>{{ lockedBy }}</strong> {{ 'has this form open — please wait until they save and exit before making changes.'|translate }}</span>
+  <span *ngIf="lockedBySelf">{{ 'Your changes were not saved. This form is open in another tab or window — save from that one, and close it before editing here.'|translate }}</span>
+</div>
+<div class="form-locked-banner form-locked-banner--blocked" *ngIf="staleSave" role="alert">
+  <i class="material-icons">sync_problem</i>
+  <span>{{ 'Your changes were not saved. Someone else saved this form after you opened it. Reload the page to see their version, then make your changes again.'|translate }}</span>
+</div>
+<div class="form-locked-banner form-locked-banner--blocked" *ngIf="saveFailed" role="alert">
+  <i class="material-icons">error</i>
+  <span>{{ 'Your changes were not saved. Please try again.'|translate }}</span>
+</div>
+<!-- Print Content renders as a plain, tab-less page (just like the metadata print screen) so it is
+     NOT inside the animated mat-tab-group — the tab slide (transform) + drawer margin transitions
+     were being captured mid-animation by the print snapshot, pushing the content to the right. -->
+<button *ngIf="print" mat-raised-button color="warn" class="print-only-form-elements"
+  [attr.aria-pressed]="formElementsOnly" (click)="setFormElementsOnly(!formElementsOnly)">
+  {{(formElementsOnly ? 'Full printout' : 'Only form elements')|translate}}
+</button>
+<div *ngIf="print" #container></div>
+
+<mat-tab-group *ngIf="!print" class="tangy-full-width" [selectedIndex]="selectedIndex" (selectedIndexChange)="onTabChange($event)">
     <mat-tab>
       <ng-template mat-tab-label>
         {{'Form Editor'|translate}}
       </ng-template>
-      <div #container></div>
+      <div #containerEditor></div>
     </mat-tab>
-    <mat-tab *ngIf="hasClassModule">
+    <mat-tab>
+      <ng-template mat-tab-label>
+        {{'Text Editor'|translate}}
+      </ng-template>
+      <form-text-editor [groupName]="groupId" [formId]="formId"></form-text-editor>
+    </mat-tab>
+    <mat-tab *ngIf="hasClassModule || coachProperties">
       <ng-template mat-tab-label>
         {{'Feedback Editor'|translate}}
       </ng-template>
-      <feedback-editor [groupName]="groupId" [formId]="formId"></feedback-editor>
+      <feedback-editor [groupName]="groupId" [formId]="formId" [coachProperties]="coachProperties"></feedback-editor>
     </mat-tab>
 </mat-tab-group>

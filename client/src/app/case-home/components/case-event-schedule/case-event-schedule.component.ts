@@ -1,4 +1,5 @@
 import { DeviceService } from './../../../device/services/device.service';
+import { escapeHtmlTag } from './escape-html-tag';
 import { TangyFormResponse } from './../../../tangy-forms/tangy-form-response.class';
 import { FormInfo } from './../../../tangy-forms/classes/form-info.class';
 import { CaseDefinition } from 'src/app/case/classes/case-definition.class';
@@ -30,6 +31,7 @@ class CaseEventInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-case-event-schedule',
   templateUrl: './case-event-schedule.component.html',
   styleUrls: ['./case-event-schedule.component.css']
@@ -156,10 +158,12 @@ export class CaseEventScheduleComponent implements OnInit {
       const defaultTemplateScheduleListItemIcon = '${caseEventInfo.status === \'CASE_EVENT_STATUS_COMPLETED\' ? \'event_note\' : \'event_available\'}'
       const defaultTemplateScheduleListItemPrimary = '<span>${caseEventDefinition.name}</span> in Case ${caseService.case._id.substr(0,5)}'
       const defaultTemplateScheduleListItemSecondary = '<span>${caseInstance.label}</span>'
-      // Template the event markup.
-      eval(`caseEventInfo.scheduleListItemIcon = caseDefinition.templateScheduleListItemIcon ? \`${caseDefinition.templateScheduleListItemIcon}\` : \`${defaultTemplateScheduleListItemIcon}\``)
-      eval(`caseEventInfo.scheduleListItemPrimary = caseDefinition.templateScheduleListItemPrimary ? \`${caseDefinition.templateScheduleListItemPrimary}\` : \`${defaultTemplateScheduleListItemPrimary}\``)
-      eval(`caseEventInfo.scheduleListItemSecondary = caseDefinition.templateScheduleListItemSecondary ? \`${caseDefinition.templateScheduleListItemSecondary}\` : \`${defaultTemplateScheduleListItemSecondary}\``)
+      // Template the event markup. Finding 126: through escapeHtmlTag, so a synced value (a case's
+      // label) is text, never markup; the template's own HTML is kept. A local name, so eval finds it.
+      const html = escapeHtmlTag
+      eval(`caseEventInfo.scheduleListItemIcon = caseDefinition.templateScheduleListItemIcon ? html\`${caseDefinition.templateScheduleListItemIcon}\` : html\`${defaultTemplateScheduleListItemIcon}\``)
+      eval(`caseEventInfo.scheduleListItemPrimary = caseDefinition.templateScheduleListItemPrimary ? html\`${caseDefinition.templateScheduleListItemPrimary}\` : html\`${defaultTemplateScheduleListItemPrimary}\``)
+      eval(`caseEventInfo.scheduleListItemSecondary = caseDefinition.templateScheduleListItemSecondary ? html\`${caseDefinition.templateScheduleListItemSecondary}\` : html\`${defaultTemplateScheduleListItemSecondary}\``)
       // Done.
       caseEventInfos.push(caseEventInfo)
     }

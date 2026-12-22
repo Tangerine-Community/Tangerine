@@ -7,6 +7,7 @@ import { TangyFormService } from 'src/app/tangy-forms/tangy-form.service';
 import { AppConfigService } from 'src/app/shared/_services/app-config.service';
 
 @Component({
+  standalone: false,
   selector: 'app-group-uploads-edit',
   templateUrl: './group-uploads-edit.component.html',
   styleUrls: ['./group-uploads-edit.component.css']

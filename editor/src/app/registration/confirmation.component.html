@@ -1,7 +1,7 @@
 <div class="mdl-color--amber color-header clearfix">
     <div class="color-explanation mdl-color-text--white">
-        <h4>Welcome to Tangerine</h4>
-        <h6>You are now registered</h6>
+        <h4>{{ 'Welcome to Tangerine' | translate }}</h4>
+        <h6>{{ 'You are now registered' | translate }}</h6>
     </div>
 </div>
 <div class="mdl-grid mdl-grid--no-spacing">
@@ -15,14 +15,13 @@
         <div class="body-content">
             <div class="mdl-card mdl-shadow--2dp change-width">
                 <div class="mdl-card__title">
-                    <h2 class="mdl-card__title-text">Successful Registration!</h2>
+                    <h2 class="mdl-card__title-text">{{ 'Successful Registration!' | translate }}</h2>
                 </div>
                 <div class="mdl-card__supporting-text">
-                    <p>Congratulations! Your account has been activated. Please
-                        <a routerLink="/login" >login</a> to manage your subscription.  </p>
+                    <p>{{ 'Congratulations! Your account has been activated. Please' | translate }}
+                        <a routerLink="/login" >{{ 'login' | translate }}</a> {{ 'to manage your subscription.' | translate }}  </p>
 
-                     <p>We are in the process of setting up your Tangerine instance. You will be on the free plan by default
-                        (2000 results) until we receive payment for any of the paid level subscriptions. You will be emailed once the server instance is ready so you can add projects/groups and users.</p>
+                     <p>{{ 'We are in the process of setting up your Tangerine instance. You will be on the free plan by default (2000 results) until we receive payment for any of the paid level subscriptions. You will be emailed once the server instance is ready so you can add projects/groups and users.' | translate }}</p>
 
                     <!--<ul>
                         <li>View paid level subscriptions <a href="/plans?loggedIn=true" class="mdl-button mdl-js-button mdl-js-ripple-effect mdl-color-text--light-blue-700">View Plans<i class="material-icons">chevron_right</i></a></li>

@@ -1,71 +1,70 @@
-<div>
-  <h3>{{title}}
-    <span *ngIf="!isFormShown" button-span>
-      <button (click)="toggleShowForm()" mat-raised-button color="primary">Add Metadata</button>
-     </span>
-  </h3>
-  <div *ngIf="isFormShown">
-    <span *ngIf="isItemMarkedForUpdate">Editing {{itemToUpdate.label}}</span>
-    <form class="tangy-full-width" novalidate #newMetadataItemForm="ngForm">
-      <mat-form-field class="tangy-full-width">
-        <input name="locationLabel" [(ngModel)]="form.label" matInput placeholder="{{'Label'|translate}}" required>
-      </mat-form-field>
-      <mat-form-field class="tangy-full-width" *ngIf="!isItemMarkedForUpdate">
-        <input name="variableName" [(ngModel)]="form.variableName" (change)="onChangeVariableName($event)"
-          matInput placeholder="{{'Variable Name. Lower Case letters(a-z) and underscores(_)'|translate}}" required>
-      </mat-form-field>
-      <mat-form-field class="tangy-full-width">
-        <mat-select name="parentLevel" placeholder="Input Type" [(ngModel)]="form.type" required>
-          <mat-option value="text">
-            {{'Text Input'|translate}}
-          </mat-option>
-          <mat-option value="number">
-            {{'Number Input'|translate}}
-          </mat-option>
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field class="tangy-full-width">
-        <mat-select name="isFieldRequired" placeholder="Required Field" [(ngModel)]="form.requiredField" required>
-          <mat-option [value]="true">
-            {{'Required'|translate}}
-          </mat-option>
-          <mat-option [value]="false">
-            {{'Optional'|translate}}
-          </mat-option>
-        </mat-select>
-      </mat-form-field>
-      <button type="button" [hidden]="isItemMarkedForUpdate" [disabled]="newMetadataItemForm.invalid"
-        mat-raised-button color="accent" (click)="addMetadataItem()">{{'Submit'|translate}}</button>
-      <button type="button" *ngIf="isItemMarkedForUpdate" [disabled]="newMetadataItemForm.invalid"
-        mat-raised-button color="accent" (click)="updateItem()">{{'Update Record'|translate}}</button>
-      <button type="button"
-        mat-raised-button (click)="cancelMetadataChange()">{{'Cancel'|translate}}</button>
-    </form>
-  </div>
+<mat-card class="mat-elevation-z3 card">
+  <mat-card-header class="header-with-action">
+    <mat-card-title>{{'Metadata for'|translate}} {{ level }}</mat-card-title>
+    <mat-card-subtitle>{{'Values are set in the Content tab'|translate}}</mat-card-subtitle>
+    <button *ngIf="!isFormShown" type="button" class="orange header-action"(click)="toggleShowForm()" mat-raised-button>{{'Add metadata'|translate}}</button>
+  </mat-card-header>
+  <mat-card-content>
+    <table class="metadata-table" *ngIf="currentMetadata?.length > 0">
+      <tr>
+        <th>{{'Label'|translate}}</th>
+        <th>{{'Variable'|translate}}</th>
+        <th>{{'Input Type'|translate}}</th>
+        <th>{{'Required'|translate}}</th>
+        <th class="actions-col"></th>
+      </tr>
+      <tr *ngFor="let item of currentMetadata">
+        <td>{{item.label}}</td>
+        <td class="mono">{{item.variableName}}</td>
+        <td>{{item.type === 'number' ? ('Number'|translate) : ('Text'|translate)}}</td>
+        <td>{{item.requiredField ? ('Yes'|translate) : ('No'|translate)}}</td>
+        <td class="actions-col">
+          <button mat-icon-button type="button" (click)="showEditForm(item)" [title]="'Edit'|translate"><mwc-icon>edit</mwc-icon></button>
+          <button mat-icon-button type="button" color="warn" (click)="deleteItem(item)" [title]="'Delete'|translate"><mwc-icon>delete</mwc-icon></button>
+        </td>
+      </tr>
+    </table>
+    <p class="empty" *ngIf="!currentMetadata?.length">{{'No metadata for this level yet.'|translate}}</p>
+  </mat-card-content>
+</mat-card>
 
-  <mat-list>
-    <mat-list-item class="tangy-location-list">
-      <span class="tangy-foreground-primary">{{'Label'|translate}}</span>
-      <span class="tangy-spacer"></span>
-      <span class="tangy-foreground-primary">{{'Input Type'|translate}}</span>
-      <span class="tangy-spacer"></span>
-      <span class="tangy-foreground-primary">{{'Is Field Required?'|translate}}</span>
-      <span class="tangy-spacer"></span>
-      <span class="tangy-foreground-primary">{{'Actions'|translate}}</span>
-    </mat-list-item>
-    <mat-list-item class="tangy-location-list" *ngFor="let item of currentMetadata">
-      <span class="tangy-foreground-secondary">{{item.label}}</span>
-      <span class="tangy-spacer"></span>
-      <span class="tangy-foreground-secondary">{{item.type}}</span>
-      <span class="tangy-spacer"></span>
-      <span class="tangy-foreground-secondary">{{item.requiredField?'Yes':'No'}}</span>
-      <span class="tangy-spacer"></span>
-      <span class="tangy-foreground-secondary faux-anchor" (click)="showEditForm(item)">
-        <i class="material-icons mat-18 tangy-location-list-icon ">edit</i>
-      </span>
-      <span class="tangy-foreground-primary faux-anchor" (click)="deleteItem(item)">
-        <i class="material-icons mat-18 tangy-location-list-icon ">delete</i>
-      </span>
-    </mat-list-item>
-  </mat-list>
-</div>
+<mat-card class="mat-elevation-z3 card" *ngIf="isFormShown">
+  <mat-card-header>
+    <mat-card-title>{{ isItemMarkedForUpdate ? (('Edit'|translate) + ' ' + itemToUpdate.label) : ('Add metadata'|translate) }}</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <form novalidate #newMetadataItemForm="ngForm">
+      <div class="grid2">
+        <mat-form-field appearance="outline">
+          <mat-label>{{'Label'|translate}}</mat-label>
+          <input name="locationLabel" [(ngModel)]="form.label" matInput required>
+        </mat-form-field>
+        <mat-form-field appearance="outline" *ngIf="!isItemMarkedForUpdate">
+          <mat-label>{{'Variable name (a-z and _)'|translate}}</mat-label>
+          <input name="variableName" [(ngModel)]="form.variableName" (change)="onChangeVariableName($event)" matInput required>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{'Input Type'|translate}}</mat-label>
+          <mat-select name="parentLevel" [(ngModel)]="form.type" required>
+            <mat-option value="text">{{'Text Input'|translate}}</mat-option>
+            <mat-option value="number">{{'Number Input'|translate}}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{'Required Field'|translate}}</mat-label>
+          <mat-select name="isFieldRequired" [(ngModel)]="form.requiredField" required>
+            <mat-option [value]="true">{{'Required'|translate}}</mat-option>
+            <mat-option [value]="false">{{'Optional'|translate}}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="orange" *ngIf="!isItemMarkedForUpdate" [disabled]="newMetadataItemForm.invalid"
+          mat-raised-button (click)="addMetadataItem()">{{'Save'|translate}}</button>
+        <button type="button" class="orange" *ngIf="isItemMarkedForUpdate" [disabled]="newMetadataItemForm.invalid"
+          mat-raised-button (click)="updateItem()">{{'Update'|translate}}</button>
+        <button type="button" mat-stroked-button (click)="cancelMetadataChange()">{{'Cancel'|translate}}</button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>

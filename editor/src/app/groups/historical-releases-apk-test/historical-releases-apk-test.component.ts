@@ -11,6 +11,7 @@ import {Breadcrumb} from "../../shared/_components/breadcrumb/breadcrumb.compone
 import * as qrcode from 'qrcode-generator-es6';
 
 @Component({
+  standalone: false,
   selector: 'app-historical-releases-apk-test',
   templateUrl: './historical-releases-apk-test.component.html',
   styleUrls: ['./historical-releases-apk-test.component.css']
@@ -38,8 +39,9 @@ export class HistoricalReleasesApkTestComponent implements OnInit {
       }
     ]
     this.groupId = this.route.snapshot.paramMap.get('groupId');
-    const result = await this.groupsService.getGroupInfo(this.groupId);
-    this.groupsData = new MatTableDataSource<BuildInfo>(result.releases.
+    // Release history has its own read, gated on can_access_releases.
+    const releases = await this.groupsService.getReleases(this.groupId);
+    this.groupsData = new MatTableDataSource<BuildInfo>(releases.
       filter(e => e.releaseType === 'qa' && e.build === 'APK').map( e => ({...e, dateString: new Date(e.date)})).sort((a, b) => b.date - a.date));
     this.groupsData.paginator = this.paginator;
   }

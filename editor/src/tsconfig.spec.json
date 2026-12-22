@@ -11,8 +11,33 @@
     "test.ts",
     "polyfills.ts"
   ],
+  /* Specs are scoped, not globbed across src/. The 40+ pre-Angular-13 specs elsewhere under src/
+   * do not compile (they import `async` from @angular/core/testing, removed in favour of
+   * `waitForAsync`), and a single load error fails the run before any spec executes. Widen this
+   * as specs are modernised; `src/test.ts` carries the matching require.context. */
   "include": [
-    "**/*.spec.ts",
+    "app/ng-tangy-form-editor/feedback-editor/**/*.spec.ts",
+    "app/groups/modules-admin/**/*.spec.ts",
+    "app/shared/_components/help-link/**/*.spec.ts",
+    "app/groups/group-user-sync-scope/**/*.spec.ts",
+    "app/groups/group-device-password-policy/**/*.spec.ts",
+    "app/groups/group-app-settings/**/*.spec.ts",
+    "app/groups/group-data-exports/**/*.spec.ts",
+    "app/groups/group-forms-sync/forms-sync-rules.spec.ts",
+    "app/groups/group-improved-devices/trust-confirm.spec.ts",
+    "app/groups/group-improved-devices/group-improved-devices.component.spec.ts",
+    "app/groups/group-sync-setup/**/*.spec.ts",
+    "app/groups/services/tangerine-forms.service.spec.ts",
+    "app/groups/services/groups.service.spec.ts",
+    "app/groups/import-location-list/import-location-list.component.spec.ts",
+    "app/core/auth/_components/user-resgistration/user-resgistration.component.spec.ts",
+    "app/core/auth/_services/authentication.service.spec.ts",
+    "app/core/auth/_services/user-service-my-user.spec.ts",
+    "app/shared/html-sinks.spec.ts",
+    "app/shared/_components/app-dialog/app-dialog.spec.ts",
+    "app/**/*.access.spec.ts",
+    "app/save-failure.spec.ts",
+    "app/groups/responses/responses.component.spec.ts",
     "**/*.d.ts"
   ]
 }

@@ -4,10 +4,7 @@ export class AppConfig {
   // Tangerine Flavor
   //
 
-  // The homeUrl determines which Tangerine Flavor. Options are as follows.
-  //
-  // Tangerine Coach: 'case-management'
-  // Tangerine Case Management: 'case-home'
+  // homeUrl picks the Tangerine flavor: 'case-management' (Coach) or 'case-home' (Case Management).
   // Tangerine Teach: 'dashboard'
   homeUrl = "case-management"
   // customLoginMarkup Custom Markup to include on the login page
@@ -40,6 +37,52 @@ export class AppConfig {
   uploadUnlockedFormReponses = false
   usageCleanupBatchSize
   minimumFreeSpace
+
+  //
+  // Improved SP1 (feat/sp1-two-way-sync) configuration — additive, off by default.
+  // See docs/sp1-two-way-sync/DESIGN.md.
+  //
+
+  // "closed" (QR/code mandatory) or "open" (code-less registration allowed, lands in a
+  // quarantined `pending` trust state until an admin activates the user).
+  registrationMode: RegistrationMode = RegistrationMode.Closed
+  // "1-way" (upload only) or "2-way" (server-filtered bidirectional replication).
+  syncLevel: SyncLevel = SyncLevel.OneWay
+  // Epoch ms after which code-less registration and generic tokens auto-disable. 0 = never.
+  registrationExpiry = 0
+  // When true, each user's vault key is also wrapped with a server-held recovery key,
+  // enabling non-destructive backend-approved password reset. Mirrors T_RECOVERY_ESCROW.
+  recoveryEscrow = true
+  // "legacy" (default, shown as "As Is" in Sync Setup) = existing SP1 behavior unchanged:
+  // shared upload token still valid, no per-user credential, no push filtering. "improved" =
+  // new two-way paths. Mirrors T_SP1_COMPAT_MODE.
+  syncCompatibilityMode: SyncCompatibilityMode = SyncCompatibilityMode.Legacy
+  // Device credential lifetimes (Improved mode). Devices do NOT use the 1h web-session JWT;
+  // they hold a long refresh token and mint a short access token per sync. Mirror of
+  // T_DEVICE_ACCESS_TOKEN_EXPIRES_IN / T_DEVICE_REFRESH_TOKEN_EXPIRES_IN.
+  deviceAccessTokenExpiresIn = '24h'
+  deviceRefreshTokenExpiresIn = '90d'
+  // Lock behavior: "drainThenLock" (final push-only drain + one-off admin message before
+  // cut-off, no data loss) or "immediate". Mirrors T_LOCK_POLICY.
+  lockPolicy: LockPolicy = LockPolicy.DrainThenLock
+  // Self-registration must select a location (backend then decides sync). Mirrors
+  // T_REGISTRATION_REQUIRES_LOCATION.
+  registrationRequiresLocation = true
+  // Profile field a typed "claim code" is matched against (e.g. 'personalId'). Empty = only
+  // server-generated tokens accepted. Mirrors T_REGISTRATION_CLAIM_FIELD.
+  registrationClaimField = ''
+  // Unify device username and user profile into one identity. Mirrors
+  // T_UNIFY_DEVICE_USER_AND_PROFILE.
+  unifyDeviceUserAndProfile = true
+  // Mirror of group.config.improvedSync defaults, set by the server at release time.
+  // The raw entry-code value is never shipped here. "trusted" sees data at once; "pending" is
+  // quarantined until an admin activates.
+  defaultTrust: DefaultTrust = DefaultTrust.Trusted
+  // "up" (upload only) or "both" (two-way) default direction for reusable-code registrations.
+  defaultDirection: DefaultDirection = DefaultDirection.Up
+  // true = one generic reusable code for the whole group; false = per-user codes tied to a
+  // pre-created profile.
+  reusableEntryCode = true
 
   //
   // Sync Protocol 2 configuration.
@@ -150,9 +193,12 @@ export class AppConfig {
     behaviorPrimaryThreshold: 90,
     behaviorSecondaryThreshold: 80,
     useAttendanceFeature: false,
+    // Behavior and Scores toggle independently; omitted keys fall back to useAttendanceFeature.
+    useBehaviorFeature: false,
+    useScoresFeature: false,
     showAttendanceCalendar: false,
     studentRegistrationFields:[],
-    showLateAttendanceOption: false
+    editableAttendanceDate: true
   }
 
   //
@@ -170,7 +216,7 @@ export class AppConfig {
   dbBackupSplitNumberFiles: number;
   
   // Media files configuration
-  mediaFileStorageLocation:string  // Options: 'database' (default) or 'file'. If undefined, will save to database.
+  mediaFileStorageLocation:string = 'file' // Options: 'database' or 'file' (default). If undefined, will save to database.
 
   //
   // Experimental configuration.
@@ -194,4 +240,44 @@ export class AppConfig {
 export enum EncryptionPlugin {
   SqlCipher = 'SqlCipher',
   CryptoPouch = 'CryptoPouch'
+}
+
+// Improved SP1 (feat/sp1-two-way-sync) enums. See docs/sp1-two-way-sync/DESIGN.md.
+export enum RegistrationMode {
+  Closed = 'closed',
+  Open = 'open'
+}
+
+export enum SyncLevel {
+  OneWay = '1-way',
+  TwoWay = '2-way'
+}
+
+// S3a: default trust/direction applied to a device that registers with the generic reusable code
+// (D46 As-is-equivalent). Mirror of group.config.improvedSync.{defaultTrust,defaultDirection}.
+export enum DefaultTrust {
+  Trusted = 'trusted',
+  Pending = 'pending'
+}
+
+export enum DefaultDirection {
+  Up = 'up',
+  Both = 'both'
+}
+
+export enum LockPolicy {
+  // Allow one final push-only drain (+ one-off admin message) before full cut-off.
+  DrainThenLock = 'drainThenLock',
+  // Cut off immediately (compromised/stolen device).
+  Immediate = 'immediate'
+}
+
+export enum SyncCompatibilityMode {
+  // Existing SP1 behavior, byte-for-byte — shared upload token stays valid. Presented in the
+  // editor Sync Setup screen as "As Is (keep current behavior)". Current deployments stay
+  // here untouched; a server upgrade alone changes nothing.
+  Legacy = 'legacy',
+  // New two-way paths (per-user credential, scope/direction, escrow). Selecting this from
+  // "As Is" triggers force-comply (syncUpgradeRequired) on affected devices.
+  Improved = 'improved'
 }

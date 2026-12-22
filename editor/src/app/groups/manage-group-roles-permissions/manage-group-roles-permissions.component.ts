@@ -5,6 +5,7 @@ import { Breadcrumb } from 'src/app/shared/_components/breadcrumb/breadcrumb.com
 import { ActivatedRoute } from '@angular/router';
 
 @Component({
+  standalone: false,
   selector: 'app-manage-group-roles-permissions',
   templateUrl: './manage-group-roles-permissions.component.html',
   styleUrls: ['./manage-group-roles-permissions.component.css']

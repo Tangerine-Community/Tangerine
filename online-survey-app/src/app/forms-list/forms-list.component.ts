@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Form } from '../shared/classes/form';
 
 @Component({
+  standalone: false,
   selector: 'app-forms-list',
   templateUrl: './forms-list.component.html',
   styleUrls: ['./forms-list.component.css']

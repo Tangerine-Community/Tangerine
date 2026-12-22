@@ -1,127 +1,171 @@
 # Adding Sections and Question to a Form
 
-To add a new section to your instrument, hit "ADD SECTION".
+A section is one screen on the tablet. Add sections to a form, then add items (questions and content) to
+each section.
 
-<img src="../media/add_section.png" width="100">
+## Add a section
 
-The interface allows a drag-and-drop feature which enables reordering of the sections already created. The order in which the sections are listed, is the same as the sequence of screens that will be shown on the tablet when the tablet user is filling in the form.
+In the form editor, click **Add section**.
+
+<img src="../media/add_section.png" alt="The Add section button" width="100">
+
+Drag a section row to move it. The order of the rows is the order of screens on the tablet.
 
 ## Section Editor
-Upon adding a new section, or selecting to "EDIT" your instrument section, you will see the section editor screen below.
 
-<img src="../media/sectionEditor.png" width="570">
+When you add a section, or click **Edit** on one, the section editor opens.
 
-If this is a new section, you might give it a new name from the section header. Click the pen icon on the right of the blue bar and overwrite the "title". Or any other of the configuration options. Then hit SUBMIT to save your edits.
+<img src="../media/sectionEditor.png" alt="The section editor" width="570">
 
-<img src="../media/sectionEditor.gif" width="570">
+To rename the section, click the pen icon on the right of the section header and change the **title**.
+Change any other option, then click **Submit** to save.
+
+<img src="../media/sectionEditor.gif" alt="Editing a section" width="570">
 
 ## Section Options
 
-Each one of the sections has some options that you can control:
+- **Show this item in the summary at the end**: shows this section on the summary screen after the form.
+  Tick it only for a section that holds a summary or feedback.
+- **Hide the back button**: removes **Back** from this section on the tablet.
+- **Hide the next button**: removes **Next**. Use it when an answer moves the user on, as some EF Touch
+  items do. Usually leave it unticked.
+- **right-to-left orientation**: swaps **Back** and **Next** for right-to-left languages.
+- **Hide navigation labels**: shows the **Back** and **Next** buttons as arrows, without text.
+- **Hide navigation icons**: removes the arrows from **Back** and **Next**. With both options ticked, the
+  buttons show neither text nor arrows.
+- **on-open** and **on-change** logic: code that runs when the section opens or an answer changes. Use it
+  for skip logic. See [Skip logic](skip-logic.md).
+- **Threshold: Number of incorrect answers before disabling remaining questions**: for radio button
+  questions only. Set the number of wrong answers in a row that stops the section. Mark one option of each
+  question as **Correct**.
 
-Show this section in the summary at the end -- mark only if this section is the last one, and if you have coded some summary/feedback otherwise leave unchecked.
+### Section scoring
 
-Hide the back button -- checking this option will remove the Back button from the section when rendered on the tablet.
+!!! note "For Teach groups only"
+    These rules apply to Teach forms whose score the tablet shows (scores and behaviour). Other groups'
+    tablet screens do not show this score.
 
-Hide the next button -- hides the Next button on a section. Sometimes advancing the page may depend on the selection of an item, just like it is on some EF inputs. Generally, you keep this unchecked.
+Tick **This section includes scoring in section header** to score a section. When the form is submitted,
+Tangerine adds the score to the response by itself: the points, the maximum and the percentage (0 to 100).
+You do not add any score field yourself.
 
-right-to-left orientation -- switches the position of the Back and Next buttons for RTL languages.
+**Default scoring.** Under the scoring settings, toggle the questions that count. Each question gives
+points out of a maximum:
 
-Hide navigation labels -- Hides the label from the Back and Next buttons so that it becomes an arrow.
+| Question type | Points | Maximum |
+|---|---|---|
+| Radio buttons, select | The value of the chosen option | The highest option value |
+| Checkbox group | The values of the ticked options, added up | The highest option value |
+| Single checkbox | 1 if ticked, 0 if not | 1 |
+| Number input | The number entered (blank counts as 0) | The input's **max**, or 100 if it has none |
+| Grid (timed or untimed) | Percent correct | 100 |
+| Any other question | Its value | 1 |
 
-Hide navigation icons -- Hides the arrow from the back and Next buttons. If both this and the above are checked you will only see an orange button without labels and text.
+The percentage is all points divided by all maximums, times 100, rounded. If the section has a grid, the
+score is the average of its grids' percentages and other questions are ignored. Use numbers as option
+values: an option value that is not a number makes that question's maximum the number of options.
 
-The on-open and on-change events allow you to insert complex skip logic or other custom code
+**Custom scoring.** For any other rule, write a formula in the section's **Custom scoring logic**. The
+result is taken as the percentage, so make it 0 to 100. Example: four questions answered 0 to 3, where 3
+is the worst, scored so that 100 means no concerns:
 
-Threshold: Number of incorrect answers before disabling remaining questions -- This option is used in conjunction with radio button questions only. Set it to the number of consecutive incorrect replies before the test is discontinued. You must mark an option in the radio button group as Correct for this to work. Only one correct option per question can be defined.
+```js
+Math.round((12 - (Number(getValue('q1')) + Number(getValue('q2')) + Number(getValue('q3')) + Number(getValue('q4')))) / 12 * 100)
+```
+
+`getValue` returns an empty value for a number input holding 0, so read a number input as
+`(parseInt(getValue('total')) || 0)`. Radio button values are text, so `'0'` is read correctly.
+
+Teach reads the section score for its scores and behaviour screens. See
+[Set up a Teach group](../../teach/admin-setup.md#behaviour).
 
 
+## Add an item
 
-<img src="../media/insertButton.png" width="100">
+<img src="../media/insertButton.png" alt="The add item button" width="100">
 
-To add an item to your instrument section, click
+Click the add item button in a section. The item picker opens.
 
-This opens the item type selection interface.
+<img src="../media/itemInterface.png" alt="Add Elements: the item types in their groups" width="570">
 
-<img src="../media/itemInterface.png" width="570">
-
-These elements are subdivided into groups of item types (e.g., inputs, location, lists, misc):
+The picker groups the item types as below. For each type's settings, see [Input types](input-types.md).
 
 ## Inputs
 
-`TEXT`: This item type is a standard numbers and letters field
+- **Text**: letters and numbers.
+- **Number**: opens the number keyboard and accepts numbers only.
+- **Email**: checks that the answer is an email address.
+- **On-screen keyboard**: a keyboard with your own keys, shown above the answer. It is the only way to type
+  the answer.
 
-`NUMBER`: This item type opens up the number keyboard on the tablet and doesn't allow any other non-number characters to be inserted here
+## Date/Time
 
-`EMAIL`: This item type includes automtaic validation for email entry
-
-`ON-SCREEE-KEYBOARD`: This item type opens a keyboard with custom keys, that is the only source for data entry for this input. The keyboard is shown on the screen above the display of the text
-
-## Date and time
-
-`DATE`: This item type renders a calendar widget on the tablet
-
-`TIME`: This item type displays a clock hour selection on the tablet
-
-`PARTIAL DATE`: This item type displays a partial date input where parts of the date can be left empty.
-
-`EHTIOPIAN DATE`: This item type displays a partial date input, with the Ethiopian calendar,  where parts of the date can be left empty.
-
-## Lists
-
-`CHECKBOX`: This item type allows for multiple answers to be selected from a list of options
-
-`CHECKBOX GROUP`: Allows for multiple answer options to be selected from a group of options
-
-`DROPDOWN (select)`: This item type allows for a single answer selection for longer lists
-
-`RADIO BUTTONS`: This item type only allows for a single answer selection from a list of answer options
-
-`RADIO BLOCKS`: This item type only allows for a single answer selection from a list of answer options. It shows the input with larger buttons, including text, image, or even audio attached to them
-
-## Toggles
-
-`CHECKBOX`: This item type only allows for the answer to be on or off
-
-`TOGGLE BUTTON`: This item type only allows for the answer to be on or off
+- **Date**: a calendar.
+- **Partial Date**: a date where parts can be left empty.
+- **Ethiopian Date**: a partial date in the Ethiopian calendar.
+- **Time**: a clock.
 
 ## Location
 
-`GPS`: This item type automatically collects GPS coordinates of the tablet
+- **GPS**: records the tablet's GPS coordinates.
+- **Location**: a choice from the group's location list, for example region, district and school. See
+  [Location lists](location-lists.md).
 
-`LOCATION`: The location item type requires a list of locations, e.g. school names by district and region to be imported to the Tangerine editor. Check out the location list section
+## Lists
 
-## Content Display
+- **Checkbox Group**: several answers from a list.
+- **Radio Buttons**: one answer from a list.
+- **Radio Blocks**: one answer from large buttons, which can carry text, an image or a sound.
+- **Dropdown (select)**: one answer from a long list.
+- **Ranking**: the respondent taps options in order of preference. Optional **At least** and
+  **At most** limits. The CSV has one column per option, holding its rank.
 
-`IMAGE: The item allows you to select an image already uploaded by the media library and present it to the user on a particular section.
+## Boolean
 
-`PHOTO CAPTURE`: This item type allows the user to take a photograph and attach it to the form.
+- **Checkbox**: on or off.
+- **Toggle Button**: on or off.
 
-`VIDEO CAPTURE`: This item type allows the user to take a video and attach it to the form.
+## Media
 
-`HTML CONTENT CONTAINER`: This item type allows for flexible integration of headers, help text, or transition messages that do not require any user input or response. We use this item type in Tangerine:Teach to insert instructions for each assessment for the teacher.
+- **Image**: shows an image from the group's media library.
+- **Photo Capture**: takes a photo. **Photo size** is **Small** (the default), **Medium** or **High**.
+- **Video Capture**: records a video. **Use front-facing camera to film the person holding the tablet** is
+  off by default.
+- **Audio Playback**: plays a sound file.
+- **Audio Recording**: records the respondent's voice.
+- **Audio Recording NLP**: records audio and sends it to a natural language processing (NLP) service.
 
-`HTML TEMPLATE`: This item type allows you to enter HTML code and variable value replacement code. Use ${} to enclose any code.
+Audio and video recordings have a **Max length** of 5, 15, 30 or 60 minutes. The length sets the quality,
+so a file never grows past its limit.
 
-`REPEATABLE HTML GROUP`: This item type allows you to create a repeatable group of questions. Think of this as adding another row to a table. When the user clicks Add Another the same variables are duplicated, and the user can continue data entry. We use this item for an unknow number of variables. 
+## Html Containers
 
-## Miscellaneous
+- **HTML content container**: headers, help text or instructions that need no answer.
+- **HTML template**: HTML with values filled in from answers. Put code inside `${}`.
+- **Repeatable HTML Group**: a set of questions the user can repeat, like rows in a table. In the editor
+  the group shows as a start band and an end band, with its questions as ordinary items between them. Drag
+  items in or out of the group. Set **Initial count** and **Max count** on the group's edit card.
 
-`SIGNATURE`: this input type allows you to capture a signature by the assessor.
+## Specialty
 
-`CONSENT`: This item is a special function for participant consent. If the participants responds that no consent is given, the form will be closed, and data saved accordingly.
+- **Signature**: captures the assessor's signature.
+- **Consent**: asks for consent. If the participant does not consent, the form closes and the answer is
+  saved.
+- **QR Code Scanner**: scans a QR or Data Matrix code and saves its content.
+- **EF Touch**: assesses executive functions, such as working memory, inhibitory control and cognitive
+  flexibility. Its images and sounds must be uploaded to the group.
+- **Acasi**: questions with audio and images, for self-assessment.
+- **Timed Grid**: a timed task, such as letter sounds, oral reading fluency or math operations.
+- **Untimed Grid**: a task with many items and no timer, such as oral counting.
+- **Conditional Gate**: confirms that a condition is true before the user can go on.
+- **Prompt Box**: shows audio and visual feedback linked to **Radio Blocks**, for self-guided
+  assessments.
 
-`QR CODE SCANNER`: This item allows scanning of a QR and Data Matrix codes. Tangerine will capture and save the target info (e.g., URL).
+After you pick a type, the item editor opens for that item's details.
 
-`EF TOUCH`: This item type is to assess children's executive functions, including working memory, inhibitory control, and cognitive flexibility (requires RTI manual support to upload your images and sounds).
+## See also
 
-`ACASI`: This item type allows the use of audio and image files in the assessment. It was designed to be used for self-evaluation.
-
-`TIMED GRID`: This item type facilitates timed assessment approaches, e.g., to assess letter sound knowledge, oral reading fluency or math operations.
-
-`UNTIMED GRID`: This item type facilitates assessment approaches that are not timed, but require many items, e.g., oral counting, untimed reading comprehension tasks, etc.
-
-`CONDITIONAL GATE`: This item type of item is highly technical and can be used to confirm that a condition evaluated to true before continuing. At this moment this is only used in the case module implementation of Tangerine.  
-
-Depending on the element chosen, an interface for providing more detail on the item being rendered/created is presented in the Item Editor.
-
+- [Editing the Form](edit-form.md)
+- [Input types](input-types.md)
+- [Skip logic](skip-logic.md)
+- [Validation](validation.md)

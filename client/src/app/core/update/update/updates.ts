@@ -8,6 +8,8 @@ import {TangyFormsDocs} from '../../../tangy-forms/tangy-forms.docs';
 import {VariableService} from "../../../shared/_services/variable.service";
 import {SyncService} from "../../../sync/sync.service";
 import {_TRANSLATE} from "../../../shared/translation-marker";
+import {sanitize} from "sanitize-filename-ts";
+import {tangyClassDesignDoc} from "../../../class/_services/class-form.service";
 PouchDB.defaults({auto_compaction: true, revs_limit: 1})
 const bcrypt = window['dcodeIO'].bcrypt
 
@@ -15,7 +17,7 @@ export const updates = [
   {
     requiresViewsUpdate: true,
     script: (userDb) => {
-      return new Promise(resolve => {
+      return new Promise<void>(resolve => {
         console.log(`This update will never run :-).`);
         resolve();
       })
@@ -25,7 +27,7 @@ export const updates = [
   {
     requiresViewsUpdate: false,
     script: (userDb) => {
-      return new Promise(async resolve => {
+      return new Promise<void>(async resolve => {
         let res = await userDb.allDocs({include_docs: true})
         let responseDocs = res.rows
           .map(row => row.doc )
@@ -91,7 +93,7 @@ export const updates = [
   {
     requiresViewsUpdate: false,
     script: (userDb) => {
-      return new Promise(async resolve => {
+      return new Promise<void>(async resolve => {
         let res = await userDb.allDocs({include_docs: true})
         let responseDocs = res.rows
           .map(row => row.doc )
@@ -411,6 +413,126 @@ export const updates = [
       await window['T'].search.createIndex()
       await window['T'].search.search(userService.getCurrentUser(), '', 1, 0)
       await variableService.set('ran-update-v3.19.2', 'true')
+    }
+  },
+  {
+    requiresViewsUpdate: false,
+    message: 'Rebuilding database views.',
+    script: async (userDb, appConfig, userService: UserService, variableService:VariableService) => {
+      if (await variableService.get('ran-update-v3.32.2-design-docs')) return
+      console.log('Updating to v3.32.2: refreshing design docs with corrected map functions...')
+      // Re-put every default design doc from corrected source (preserving _rev) for all users, repairing
+      // minified view map functions. Explicit here because sync protocol 2 ignores requiresViewsUpdate.
+      await userService.updateAllDefaultUserDocs()
+      await variableService.set('ran-update-v3.32.2-design-docs', 'true')
+    }
+  },
+  {
+    requiresViewsUpdate: false,
+    message: 'Upgrading teach records.',
+    script: async (userDb, appConfig, userService: UserService, variableService:VariableService) => {
+      if (await variableService.get('ran-update-v3.50.1-teach-curriculumId')) return
+      // Backfill doc.curriculumId on legacy register docs by matching each curriculum's `labelSafe`
+      // against the legacy _id; unmatched docs get ''. The _id is left untouched (deletions don't sync).
+      console.log('Updating to v3.50.1: backfilling teach curriculumId on legacy records...')
+      try {
+        const formsInfo = (window['T'] && window['T'].tangyFormsInfo) ? window['T'].tangyFormsInfo : null
+        // classId -> [{ name, labelSafe }] for that class's curricula (cached).
+        const classCurriculaCache: { [classId: string]: Array<{ name: string, labelSafe: string }> } = {}
+        const getClassCurricula = async (classId: string) => {
+          if (!classId) return []
+          if (classCurriculaCache[classId]) return classCurriculaCache[classId]
+          let list: Array<{ name: string, labelSafe: string }> = []
+          try {
+            const classDoc: any = await userDb.get(classId)
+            let inputs: any[] = []
+            ;(classDoc.items || []).forEach((item: any) => { inputs = [...inputs, ...(item.inputs || [])] })
+            const curriculumInput = inputs.find((input: any) => input.name === 'curriculum')
+            const onOptions = curriculumInput && Array.isArray(curriculumInput.value)
+              ? curriculumInput.value.filter((o: any) => o.value === 'on') : []
+            for (const opt of onOptions) {
+              let title = opt.label
+              if (!title && formsInfo) {
+                try { const fi = await formsInfo.getFormInfo(opt.name); title = fi && fi.title } catch (e) {}
+              }
+              // Mirror exactly how the old _id segment / labelSafe was built.
+              const labelSafe = title ? sanitize(title.replace(/\s+/g, '')) : ''
+              list.push({ name: opt.name, labelSafe })
+            }
+          } catch (e) { /* class doc gone; leave list empty */ }
+          classCurriculaCache[classId] = list
+          return list
+        }
+
+        const all = await userDb.allDocs({ include_docs: true })
+        let migrated = 0
+        for (const row of all.rows) {
+          const doc: any = row.doc
+          if (!doc || doc.collection !== 'TangyFormResponse') continue
+          if (doc.type !== 'attendance' && doc.type !== 'behavior' && doc.type !== 'scores') continue
+          if (typeof doc.curriculumId === 'string') continue // already migrated / new-format doc
+          const curricula = await getClassCurricula(doc.classId)
+          // Longest labelSafe first so a longer subject name wins over a substring match.
+          const candidate = curricula
+            .filter(c => c.labelSafe && typeof doc._id === 'string' && doc._id.indexOf(c.labelSafe) !== -1)
+            .sort((a, b) => b.labelSafe.length - a.labelSafe.length)[0]
+          doc.curriculumId = candidate ? candidate.name : ''
+          try { await userDb.put(doc); migrated++ } catch (e) { /* skip conflicted doc */ }
+        }
+        console.log(`v3.50.1 teach backfill: stamped curriculumId on ${migrated} record(s).`)
+      } catch (e) {
+        console.log('v3.50.1 teach backfill encountered an error (continuing): ' + e)
+      }
+      await variableService.set('ran-update-v3.50.1-teach-curriculumId', 'true')
+    }
+  },
+  {
+    requiresViewsUpdate: false,
+    message: 'Rebuilding database views.',
+    script: async (userDb, appConfig, userService: UserService, variableService:VariableService) => {
+      if (await variableService.get('ran-update-v3.50.1-teach-views')) return
+      // Install/refresh _design/tangy-class (version 31) for every user: ClassFormService.initialize()
+      // only does it when the Angular class module boots, which standalone Teach apps never do.
+      console.log('Updating to v3.50.1: installing teachRegistersByTypeClassCurriculumDate view...')
+      try {
+        const accounts = await userService.getAllUserAccounts()
+        for (const acct of accounts) {
+          try {
+            const db = await userService.getUserDatabase(acct._id)
+            let existing: any = null
+            try { existing = await db.get('_design/tangy-class') } catch (e) { /* not present yet */ }
+            if (!existing) {
+              await db.put(tangyClassDesignDoc)
+            } else if (existing.version !== tangyClassDesignDoc.version) {
+              // Overwrite in place (put with _rev) rather than remove+put, so no
+              // deletion doc is created (deletions don't reliably sync). Changing the
+              // map source triggers a view reindex on next query.
+              await db.put({ ...tangyClassDesignDoc, _rev: existing._rev })
+            }
+          } catch (e) { /* skip this account */ }
+        }
+      } catch (e) {
+        console.log('v3.50.1 view install encountered an error (continuing): ' + e)
+      }
+      await variableService.set('ran-update-v3.50.1-teach-views', 'true')
+    }
+  },
+  {
+    // The two location views in _design/tangy-form now skip records with no `items` (integration
+    // digests). requiresViewsUpdate rewrites the stored design doc; without it an installed tablet
+    // keeps the old maps, which throw on every digest it pulls.
+    requiresViewsUpdate: true,
+    script: async (userDb, appConfig, userService: UserService, variableService:VariableService) => {
+      if (await variableService.get('ran-update-v3.50.3-location-views')) return
+      await variableService.set('ran-update-v3.50.3-location-views', 'true')
+    }
+  },
+  {
+    // Rewrites `tangy-form/responsesUnLockedAndNotUploaded` to list every unfinished response, uploaded or not.
+    requiresViewsUpdate: true,
+    script: async (userDb, appConfig, userService: UserService, variableService:VariableService) => {
+      if (await variableService.get('ran-update-v3.50.3-incomplete-view')) return
+      await variableService.set('ran-update-v3.50.3-incomplete-view', 'true')
     }
   }
 ]

@@ -9,6 +9,8 @@ import {_TRANSLATE} from "../shared/translation-marker";
 import {catchError, finalize} from "rxjs/operators";
 import * as SparkMD5 from 'spark-md5';
 import {AppConfig} from "../shared/_classes/app-config.class";
+import {MediaQueueService} from "./media-queue.service";
+import {ImprovedCredentialService} from "./improved-credential.service";
 
 declare const cordova: any;
 
@@ -21,6 +23,8 @@ export class SyncMediaService {
     private http: HttpClient,
     private deviceService: DeviceService,
     private appConfigService: AppConfigService,
+    private mediaQueueService: MediaQueueService,
+    private improvedCredentialService: ImprovedCredentialService,
   ) {
     this.window = window;
   }
@@ -39,75 +43,64 @@ export class SyncMediaService {
   statusMessage: string;
   private lastEntry: boolean;
   mediaFilesToSync:boolean = false;
+  /** Files the server refused this sync, with its reason. Sent on every progress message so a later
+   *  successful upload cannot hide them. */
+  failedUploads: Array<{fileName: string, error: string}> = [];
   appConfig:AppConfig
   
   async sync(): Promise<any> {
-    if (!window['isCordovaApp']) {
-      alert('Media sync does not work in PWAs. Please use an APK.');
-    }
     this.mediaFilesToSync = false
+    this.failedUploads = []
 
     this.appConfig = await this.appConfigService.getAppConfig()
-    const groupId = this.appConfig.groupId
 
-    if (this.window.isCordovaApp) {
-      const entry = await new Promise<Entry>((resolve, reject) => {
-        this.window.resolveLocalFileSystemURL(cordova.file.externalRootDirectory, resolve, reject);
-      });
-      // We know this path is a directory
-      const directory = entry as DirectoryEntry;
-        await new Promise((resolve, reject) => {
-          directory.getDirectory('Documents', {create: true}, (dirEntry) => {
-            dirEntry.getDirectory('Tangerine', {create: true}, (dirEntry) => {
-              dirEntry.getDirectory('media', {create: true}, (dirEntry) => {
-                dirEntry.getDirectory(groupId, {create: true}, resolve, reject);
-            }, this.onErrorGetDir);
-          }, this.onErrorGetDir);
-        })
-      })
+    if (!window['isCordovaApp']) {
+      // PWA: there is no device media directory; drain the local-only media queue instead.
+      await this.syncPwaMediaQueue()
+      return
     }
-    
-    if (window['isCordovaApp']) {
-      this.mediaFilesDir = cordova.file.externalRootDirectory + 'Documents/Tangerine/media/'+ groupId + '/'
-    }
-    
-    const device = await this.deviceService.getDevice()
 
     this.syncMediaServiceStartTime = new Date().toISOString()
-    // this.replicationStatus = new ReplicationStatus()
 
+    // Never list the media folder: Android scoped storage throws SECURITY_ERR on readEntries().
+    // Read the per-group media queue and open each known file by name via getFile().
+    let groupDir: any
     try {
-      this.mediaFilesDirEntry = await new Promise((resolve, reject) =>
-        this.window.resolveLocalFileSystemURL(this.mediaFilesDir, resolve, reject)
-      );
+      groupDir = await this.getGroupMediaDirEntry(true)
     } catch (e) {
-      let message = "Unable to access " + this.mediaFilesDir + " Error: " + JSON.stringify(e);
-      console.error(message)
-      alert(message)
+      console.warn("No media directory to sync: " + JSON.stringify(e))
+      return
     }
-    const mediaDirEntries: any[] = await new Promise(resolve => {
-      const reader = this.mediaFilesDirEntry.createReader();
-      reader.readEntries((entries) => resolve(entries))
-    });
-    
-    if (mediaDirEntries.length > 0) {
+
+    const refs = await this.mediaQueueService.list()
+    if (refs.length > 0) {
       this.mediaFilesToSync = true
     }
 
-    for (var i = 0; i < mediaDirEntries.length; i++) {
-      this.lastEntry = (i + 1) === mediaDirEntries.length
-      const entry = mediaDirEntries[i]
-      const fileName = entry.name
-      console.log("processing file: " + fileName)
-      this.statusMessage = _TRANSLATE("Uploading file: ") + fileName + "; " + (i + 1) + _TRANSLATE(" of ") + mediaDirEntries.length + _TRANSLATE(" to upload")
+    const total = refs.length
+    let remaining = total
+    this.emitFilesRemaining(remaining, total)
 
-      const dirEntry = await new Promise(resolve =>
-        this.window.resolveLocalFileSystemURL(this.mediaFilesDir, resolve)
-      );
-      const fileEntry = await new Promise(resolve => {
-          (dirEntry as DirectoryEntry).getFile(entry.name, {create: true, exclusive: false}, resolve);
-        }
-      );
+    for (let i = 0; i < refs.length; i++) {
+      this.lastEntry = (i + 1) === refs.length
+      const fileName = refs[i].id
+      console.log("processing file: " + fileName)
+      this.statusMessage = _TRANSLATE("Uploading file: ") + fileName + "; " + (i + 1) + _TRANSLATE(" of ") + refs.length + _TRANSLATE(" to upload")
+
+      // Open the specific file by name (allowed under scoped storage). A missing file
+      // means it was already uploaded/removed - drop the stale queue entry and continue.
+      let fileEntry: any
+      try {
+        fileEntry = await new Promise((resolve, reject) =>
+          groupDir.getFile(fileName, {create: false}, resolve, reject))
+      } catch (e) {
+        console.log(`Queued media file not on disk, dropping ref: ${fileName} (${JSON.stringify(e)})`)
+        await this.mediaQueueService.remove(fileName)
+        remaining--
+        this.emitFilesRemaining(remaining, total)
+        continue
+      }
+
       const file: File = await new Promise(resolve => {
         (fileEntry as FileEntry).file(resolve)
       });
@@ -115,18 +108,123 @@ export class SyncMediaService {
       const md5 = await this.computeChecksumMd5(file)
       console.log("md5: " + md5)
 
-      let statusMessage
       try {
-        statusMessage = await this.uploadFile(file, this.appConfig, md5)
-        await new Promise(resolve => {
-          (fileEntry as FileEntry).remove(resolve)
-        });
+        await this.uploadFile(file, this.appConfig, md5)
+        // Drop the queue entry first so a later disk-delete failure can't cause a re-upload.
+        await this.mediaQueueService.remove(fileName)
+        try {
+          await new Promise((resolve, reject) => {
+            (fileEntry as FileEntry).remove(() => resolve(undefined), (err) => reject(err));
+          });
+        } catch (rmErr) {
+          console.log(`Uploaded but failed to delete ${fileName}: ${JSON.stringify(rmErr)}`)
+        }
+        // Decrement only on success so a failed file stays counted as pending.
+        remaining--
+        this.emitFilesRemaining(remaining, total)
       } catch (e) {
-        this.statusMessage = _TRANSLATE("ERROR: Upload failed") + " : " + JSON.stringify(e.error)
-        console.log(e)
+        this.recordFailure(fileName, e)
+        // Shown, not just logged: the file stays queued and still counts as remaining.
+        this.emitFilesRemaining(remaining, total)
       }
       console.log("statusMessage: " + this.statusMessage)
     }
+    this.emitFailureSummary(remaining, total)
+  }
+
+  /** Emit a live "files remaining" update so the sync page can show the exact
+   *  pending count as the queue drains (never goes negative on the consumer side). */
+  private emitFilesRemaining(remaining: number, total: number) {
+    this.syncMessage$.next({ message: this.statusMessage, filesRemaining: remaining, filesTotal: total, failed: [...this.failedUploads] })
+  }
+
+  /** The server sends a refusal as plain text, which HttpErrorResponse puts in .error. */
+  private recordFailure(fileName: string, e: any) {
+    console.log(e)
+    const reason = typeof e?.error === 'string' && e.error ? e.error
+      : (e?.error?.error || e?.error?.message || e?.message || _TRANSLATE("ERROR: Upload failed"))
+    this.failedUploads.push({ fileName, error: String(reason) })
+    this.statusMessage = _TRANSLATE("ERROR: Upload failed") + " : " + reason
+  }
+
+  /** A file uploaded after a refused one sets "Upload complete"; do not end the sync on that. */
+  private emitFailureSummary(remaining: number, total: number) {
+    if (this.failedUploads.length === 0) return
+    this.statusMessage = _TRANSLATE("ERROR: Upload failed")
+    this.emitFilesRemaining(remaining, total)
+  }
+
+  /**
+   * Resolve the current group's Documents/Tangerine/media/<groupId>/ DirectoryEntry via getDirectory().
+   * Use getFile() by name on it; never readEntries(), which throws SECURITY_ERR on Android.
+   */
+  private async getGroupMediaDirEntry(create: boolean): Promise<any> {
+    const appConfig = await this.appConfigService.getAppConfig()
+    const groupId = appConfig.groupId
+    return new Promise((resolve, reject) => {
+      this.window.resolveLocalFileSystemURL(cordova.file.externalRootDirectory, (rootEntry: any) => {
+        // Log WHICH step fails so a residual SECURITY_ERR (code 2) can be pinpointed.
+        const getDir = (parent: any, name: string): Promise<any> =>
+          new Promise((res, rej) => parent.getDirectory(name, {create}, res, (err: any) => {
+            console.log(`getGroupMediaDirEntry: getDirectory("${name}", {create:${create}}) failed: ` + JSON.stringify(err))
+            rej(err)
+          }))
+        getDir(rootEntry, 'Documents')
+          .then(d => getDir(d, 'Tangerine'))
+          .then(d => getDir(d, 'media'))
+          .then(d => getDir(d, groupId))
+          .then(resolve)
+          .catch(reject)
+      }, (err: any) => {
+        console.log('getGroupMediaDirEntry: resolveLocalFileSystemURL(externalRootDirectory) failed: ' + JSON.stringify(err))
+        reject(err)
+      })
+    })
+  }
+
+  /**
+   * PWA media sync: drains the local media queue one file at a time (getBlob, upload, remove),
+   * emitting the same syncMessage$ progress events as the APK path.
+   */
+  private async syncPwaMediaQueue(): Promise<void> {
+    const pending = await this.mediaQueueService.list()
+    if (pending.length > 0) {
+      this.mediaFilesToSync = true
+    }
+    const total = pending.length
+    let remaining = total
+    this.emitFilesRemaining(remaining, total)
+    for (let i = 0; i < pending.length; i++) {
+      this.lastEntry = (i + 1) === pending.length
+      const {id} = pending[i]
+      this.statusMessage = _TRANSLATE("Uploading file: ") + id + "; " + (i + 1) + _TRANSLATE(" of ") + pending.length + _TRANSLATE(" to upload")
+      try {
+        const blob = await this.mediaQueueService.getBlob(id)
+        const file = new File([blob], id, {type: blob.type || 'application/octet-stream'})
+        const md5 = await this.computeChecksumMd5(file)
+        await this.uploadFile(file, this.appConfig, md5)
+        // Only remove once the server has accepted the upload.
+        await this.mediaQueueService.remove(id)
+        // Decrement only on success so a failed file stays counted as pending.
+        remaining--
+        this.emitFilesRemaining(remaining, total)
+      } catch (e) {
+        this.recordFailure(id, e)
+        // Shown, not just logged: the file stays queued and still counts as remaining.
+        this.emitFilesRemaining(remaining, total)
+      }
+    }
+    this.emitFailureSummary(remaining, total)
+  }
+
+  /**
+   * Count queued media files for the current group without uploading anything. Reads the media
+   * queue on both platforms; never the directory (SECURITY_ERR under Android scoped storage).
+   */
+  async countPendingMediaFiles(): Promise<number> {
+    // - NO CATCH. An unreadable queue is not an empty one: this count gates the records-DB destroy in
+    // reOnboardUser and the blocked-user wipe, and a 0 here would let them delete unsent media.
+    return await this.mediaQueueService.count();
   }
 
   private handleError(error: HttpErrorResponse) {
@@ -169,9 +267,7 @@ export class SyncMediaService {
             'groupId': appConfig.groupId
           })
         } else {
-          headers = new HttpHeaders({
-            'Authorization': appConfig.uploadToken
-          })
+          headers = await this.improvedCredentialService.uploadHeaders(appConfig)
         }
         const upload$ = await this.http.post(url, formData, {
           headers: headers,
@@ -246,9 +342,6 @@ export class SyncMediaService {
       }
 
       // when it's available in memory, process it
-      // If using TS >= 3.6, you can use `FileReaderProgressEvent` type instead 
-      // of `any` for `e` variable, otherwise stick with `any`
-      // See https://github.com/Microsoft/TypeScript/issues/25510
       fileReader.onload = function (e: any): void {
         spark.append(e.target.result); // Accumulate chunk to md5 computation
         cursor += chunkSize; // Move past this chunk
@@ -257,9 +350,7 @@ export class SyncMediaService {
           // Enqueue next chunk to be accumulated
           processChunk(cursor);
         } else {
-          // Computation ended, last chunk has been processed. Return as Promise value.
-          // This returns the base64 encoded md5 hash, which is what
-          // Rails ActiveStorage or cloud services expect
+          // Last chunk processed; resolve with the hex md5.
           // resolve(btoa(spark.end(true)));
           resolve(spark.end());
 

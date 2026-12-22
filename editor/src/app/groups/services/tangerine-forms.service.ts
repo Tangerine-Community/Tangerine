@@ -23,6 +23,9 @@ export interface CsvTemplate {
   headers: Array<string>
 }
 
+/** Platform forms every group needs; they can be edited but not deleted. */
+export const UNDELETABLE_FORM_IDS = ['user-profile', 'reports', 'about'];
+
 @Injectable()
 export class TangerineFormsService {
   constructor(
@@ -53,7 +56,7 @@ export class TangerineFormsService {
   }
 
   async createCsvTemplate(groupId) {
-    return <CsvTemplate>await this.httpClient.get(`/app/${groupId}/csv-templates/create`).toPromise()
+    return <CsvTemplate>await this.httpClient.post(`/app/${groupId}/csv-templates/create`, {}).toPromise()
   }
 
   async readCsvTemplate(groupId, templateId) {
@@ -65,7 +68,7 @@ export class TangerineFormsService {
   }
 
   async deleteCsvTemplate(groupId, templateId) {
-    return <CsvTemplate>await this.httpClient.get(`/app/${groupId}/csv-templates/delete/${templateId}`).toPromise()
+    return <CsvTemplate>await this.httpClient.delete(`/app/${groupId}/csv-templates/delete/${templateId}`).toPromise()
   }
 
   async getCsvHeaders(groupId, formId) {
@@ -119,8 +122,14 @@ export class TangerineFormsService {
           
     const formsInfo = await this.getFormsInfo(groupId)
     const updatedFormsInfo = [...formsInfo, formInfo]
-    await this.filesService.save(groupId, `./forms.json`, updatedFormsInfo)
-    await this.filesService.save(groupId, `./${formId}/form.html`, safeFormContents) 
+    // Structural change to the shared list — flag it so the server's group lock applies.
+    await this.filesService.save(groupId, `./forms.json`, updatedFormsInfo, true)
+    try {
+      await this.filesService.save(groupId, `./${formId}/form.html`, safeFormContents)
+    } catch (error) {
+      // forms.json already lists the form, so say so rather than a plain "could not create".
+      throw Object.assign(new Error(_TRANSLATE('The form was added to the forms list, but its contents were not saved. Delete it and try again.')), { partial: true, cause: error })
+    }
     return formId
   }
 
@@ -132,29 +141,22 @@ export class TangerineFormsService {
     }
   }
 
-  async saveForm(groupId, form: TangerineForm) {
-    const formsJson = (await this.getFormsInfo(groupId))
-      .map(formInfo => {
-        return formInfo.id !== form.id
-          ? formInfo
-          : {
-            id: form.id,
-            type: form.type,
-            title: form.title,
-            src: form.src
-          }
-      })
-    await this.filesService.save(groupId, `./forms.json`, formsJson)
-    await this.filesService.save(groupId, form.src, form.contents)
-  }
-
   async deleteForm(groupId, formId) {
     try {
+      if (UNDELETABLE_FORM_IDS.includes(formId)) { throw new Error(`${formId} cannot be deleted`); }
       const formsInfo = await this.getFormsInfo(groupId);
-      await this.filesService.save(groupId, './forms.json', formsInfo.filter(formInfo => formInfo.id !== formId));
-      await this.filesService.delete(groupId, `./${formId}/form.html`);
+      await this.filesService.save(groupId, './forms.json', formsInfo.filter(formInfo => formInfo.id !== formId), true);
+      try {
+        await this.filesService.delete(groupId, `./${formId}/form.html`);
+      } catch (error) {
+        throw Object.assign(new Error(_TRANSLATE('The form was removed from the forms list, but its file could not be deleted.')), { partial: true, cause: error });
+      }
     } catch (error) {
+      // A group-lock 409 or a half-done delete goes to the caller untouched; anything else is
+      // toasted here AND rethrown, so no caller treats it as done.
+      if (error && (error.status === 409 || error.partial)) { throw error; }
       this.errorHandler.handleError(_TRANSLATE('Could not Delete Form.'));
+      throw error;
     }
   }
   async archiveForm(groupId: string, formId: string) {
@@ -165,9 +167,11 @@ export class TangerineFormsService {
           return { ...form, archived: true };
         } else { return form; }
       });
-      await this.filesService.save(groupId, './forms.json', formsJSON);
+      await this.filesService.save(groupId, './forms.json', formsJSON, true);
     } catch (error) {
+      if (error && error.status === 409) { throw error; }
       this.errorHandler.handleError(_TRANSLATE('Could not Archive Form.'));
+      throw error;
     }
 
   }
@@ -179,11 +183,28 @@ export class TangerineFormsService {
           return { ...form, archived: false };
         } else { return form; }
       });
-      await this.filesService.save(groupId, './forms.json', formsJSON);
+      await this.filesService.save(groupId, './forms.json', formsJSON, true);
     } catch (error) {
+      if (error && error.status === 409) { throw error; }
       this.errorHandler.handleError(_TRANSLATE('Could not Unarchive Form.'));
+      throw error;
     }
 
+  }
+  /**
+   * Show or hide a form in the tablet's form listing. Always writes an explicit boolean: readers
+   * disagree on what an undefined `listed` means.
+   */
+  async setFormListed(groupId: string, formId: string, listed: boolean) {
+    try {
+      const formsInfo = await this.getFormsInfo(groupId);
+      const formsJSON = formsInfo.map(form => form.id === formId ? { ...form, listed } : form);
+      await this.filesService.save(groupId, './forms.json', formsJSON, true);
+    } catch (error) {
+      if (error && error.status === 409) { throw error; }
+      this.errorHandler.handleError(_TRANSLATE('Could not change whether this form is listed.'));
+      throw error;
+    }
   }
   async copyForm(formId, sourceGroupId, targetGroupId) {
     console.log(`Copy form ${formId} from ${sourceGroupId} to ${targetGroupId}`)

@@ -2,9 +2,23 @@
   <h2>{{'Sync to server'|translate}}</h2>
   <p>{{'Press the Start button below to transfer records to the server.'|translate}}</p>
 
+  <div class="sync-offline-banner" *ngIf="isOffline">
+    <mat-icon class="material-icons">signal_wifi_off</mat-icon>
+    {{'No internet connection — please connect first, then sync.'|translate}}
+  </div>
+
+  <!-- Improved SP1 (feat/sp1-two-way-sync): device locked by an administrator. -->
+  <div class="sync-locked-banner" *ngIf="deviceLocked">
+    <mat-icon class="material-icons">lock</mat-icon>
+    <div>
+      <strong>{{'This device has been locked.'|translate}}</strong>
+      <div>{{ deviceLockMessage || ('An administrator has locked this device. Contact your supervisor.'|translate) }}</div>
+    </div>
+  </div>
+
   <div class="container" *ngIf="status === 'STATUS_INITIAL'">
     <div>
-      <button mat-raised-button color="primary" (click)="sync()">{{'Start'|translate}}</button>
+      <button mat-raised-button color="primary" (click)="sync()" [disabled]="isOffline">{{'Start'|translate}}</button>
       <button mat-raised-button color="primary" disabled>{{'Cancel'|translate}}</button>
     </div>
     <mat-progress-bar value="0"></mat-progress-bar>
@@ -118,7 +132,9 @@
     'click the "Start" button above. To cancel your selection, click it again. If the Sync direction is "Pull", ' +
     'the app will first do a normal Sync to make sure all local docs have been pushed to the server.' | translate }}</p>
     
-    <!--
+    <!-- DEPRECATED / SLATED FOR DELETION: this block is commented out, which is what makes
+         SyncService.compareDocs() dead code. Do not re-enable without reading the note on that
+         method -- it is the last client caller of the v1 sync-session endpoint and of /db _all_docs.
     <h3>Comparison Sync</h3>
     
     <p>{{'Comparison Sync compares the document ids between the local device and the server. Press the appropriate Sync ' +

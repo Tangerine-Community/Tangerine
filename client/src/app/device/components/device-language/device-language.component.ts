@@ -4,6 +4,7 @@ import { LanguagesService } from './../../../shared/_services/languages.service'
 import { Component, OnInit, ElementRef, ViewChild } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-device-language',
   templateUrl: './device-language.component.html',
   styleUrls: ['./device-language.component.css']

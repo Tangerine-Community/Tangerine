@@ -1,0 +1,226 @@
+<div *ngIf="ready" class="sync-scope">
+  <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+
+  <!-- Which user this sync scope is for — so the admin isn't editing scope blind. -->
+  <h2 class="user-context" *ngIf="userLabel">
+    <mwc-icon>person</mwc-icon>&nbsp;{{'Sync scope for'|translate}} <b>{{ userLabel }}</b>
+  </h2>
+
+  <!-- Improved SP1 (D50): admin activation. Trust is per-USER — it lives on this profile and
+       decides whether the user may DOWNLOAD (two-way). Unconfirmed users upload only in an open
+       group, and neither upload nor download in a closed one. -->
+  <div class="cards-row">
+  <mat-card class="mat-elevation-z3 card">
+    <mat-card-header>
+      <mat-card-title>{{'Two-way access'|translate}}</mat-card-title>
+      <mat-card-subtitle>{{openGroup ? ('Until you confirm this user, they can upload but not download. Confirming turns on two-way download for the locations below.'|translate) : ('Until you confirm this user, nothing uploads or downloads. Confirming turns on upload, and download for the locations below.'|translate)}}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="trust-state">
+        {{'Current status:'|translate}}
+        <span [ngSwitch]="trustState" class="trust-badge">
+          <span *ngSwitchCase="'trusted'" class="trusted">{{ trustedLabel() }}</span>
+          <span *ngSwitchCase="'blocked'" class="blocked">{{'Blocked'|translate}}</span>
+          <span *ngSwitchDefault class="unconfirmed">{{ unconfirmedLabel() }}</span>
+        </span>
+      </p>
+      <div class="trust-actions">
+        <button mat-raised-button color="primary" [disabled]="savingTrust || trustState === 'trusted'"
+                (click)="setTrust('trusted')">{{'Confirm'|translate}}</button>
+        <button mat-stroked-button [disabled]="savingTrust || trustState === 'unconfirmed'"
+                (click)="setTrust('unconfirmed')">{{'Revoke'|translate}}</button>
+        <button mat-stroked-button color="warn" [disabled]="savingTrust || trustState === 'blocked'"
+                (click)="setTrust('blocked')">{{'Block'|translate}}</button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- S3d Door B: personal single-use registration QR bound to THIS profile. Scanning it on a new
+       device binds the device to this profile (with its scope) and lands trusted, then the QR is
+       consumed. Re-mint to reissue (e.g. lost device); revoke to disable. -->
+  <mat-card class="mat-elevation-z3 card">
+    <mat-card-header>
+      <mat-card-title>{{'Personal registration QR'|translate}}</mat-card-title>
+      <mat-card-subtitle>{{'A QR that registers a device AS this user — pre-set the locations below first, then hand this QR to them. They skip the code and land confirmed automatically.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="personal-qr" *ngIf="personalQr">
+        <div class="qr-box" [innerHTML]="personalQr"></div>
+      </div>
+      <p class="token-status">
+        <span *ngIf="personalTokenActive && personalTokenReusable" class="trust-badge trusted">{{'Active — reusable (registers many devices)'|translate}}</span>
+        <span *ngIf="personalTokenActive && !personalTokenReusable" class="trust-badge trusted">{{'Active — one-time use'|translate}}</span>
+        <span *ngIf="!personalTokenActive && personalToken && personalTokenRevoked" class="trust-badge unconfirmed">{{'Revoked — re-mint to reissue'|translate}}</span>
+        <span *ngIf="!personalTokenActive && personalToken && !personalTokenRevoked" class="trust-badge unconfirmed">{{'Used — re-mint to reissue'|translate}}</span>
+        <span *ngIf="!personalToken" class="trust-badge unconfirmed">{{'No QR minted yet'|translate}}</span>
+      </p>
+
+      <!-- Owner 2026-11-19: always one-time. A second tablet is reached with the central login. -->
+      <p class="hint">{{'Works once. To use another tablet, the person signs in there with their central login.'|translate}}</p>
+
+      <div class="trust-actions">
+        <button mat-raised-button color="primary" [disabled]="savingToken" (click)="mintPersonalToken()">
+          {{ personalToken ? ('Re-mint QR'|translate) : ('Mint QR'|translate) }}
+        </button>
+        <button mat-stroked-button color="warn" [disabled]="savingToken || !personalTokenActive" (click)="revokePersonalToken()">
+          {{'Revoke'|translate}}
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+  </div>
+
+  <div class="cards-row">
+  <!-- S3e (D66/D67a): central tablet-login account bound to THIS profile. Lets the user log in on any
+       tablet with a username + password (verified on the server), instead of only the local lockbox.
+       The account authenticates a first online login but grants NO rights — data still depends on this
+       user's trust + scope below. -->
+  <mat-card class="mat-elevation-z3 card">
+    <mat-card-header>
+      <mat-card-title>{{'Central tablet login account'|translate}}</mat-card-title>
+      <mat-card-subtitle>{{'Let this user log in on any tablet with a username and password (checked on the server). This only proves who they are — what they can sync still depends on their trust and locations below.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="token-status">
+        <span *ngIf="accountExists && accountActive" class="trust-badge trusted">{{'Account active'|translate}}: {{accountUsername}}</span>
+        <span *ngIf="accountExists && !accountActive" class="trust-badge unconfirmed">{{'Account disabled'|translate}}: {{accountUsername}}</span>
+        <span *ngIf="accountExists && accountMustChange" class="trust-badge unconfirmed">{{'Must change password on next login'|translate}}</span>
+        <span *ngIf="!accountExists" class="trust-badge unconfirmed">{{'No tablet login account yet'|translate}}</span>
+      </p>
+
+      <div class="account-form">
+        <mat-form-field appearance="fill">
+          <mat-label>{{'Username'|translate}}</mat-label>
+          <input matInput [(ngModel)]="draftAccountUsername" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </mat-form-field>
+        <mat-form-field appearance="fill">
+          <mat-label>{{ accountExists ? ('New / temporary password'|translate) : ('Initial password'|translate) }}</mat-label>
+          <input matInput [(ngModel)]="draftAccountPassword" type="text" autocomplete="off">
+        </mat-form-field>
+      </div>
+      <p class="hint">{{'You set an initial password; the user is asked to change it the first time they log in. Give them the username and this password out-of-band.'|translate}}</p>
+      <p class="hint">{{'Reset password only forces them to choose a new one at their next online login — it ignores the field above and does not change their current password. To actually set a password, type it above and press Update account.'|translate}}</p>
+
+      <div class="trust-actions">
+        <button mat-raised-button color="primary" [disabled]="savingAccount" (click)="createAccount()">
+          {{ accountExists ? ('Update account'|translate) : ('Create account'|translate) }}
+        </button>
+        <button mat-stroked-button *ngIf="accountExists" [disabled]="savingAccount" (click)="resetAccount()">
+          {{'Reset password'|translate}}
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="mat-elevation-z3 card">
+    <mat-card-header>
+      <mat-card-title>{{'Assigned locations'|translate}}</mat-card-title>
+      <mat-card-subtitle>{{'Which locations this user syncs, and whether they also download. Uploading is always on.'|translate}}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+
+      <!-- Improved SP1 (foundation step 3) — own-record recovery axis (createdBy). Admin-only. -->
+      <mat-slide-toggle [(ngModel)]="syncCreatedByMe" (change)="syncCreatedByMeTouched = true" class="created-by-me">
+        {{'Also sync records created by this user (any location)'|translate}}
+      </mat-slide-toggle>
+      <p class="hint">{{'Recommended on: lets the user recover their own records on a new device even if collected outside the locations below.'|translate}}</p>
+      <p class="hint warning-strong">{{"To bring records back to tablets, turn on Download for each form in"|translate}} <a [routerLink]="['/groups', groupId, 'configure', 'sync', 'forms']">{{'Form Sync'|translate}}</a>. {{"If no form is turned on, no records come down to tablets, not even the user's own."|translate}}</p>
+
+      <table class="entries" *ngIf="entries.length > 0">
+        <tr>
+          <th>{{'List'|translate}}</th>
+          <th>{{'Location'|translate}}</th>
+          <th>{{'Direction'|translate}}</th>
+          <th>{{'Collected here'|translate}}</th>
+          <th></th>
+        </tr>
+        <tr *ngFor="let entry of entries; let i = index" [class.editing-row]="editingIndex === i">
+          <td>{{ listNameFor(entry) }}</td>
+          <td>{{ labelFor(entry) }}</td>
+          <!-- Direction is editable inline: change upload-only ↔ two-way without remove-then-add. -->
+          <td>
+            <mat-select [ngModel]="entry.direction" (ngModelChange)="setEntryDirection(i, $event)" class="inline-direction">
+              <mat-option value="up">{{'Upload only'|translate}}</mat-option>
+              <!-- Legacy value only. A device always uploads, so 'down' never meant what it said; it
+                   is offered here solely so an entry already carrying it renders and can be changed,
+                   rather than showing an empty select and being rewritten on the next save. -->
+              <mat-option value="down" *ngIf="entry.direction === 'down'">{{'Download only (legacy, behaves as two-way)'|translate}}</mat-option>
+              <mat-option value="both">{{'Upload + download by location'|translate}}</mat-option>
+            </mat-select>
+          </td>
+          <td>{{ entry.collectedAt ? ('Yes'|translate) : ('No'|translate) }}</td>
+          <td>
+            <button mat-icon-button (click)="editEntry(i)" [title]="'Edit location'|translate"><mwc-icon>edit</mwc-icon></button>
+            <button mat-icon-button color="warn" (click)="removeEntry(i)" [title]="'Remove'|translate"><mwc-icon>delete</mwc-icon></button>
+          </td>
+        </tr>
+      </table>
+
+      <p class="empty" *ngIf="entries.length === 0">
+        {{'No scope set — this user syncs upload-only (As-Is-equivalent) until you add a location.'|translate}}
+      </p>
+      <p class="empty" *ngIf="openGroup">
+        {{"This group is open: only this user's own records sync. These locations are saved and apply once you close the group."|translate}}
+      </p>
+    </mat-card-content>
+  </mat-card>
+  </div>
+
+  <mat-card class="mat-elevation-z3 card half">
+    <mat-card-header>
+      <mat-card-title>{{ editingIndex >= 0 ? ('Edit location'|translate) : ('Add a location'|translate) }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+
+      <p class="empty" *ngIf="lists.length === 0">
+        {{'This group has no location lists yet. Add a location list first.'|translate}}
+      </p>
+
+      <div *ngIf="lists.length > 0">
+        <!-- List picker only shown when there is more than one list. -->
+        <mat-form-field appearance="outline" class="full" *ngIf="lists.length > 1">
+          <mat-label>{{'Location list'|translate}}</mat-label>
+          <mat-select [ngModel]="selectedListId" (ngModelChange)="selectList($event)">
+            <mat-option *ngFor="let list of lists" [value]="list.id">{{ list.name || list.id }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <!-- Cascading level selectors built from the chosen list's data. A level whose parent has no
+             children renders nothing to choose, which is how a ragged branch ends early. -->
+        <mat-form-field appearance="outline" class="full"
+                        *ngFor="let level of levels; let i = index"
+                        [class.hidden-level]="i > 0 && selection[i-1] && optionsForLevel(i).length === 0">
+          <mat-label>{{ level }}</mat-label>
+          <mat-select [(ngModel)]="selection[i]" (ngModelChange)="onSelectLevel(i)"
+                      [disabled]="i > 0 && !selection[i-1]">
+            <mat-option *ngFor="let node of optionsForLevel(i)" [value]="node.id">{{ node.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+
+        <div class="add-controls">
+          <mat-form-field appearance="outline">
+            <mat-label>{{'Direction'|translate}}</mat-label>
+            <mat-select [(ngModel)]="draftDirection">
+              <mat-option value="up">{{'Upload only'|translate}}</mat-option>
+              <mat-option value="both">{{'Upload + download by location'|translate}}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-slide-toggle [(ngModel)]="draftCollectedAt">
+            {{'Also pull records collected here'|translate}}
+          </mat-slide-toggle>
+
+          <button mat-stroked-button color="primary" (click)="addEntry()" [disabled]="!selectionIsComplete">{{ editingIndex >= 0 ? ('Update'|translate) : ('Add'|translate) }}</button>
+          <button mat-button *ngIf="editingIndex >= 0" (click)="cancelEdit()">{{'Cancel'|translate}}</button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="actions">
+    <button mat-raised-button color="primary" [disabled]="saving" (click)="save()">
+      {{ saving ? ('Saving…'|translate) : ('Save'|translate) }}
+    </button>
+  </div>
+</div>

@@ -1,0 +1,61 @@
+{
+  "name": "Class Curriculum List",
+  "locationsLevels": [
+    "Grade",
+    "Group",
+    "Subject"
+  ],
+  "metadata": {
+    "Subject": [
+      {
+        "id": "formId_meta",
+        "label": "Form ID",
+        "variableName": "formId",
+        "type": "text",
+        "requiredField": false
+      }
+    ]
+  },
+  "locations": {
+    "grade1": {
+      "id": "grade1",
+      "label": "Grade 1",
+      "children": {
+        "grade1-math": {
+          "id": "grade1-math",
+          "label": "Mathematics",
+          "level": "Group",
+          "parent": "grade1",
+          "children": {
+            "math": {
+              "id": "math",
+              "label": "Mathematics",
+              "level": "Subject",
+              "parent": "grade1-math",
+              "children": {},
+              "formId": "form-d7e14877-252c-47b7-93e6-c057547e2aef"
+            }
+          }
+        },
+        "grade1-language": {
+          "id": "grade1-language",
+          "label": "Language",
+          "level": "Group",
+          "parent": "grade1",
+          "children": {
+            "language": {
+              "id": "language",
+              "label": "Language",
+              "level": "Subject",
+              "parent": "grade1-language",
+              "children": {},
+              "formId": "form-4eaabf26-7c3f-469b-be4a-c76a1c52722d"
+            }
+          }
+        }
+      },
+      "level": "Grade",
+      "parent": "root"
+    }
+  }
+}

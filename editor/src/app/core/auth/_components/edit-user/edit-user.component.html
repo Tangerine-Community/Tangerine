@@ -23,7 +23,7 @@
           <br>
           <br>
           <mat-form-field class="tangy-full-width">
-            <input name="email" [(ngModel)]="user.email" #email="ngModel" name="email" pattern="^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$"
+            <input name="email" [(ngModel)]="user.email" #email="ngModel" name="email" pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}"
               matInput placeholder="{{'Email'|translate}}" required>
             <mat-error *ngIf="(email.invalid||email.errors) && (email.dirty || email.touched)">
               {{'Please enter a valid email address'|translate}}
@@ -31,7 +31,7 @@
           </mat-form-field>
           <br>
           <br>
-          <mat-checkbox [(ngModel)]="updateUserPassword" name="updateUserPassword">Update User password?</mat-checkbox>
+          <mat-checkbox [(ngModel)]="updateUserPassword" name="updateUserPassword">{{ 'Update User password?' | translate }}</mat-checkbox>
           <br>
           <br>
           <div *ngIf="updateUserPassword">

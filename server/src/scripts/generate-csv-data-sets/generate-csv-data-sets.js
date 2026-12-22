@@ -1,11 +1,14 @@
 const util = require('util');
 const axios = require('axios')
-const exec = util.promisify(require('child_process').exec)
+const execFile = util.promisify(require('child_process').execFile)
+const { isSafeCallerDocId } = require('../../util/safe-names.js')
 const fs = require('fs-extra');
 const generateCsvDataSet = require('../generate-csv-data-set/generate-csv-data-set');
 const groupsList = require('../../groups-list.js');
 const writeFile = util.promisify(fs.writeFile);
 const log = require('tangy-log').log
+const path = require('path')
+const { CSV_DATASETS } = require('../../util/csv-files.js')
 
 const writeState = async function (state) {
   await writeFile(state.statePath, JSON.stringify(state, null, 2))
@@ -34,6 +37,10 @@ async function getGroupIds(sharedCsvTemplateId) {
 }
 
 async function generateCsvDataSets(filename, sharedCsvTemplateId) {
+  // Both names reach a file path and the template id reaches an admin CouchDB URL (audit run-1 #16).
+  if (!isSafeCallerDocId(filename) || (sharedCsvTemplateId !== undefined && !isSafeCallerDocId(sharedCsvTemplateId))) {
+    throw new Error('invalid dataset name or shared csv template id')
+  }
   const groupIds = await getGroupIds(sharedCsvTemplateId)
   if (groupIds.length == 0) {
     log.error(`No groups found for csv generation for ${filename} ${sharedCsvTemplateId}`)
@@ -54,13 +61,25 @@ async function generateCsvDataSets(filename, sharedCsvTemplateId) {
     group.outputPath = `/csv/csv-data-sets-${filename}-${group.id}.zip`
     group.complete = false
   }
+  // Recorded before generating: the /csv download gate admits only files a csv_datasets doc lists,
+  // and an allGroups doc only to T_USER1 (audit run-1 #18). Each group's per-form CSVs are added to
+  // this doc by generate-csv-data-set, which finds it by the group zip's name.
+  await CSV_DATASETS.post({
+    type: 'csv-all-groups',
+    allGroups: true,
+    files: [
+      path.basename(state.outputPath), path.basename(state.statePath),
+      ...state.groups.flatMap(group => [path.basename(group.outputPath), path.basename(group.outputPath).replace('.zip', '.state.json')])
+    ],
+    dateCreated: Date.now()
+  })
   for (let group of state.groups) {
     await writeState(state)
     await generateCsvDataSet(group.id, group.formIds, group.outputPath, '*', '*', false, true, true)
     group.complete = true
     await writeState(state)
   }
-  await exec(`zip ${state.outputPath} ${state.groups.map(group => group.outputPath.replace('.json', '.zip')).join(' ')}`)
+  await execFile('zip', [state.outputPath, ...state.groups.map(group => group.outputPath.replace('.json', '.zip'))])
   state.complete = true
   await writeState(state)
 }

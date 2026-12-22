@@ -1,0 +1,560 @@
+
+      <tangy-form id="form-d7e14877-252c-47b7-93e6-c057547e2aef" title="Math (sample)" category="null"
+        
+        
+        
+        fullscreen-nav-align="top"
+        
+        on-open=""
+        exit-clicks=""
+        cycle-sequences=""
+        on-change=""
+        on-submit=""
+        on-resubmit=""
+      >
+        
+          <tangy-form-item id="item_2e695430-1c7f-4878-8056-6919f5e9af39" 
+            title="Writing Numbers in Figures and Words (4-digits)"
+            
+            
+            
+            
+             scoring-section
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic="parseInt( ((parseInt(getValue('numfig1'))+parseInt(getValue('numfig2'))+parseInt(getValue('numfig3'))+parseInt(getValue('numfig4'))+parseInt(getValue('numword1'))+parseInt(getValue('numword2'))+parseInt(getValue('numword3'))+parseInt(getValue('numword4')) )/8*100))  "
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="numfigintro" required="" class="" style="">This assessment provides insight into students' progress in being able to write four-digit numbers, in words and in figures.<br>
+Teacher, prepare a sheet of paper that shows each of the eight items for the student to look at while they write their solutions into their individual exercise books or on a separate piece of paper. <br>
+Record their results here in Tangerine as either correct or incorrect/no response.
+</tangy-box>
+    
+      <tangy-radio-buttons name="numfig1" required="" question-number="" label="1. Seven thousand six hundred and seventy six" hint-text="[7676]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numfig2" required="" question-number="" label="2. Three thousand and forty eight" hint-text="[3048]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numfig3" required="" question-number="" label="3. Nine thousand one hundred and fifty" hint-text="[9150]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numfig4" required="" question-number="" label="4. Two thousand and twelve" hint-text="[2012]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numword1" required="" question-number="" label="5. 6321" hint-text="[six thousand three hundred and twenty one]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1" correct="">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numword2" required="" question-number="" label="6. 5015" hint-text="[five thousand and fifteen]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1" correct="">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numword3" required="" question-number="" label="7. 7417" hint-text="[seven thousand four hundred and seventeen]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1" correct="">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numword4" required="" question-number="" label="8. 1009" hint-text="[one thousand and nine]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No response</option>
+        
+          <option value="1" correct="">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_356a8269bfd44e20893996ed09a452c8" 
+            title="Place Value (4-digit)"
+            
+            
+            
+            
+             scoring-section
+            
+            
+             incorrect-threshold="undefined"
+            scoring-fields=""
+            custom-scoring-logic="parseInt( ((parseInt(getValue('pvalue1'))+parseInt(getValue('pvalue2'))+parseInt(getValue('pvalue3'))+parseInt(getValue('pvalue4'))+parseInt(getValue('pvalue5results'))+parseInt(getValue('pvalue6results'))+parseInt(getValue('pvalue7results'))+parseInt(getValue('pvalue8results'))  )/8*100))"
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+  
+  
+  
+         
+
+
+
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+  
+  
+  
+  
+          
+  
+  
+<tangy-box name="pvalueintro" required="" class="" style="">This assessment aims to capture students' ability to identify place value in four-digit numbers, up to one thousand.<br>
+Teacher, give the child the Stimulus sheet XX, show the child the first four items, and ask them "How many thousands, hundreds, tens, and ones are in the following numbers?".<br>
+Record the child's response for each. Do not read out the number for them.<br><br>
+For the items with the images, give the child the Stimulus sheet XX, show the student the items with the images, and ask them "How many thousands, hundreds, tens, and ones are shown in the following images?".<br>
+Record the child's response for each.</tangy-box>
+
+<tangy-radio-buttons name="pvalue1" required="" question-number="" label="1. How many thousands, hundreds, tens, and ones are in the following number: 5705?" hint-text="[five thousands, seven hundreds, zero tens, five ones]" error-text="" warn-text="" class="" style="">
+
+<option value="0">Incorrect/No Response</option>
+
+<option value="1">Correct</option>
+
+</tangy-radio-buttons>
+
+<tangy-radio-buttons name="pvalue2" required="" question-number="" label="2. How many thousands, hundreds, tens, and ones are in the following number: 1082?" hint-text="[one thousands, zero hundreds, eight tens, two ones]" error-text="" warn-text="" class="" style="">
+
+<option value="0">Incorrect/No Response</option>
+
+<option value="1">Correct</option>
+
+</tangy-radio-buttons>
+
+<tangy-radio-buttons name="pvalue3" required="" question-number="" label="3. How many thousands, hundreds, tens, and ones are in the following number: 714?" hint-text="[seven hundreds, one tens, four ones]" error-text="" warn-text="" class="" style="">
+
+<option value="0">Incorrect/No Response</option>
+
+<option value="1">Correct</option>
+
+</tangy-radio-buttons>
+
+<tangy-radio-buttons name="pvalue4" required="" question-number="" label="4. How many thousands, hundreds, tens, and ones are in the following number: 606?" hint-text="[six hundreds, zero tens, six ones]" error-text="" warn-text="" class="" style="">
+
+<option value="0">Incorrect/No Response</option>
+
+<option value="1">Correct</option>
+
+</tangy-radio-buttons>
+
+<tangy-box name="pvalue5intro" required="" class="" style="">5. How many thousands, hundreds, tens, and ones are shown in this image?</tangy-box>
+
+<tangy-box name="pvalue5" class="" style="">
+<div name="pvalue5" class="tangy-image" style="text-align:center">
+<img src="./assets/media/numsense1.jpg" width="50%">
+</div>
+</tangy-box>
+
+<tangy-radio-buttons name="pvalue5results" required="" question-number="" label="5. How many thousands, hundreds, tens, and ones are shown in this image?" hint-text="[zero thousands, two hundreds, five tens, and seven ones]" error-text="" warn-text="" class="" style="">
+
+<option value="0">Incorrect/No Response</option>
+
+<option value="1">Correct</option>
+
+</tangy-radio-buttons>
+
+<tangy-box name="pvalue6intro" required="" class="" style="">6. How many thousands, hundreds, tens, and ones are shown in this image?</tangy-box>
+
+<tangy-box name="pvalue6" class="" style="">    
+<div name="pvalue6" class="tangy-image" style="text-align:center">
+<img src="./assets/media/numsense2.jpg" width="50%">
+</div>
+</tangy-box>
+
+<tangy-radio-buttons name="pvalue6results" required="" question-number="" label="6. How many thousands, hundreds, tens, and ones are shown in this image?" hint-text="[zero thousands, three hundreds, one tens, and five ones]" error-text="" warn-text="" class="" style="">
+
+<option value="0">Incorrect/No Response</option>
+
+<option value="1">Correct</option>
+
+</tangy-radio-buttons>
+
+<tangy-box name="pvalueintro7" required="" class="" style="">7. How many thousands, hundreds, tens, and ones are shown in this image?</tangy-box>
+
+<tangy-box name="pvalue7" class="" style="">
+<div name="pvalue7" class="tangy-image" style="text-align:center">
+<img src="./assets/media/numsense3.jpg" width="50%">
+</div>
+</tangy-box>
+
+<tangy-radio-buttons name="pvalue7results" required="" question-number="" label="7. How many thousands, hundreds, tens, and ones are shown in this image?" hint-text="[one thousands, one hundreds, three tens, one ones] " error-text="" warn-text="" class="" style="">
+
+<option value="0">Incorrect/No Response</option>
+
+<option value="1">Correct</option>
+
+</tangy-radio-buttons>
+
+<tangy-box name="pvalueintro8" required="" class="" style="">8. How many thousands, hundreds, tens, and ones are shown in this image?</tangy-box>
+
+<tangy-box name="pvalue8" class="" style="">
+<div name="pvalue8" class="tangy-image" style="text-align:center">
+<img src="./assets/media/numsense4.jpg" width="50%">
+</div></tangy-box>
+
+<tangy-radio-buttons name="pvalue8results" required="" question-number="" label="8. How many thousands, hundreds, tens, and ones are shown in this image?" hint-text="[zero thousands, five hundreds, three tens, six ones]" error-text="" warn-text="" class="" style="">
+
+<option value="0">Incorrect/No Response</option>
+
+<option value="1">Correct</option>
+
+</tangy-radio-buttons>
+
+ 
+
+
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_77bde910a22a49b7b92cbbdae8f52899" 
+            title="Number Comparisons (4-digit)"
+            
+            
+            
+            
+             scoring-section
+            
+            
+             incorrect-threshold="undefined"
+            scoring-fields=""
+            custom-scoring-logic="parseInt( ((parseInt(getValue('numcomp1'))+parseInt(getValue('numcomp2'))+parseInt(getValue('numcomp3'))+parseInt(getValue('numcomp4'))+parseInt(getValue('numcomp5'))+parseInt(getValue('numcomp6'))+parseInt(getValue('numcomp7'))+parseInt(getValue('numcomp8'))  )/8*100))  "
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-radio-buttons name="numcomp1" required="" question-number="" label="1. Which number is greater 6724 or 9210?" hint-text="[9210]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numcomp2" required="" question-number="" label="2. Which number is greater 5191 or 3119?" hint-text="[5191]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numcomp3" required="" question-number="" label="3. Which symbol indicates that 5191 is greater than 3119?" hint-text="[&gt;]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numcomp4" required="" question-number="" label="4. Which number is smaller 4286 or 3119?" hint-text="[3119]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numcomp5" required="" question-number="" label="5. Which number is smaller 989 or 998?" hint-text="[989]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numcomp6" required="" question-number="" label="6. Which symbol indicates that 989 is smaller than 998?" hint-text="[&lt;]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numcomp7" required="" question-number="" label="7. Arrange the following numbers smallest to largest: 654, 586, 863 " hint-text="[586, 654, 863]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="numcomp8" required="" question-number="" label="8. Arrange the following numbers largest to smallest: 2504, 4518, 2405 " hint-text="[4518, 2504, 2405]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_d25d5d8c60984fe4b0f7bcb03d21a6cb" 
+            title="Addition (2-digit)"
+            
+            
+            
+            
+             scoring-section
+            
+            
+             incorrect-threshold="undefined"
+            scoring-fields=""
+            custom-scoring-logic="parseInt( ((parseInt(getValue('add2digit1'))+parseInt(getValue('add2digit2'))+parseInt(getValue('add2digit3'))+parseInt(getValue('add2digit4')) +parseInt(getValue('add2digit5')) )/5*100))  "
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-radio-buttons name="add2digit1" required="" question-number="" label="1. 16 + 23" hint-text="[39]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="add2digit2" required="" question-number="" label="2. 35 + 18" hint-text="[53]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="add2digit3" required="" question-number="" label="3. 75 + 21" hint-text="[96]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="add2digit4" required="" question-number="" label="4. 43 + 65" hint-text="[108]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="add2digit5" required="" question-number="" label="5. 79 + 96" hint-text="[175]" error-text="" warn-text="" class="" style="">
+        
+          <option value="0">Incorrect/No Response</option>
+        
+          <option value="1">Correct</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+      </tangy-form>
+    

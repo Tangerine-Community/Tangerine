@@ -1,85 +1,142 @@
-<mat-toolbar *ngIf="!selectedClass" class="classDashboard">
+<app-class-header [activeView]="'curriculum'"
+                  (classChanged)="onClassChanged($event)"
+                  (curriculumChanged)="onCurriculumChanged($event)"
+                  (wizardStateChanged)="wizardActive = $event">
+</app-class-header>
 
-  <span dir="rtl" class="class-dashboard-button-spacer-left">
-    <button mat-stroked-button color="primary"
-            [routerLink]="['/class-form/']" [queryParams]='classRegistrationParams'>
-      {{'Add Class'|translate}}
-    </button>
-<!--    <button mat-stroked-button color="primary" [routerLink]="['/class-config/']">-->
-<!--        <mat-icon aria-hidden="false" aria-label="Config">settings</mat-icon>-->
-<!--    </button>-->
-  </span>
-</mat-toolbar>
-<mat-toolbar *ngIf="selectedClass" class="classDashboard">
+<div class="cm-home" *ngIf="!wizardActive">
 
-  <<span dir="rtl" class="class-dashboard-button-spacer-right">
-      <button mat-stroked-button color="primary" [matMenuTriggerFor]="reportsMenu" class="mat-button">{{'Select Report'|translate}}</button>
-      <mat-menu #groupingMenu="matMenu">
-        <ng-template matMenuContent>
-        <button mat-menu-item *ngFor="let item of formList" routerLink="/reports/grouping/{{item.id}}/{{item.classId}}/{{item.curriculumId}}">{{item.title}}</button>
-        </ng-template>
-      </mat-menu>
-  <!--<mat-menu #progressMenu="matMenu">-->
-  <!--<ng-template matMenuContent>-->
-  <!--<button mat-menu-item *ngFor="let item of formList" routerLink="/reports/studentProgressTable/{{item.id}}/{{item.classId}}/{{item.curriculumId}}">{{item.title}}</button>-->
-  <!--</ng-template>-->
-  <!--</mat-menu>-->
-      <mat-menu #reportsMenu="matMenu">
-        <button mat-menu-item [matMenuTriggerFor]="groupingMenu">{{'Class grouping'|translate}}</button>
-        <!--<button mat-menu-item [matMenuTriggerFor]="progressMenu">{{'Student Progress Table'|translate}}</button>-->
-        <button mat-menu-item routerLink="/reports/studentSubtestReport/{{selectedClass._id}}">{{'Student Subtest Report'|translate}}</button>
-        <button mat-menu-item routerLink="/reports/taskReport/{{selectedClass._id}}">{{'Task Report'|translate}}</button>
-      </mat-menu>
-    </span>
-</mat-toolbar>
-<mat-card class="tangy-class-card-content-container" *ngIf="selectedClass">
-  <div [hidden]="isLoading">
-    <div *ngIf="selectedCurriculum"
-         class="selectedClassLabel"><p>{{'Student Dashboard'|translate}}
-      : {{classTitle}} - {{selectedCurriculum.label}}</p></div>
-   
-    <div class="controls-wrapper">
-      <div class="controls-one">
-        <mat-form-field>
-          <mat-label>{{'Select Subtask'|translate}}</mat-label>
-          <mat-select [(value)]="currentItemId" placeholder="Select SubTask">
-            <mat-option>{{'None'|translate}}</mat-option>
-            <mat-option *ngFor="let item of formList;" value="{{item.id}}"
-                        (click)="selectSubTask(item.id,item.classId,item.curriculumId)">{{item.title}}</mat-option>
-          </mat-select>
-        </mat-form-field>
+  <!-- Selection (no classes / grade / class / subject) is handled full-screen
+       by the wizard inside <app-class-header>. The dashboard only renders the
+       roster once a class is selected. -->
+
+  <!-- Student roster -->
+  <section class="cm-panel" *ngIf="selectedClass">
+
+    <!-- Student cards list -->
+    <div class="cm-list" [hidden]="isLoading">
+      <a class="cm-card" *ngFor="let element of filteredStudents"
+         (click)="$event.preventDefault(); onStudentTap(element)">
+        <span class="cm-card__icon cm-card__icon--student" (click)="$event.stopPropagation(); selectStudentName(element)">
+          <i class="material-icons">person</i>
+        </span>
+        <span class="cm-card__body">
+          <div class="ch-card-header-row">
+            <span class="cm-card__title">{{element["student_name"]}} {{element["student_surname"]}}</span>
+            <!-- Assessment Status Badge -->
+            <span class="ch-status-badge" [ngClass]="'ch-status-badge--' + getAssessmentStatus(element).class">
+              {{getAssessmentStatus(element).label|translate}}
+            </span>
+          </div>
+
+          <!-- Curriculum Progress Bar -->
+          <div class="ch-curriculum-progress" *ngIf="getSubtaskProgress(element) as prog">
+            <div class="ch-curriculum-bar">
+              <div class="ch-curriculum-fill" [style.width.%]="prog.percentage"></div>
+            </div>
+            <span class="ch-curriculum-text">({{prog.completed}}/{{prog.total}})</span>
+          </div>
+
+          <!-- Subtask completion dots & progress text (cumulative curriculum progress) -->
+          <div class="ch-dashboard-history-container" *ngIf="getSubtaskProgress(element) as prog">
+            <div class="ch-dashboard-history-bar">
+              <div class="ch-dashboard-dot" *ngFor="let form of formList"
+                   [ngClass]="{
+                     'ch-dot--great': element.forms[form.id]?.response && (element.forms[form.id]?.response?.scorePercentageCorrect >= scoringPrimaryThreshold),
+                     'ch-dot--good': element.forms[form.id]?.response && (element.forms[form.id]?.response?.scorePercentageCorrect >= scoringSecondaryThreshold && element.forms[form.id]?.response?.scorePercentageCorrect < scoringPrimaryThreshold),
+                     'ch-dot--concerning': element.forms[form.id]?.response && (element.forms[form.id]?.response?.scorePercentageCorrect < scoringSecondaryThreshold),
+                     'ch-dot--grey': !element.forms[form.id]?.response
+                   }"
+                   [attr.title]="form.title + (element.forms[form.id]?.response ? ': ' + element.forms[form.id]?.response?.scorePercentageCorrect + '%' : ' (Not Started)')">
+              </div>
+            </div>
+            <span class="ch-dashboard-history-text">{{prog.completed}} {{'of'|translate}} {{prog.total}} {{'subtasks completed'|translate}}</span>
+          </div>
+        </span>
+        
+        <i class="material-icons cm-card__chevron">chevron_right</i>
+      </a>
+
+      <div class="cm-empty" *ngIf="filteredStudents?.length === 0">
+        <i class="material-icons">people_outline</i>
+        <span>{{'No Students currently registered.'|translate}}</span>
+        <!-- Add Student shortcut — same markup/size as the "Add Class" empty state. -->
+        <button mat-stroked-button [routerLink]="['/class-form/']"
+                [queryParams]="{curriculum: studentRegistrationCurriculum, classId: selectedClass?._id || selectedClass?.id}">
+          <mat-icon>person_add</mat-icon>
+          {{'Add Student'|translate}}
+        </button>
       </div>
     </div>
-    <div>
-      <div>
-        <table class="dashboard-table">
-          <tr>
-            <th>{{'Student'|translate}}</th>
-            <th>{{'Completed?'|translate}}</th>
-          </tr>
-          <tr *ngFor="let element of allStudentResults">
-            <td (click)="$event ? selectStudentName(element) : null" class="student-name"> {{element["student_name"]}} {{element["student_surname"]}} </td>
-            <td class="checkbox-response" *ngIf="element.forms[currentItemId]?.response ; else elseBlock ">
-              <input type="checkbox"
-                     (change)="$event ? selectCheckboxResult(element,currentItemId,$event) : null"
-                     [checked]="true"/>
-            </td>
-            <ng-template #elseBlock>
-              <td class="checkbox-response">
-                <input type="checkbox" (click)="$event.stopPropagation()"
-                       (change)="$event ? selectCheckbox(element,currentItemId) : null"
-                />
-              </td>
-            </ng-template>
-          </tr>
-        </table> 
-        <span><p class="mat-h3" *ngIf="allStudentResults?.length === 0">{{'No Students currently registered.'|translate}}</p></span>
+
+    <!-- Sticky subtask dialog -->
+    <div class="ch-dialog-overlay" *ngIf="activeStudentForDialog">
+      <div class="ch-dialog ch-subtask-dialog">
+        <h3 class="ch-dialog-title">{{'Select Subtask'|translate}} - {{activeStudentForDialog.student_name}}</h3>
+        <p class="ch-dialog-subtitle">{{'Select a subtask/section to assess or edit:'|translate}}</p>
+        
+        <div class="ch-dialog-subtask-list">
+          <ng-container *ngFor="let item of formList">
+          <div class="ch-dialog-subtask-item"
+               [ngClass]="{'ch-dialog-subtask-item--completed': activeStudentForDialog.forms[item.id]?.response}"
+               (click)="selectSubtaskAndConfirm(item.id)">
+            <div class="ch-subtask-item-main">
+              <span class="ch-subtask-item-title">{{item.title}}</span>
+              <span class="ch-subtask-item-status" *ngIf="activeStudentForDialog.forms[item.id]?.response">
+                {{'Completed'|translate}}
+              </span>
+              <span class="ch-subtask-item-status ch-status--pending" *ngIf="!activeStudentForDialog.forms[item.id]?.response">
+                {{'Not Started'|translate}}
+              </span>
+            </div>
+            <div class="ch-subtask-item-score" *ngIf="activeStudentForDialog.forms[item.id]?.response">
+              <span class="ch-score-value">
+                {{ activeStudentForDialog.forms[item.id]?.response?.scorePercentageCorrect ?? 0 }}%
+              </span>
+            </div>
+            <button type="button" class="ch-subtask-retest" *ngIf="canRetest(activeStudentForDialog.forms[item.id]?.response)"
+                    (click)="retest(item.id, $event)">
+              <i class="material-icons" aria-hidden="true">replay</i>{{'Retest'|translate}}
+            </button>
+            <i class="material-icons ch-subtask-chevron">chevron_right</i>
+          </div>
+          <!-- Earlier sittings of a re-sat section: read only; the row above is the latest sitting. -->
+          <div class="ch-subtask-sitting" *ngFor="let sitting of earlierSittings(activeStudentForDialog.forms[item.id]?.response)">
+            <span class="ch-subtask-sitting__date">{{sittingDate(sitting)}}</span>
+            <span class="ch-subtask-sitting__score">{{ sitting.scorePercentageCorrect ?? 0 }}%</span>
+          </div>
+          </ng-container>
+        </div>
+        
+        <!-- The child's results in the OTHER subjects, from the flat student-log rows.
+             Collapsed by default so the dialog opens on the same subtask list it always
+             did; hidden entirely for groups that never log (getEvalLog returns []) and for
+             a child taught only this one subject. -->
+        <div class="ch-student-log" *ngIf="studentLog?.length">
+          <button mat-button class="ch-student-log__toggle" (click)="toggleStudentLog()">
+            <i class="material-icons">{{studentLogOpen ? 'expand_less' : 'expand_more'}}</i>
+            {{'Other subjects'|translate}} ({{studentLog.length}})
+          </button>
+          <div class="ch-student-log__rows" *ngIf="studentLogOpen">
+            <div class="ch-student-log__row" *ngFor="let row of studentLog">
+              <span class="ch-student-log__date">{{studentLogDate(row)}}</span>
+              <span class="ch-student-log__what">
+                <span class="ch-student-log__subject">{{row.curriculumLabel}}</span>
+                <span class="ch-student-log__item">{{row.itemTitle}}</span>
+              </span>
+              <span class="ch-student-log__class">{{row.className}}</span>
+              <span class="ch-student-log__score" *ngIf="row.percentage !== '' && row.percentage != null">{{row.percentage}}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ch-dialog-actions">
+          <button mat-button class="ch-dialog-cancel-btn" (click)="closeSubtaskDialog()">{{'Cancel'|translate}}</button>
+        </div>
       </div>
     </div>
-  </div>
-</mat-card>
-<mat-card class="tangy-class-card-content-container" *ngIf="!selectedClass">
-  {{'Click the right-hand menu to the Settings to enable an archived class.'|translate}}
-</mat-card>
+
+  </section>
+</div>
 
 <div #container class="hideme"></div>

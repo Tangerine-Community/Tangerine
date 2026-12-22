@@ -1,47 +1,23 @@
-#!/usr/bin/env node
-
-if (!process.argv[2]) {
-  console.log('Usage:')
-  console.log('  ./batch.js <statePath> > <outputPath>  ')
-  process.exit()
-}
-
 const util = require('util');
 const axios = require('axios')
 const fs = require('fs-extra')
-const readFile = util.promisify(fs.readFile);
-const writeFile = util.promisify(fs.writeFile);
 const appendFile = util.promisify(fs.appendFile);
 const CSV = require('comma-separated-values')
+const { csvSafe } = require('../../util/csv-safe.js')
 const dbDefaults = require('../../db-defaults.js')
 
-const params = {
-  statePath: process.argv[2],
-  groupConfigurationDoc: process.argv[3]
+// Pages by last doc id, never skip (quadratic). The page starts AT lastDocId and drops that row,
+// so a deleted lastDocId cannot cost the next row.
+async function getData(dbName, formId, lastDocId, batchSize, year, month) {
+  const key = JSON.stringify((year && month) ? `${formId}_${year}_${month}` : formId)
+  const target = `${dbDefaults.prefix}/${dbName}/_design/tangy-reporting/_view/resultsByGroupFormId`
+  const params = { startkey: key, endkey: key, include_docs: true, limit: batchSize + 1 }
+  if (lastDocId) params.startkey_docid = lastDocId
+  const response = await axios.get(target, { params })
+  return response.data.rows.filter(row => row.id !== lastDocId).slice(0, batchSize).map(row => row.doc)
 }
 
-function getData(dbName, formId, skip, batchSize, year, month) {
-  console.log("Getting data in batch.js. dbName: " + dbName + " formId: " + formId)
-  const limit = batchSize
-  return new Promise((resolve, reject) => {
-    try {
-      const key = (year && month) ? `${formId}_${year}_${month}` : formId
-      const target = `${dbDefaults.prefix}/${dbName}/_design/tangy-reporting/_view/resultsByGroupFormId?keys=["${key}"]&include_docs=true&skip=${skip}&limit=${limit}`
-      axios.get(target)
-        .then(response => {
-          resolve(response.data.rows.map(row => row.doc))
-        })
-        .catch(err => {
-          reject(err)
-        });
-    } catch (err) {
-      process.stderr.write(err)
-      process.exit(1)
-    }
-  });
-}
-
-function handleCSVReplacementAndDisabledFields(value, csvReplacementCharacters) {
+function handleCSVReplacementAndDisabledFields(doc, header, value, csvReplacementCharacters, outputDisabledFieldsToCSV=false) {
   // Handle csv-safe character replacement and disabled fields
   if (Array.isArray(value)) {
     return ''
@@ -86,51 +62,50 @@ function handleCSVReplacementAndDisabledFields(value, csvReplacementCharacters) 
   }
 }
 
-async function batch() {
-  const state = JSON.parse(await readFile(params.statePath))
-  const docs = await getData(state.dbName, state.formId, state.skip, state.batchSize, state.year, state.month)
+async function runBatch(state) {
+  const docs = await getData(state.dbName, state.formId, state.lastDocId, state.batchSize, state.year, state.month)
   let outputDisabledFieldsToCSV = state.groupConfigurationDoc? state.groupConfigurationDoc["outputDisabledFieldsToCSV"] : false
   let csvReplacementCharacters = state.groupConfigurationDoc? state.groupConfigurationDoc["csvReplacementCharacters"] : false
   if (docs.length === 0) {
     state.complete = true
   } else {
     // Order each datum's properties by the headers for consistent columns.
-    let rows;
-    try {
-      rows = []
+    const rows = []
       docs.forEach(doc => {
-        if (doc.type === 'attendance') {
+        // Teach docs normally have no list (the worker explodes them); the Array.isArray guards
+        // keep legacy nested-list docs fanning out here.
+        if (doc.type === 'attendance' && Array.isArray(doc.attendanceList)) {
           doc.attendanceList.forEach(listItem => {
             let row = ([doc._id, ...state.headersKeys.map(header => {
               if (listItem[header]) {
                 return listItem[header];
               } else {
                 let value = doc[header];
-                return handleCSVReplacementAndDisabledFields(value, csvReplacementCharacters);
+                return handleCSVReplacementAndDisabledFields(doc, header, value, csvReplacementCharacters, outputDisabledFieldsToCSV);
               }
             })])
             rows.push(row)
           })
-        } else if (doc.type === 'scores') {
+        } else if (doc.type === 'scores' && Array.isArray(doc.scoreList)) {
           doc.scoreList.forEach(listItem => {
             let row = ([doc._id, ...state.headersKeys.map(header => {
               if (listItem[header]) {
                 return listItem[header];
               } else {
                 let value = doc[header];
-                return handleCSVReplacementAndDisabledFields(value, csvReplacementCharacters);
+                return handleCSVReplacementAndDisabledFields(doc, header, value, csvReplacementCharacters, outputDisabledFieldsToCSV);
               }
             })])
             rows.push(row)
           })
-        } else if (doc.type === 'behavior') {
+        } else if (doc.type === 'behavior' && Array.isArray(doc.studentBehaviorList)) {
           doc.studentBehaviorList.forEach(listItem => {
             let row = ([doc._id, ...state.headersKeys.map(header => {
               if (listItem[header]) {
                 return listItem[header];
               } else {
                 let value = doc[header];
-                return handleCSVReplacementAndDisabledFields(value, csvReplacementCharacters);
+                return handleCSVReplacementAndDisabledFields(doc, header, value, csvReplacementCharacters, outputDisabledFieldsToCSV);
               }
             })])
             rows.push(row)
@@ -139,27 +114,20 @@ async function batch() {
           let row = [doc._id,
             ...state.headersKeys.map(header => {
               let value = doc[header];
-              return handleCSVReplacementAndDisabledFields(value, csvReplacementCharacters);
+                return handleCSVReplacementAndDisabledFields(doc, header, value, csvReplacementCharacters, outputDisabledFieldsToCSV);
             })
           ]
           rows.push(row)
         }
       })
 
-      const output = `\n${rows.map(row => new CSV([row]).encode()).join('\n')}`
+      const output = `\n${rows.map(row => new CSV([row.map(csvSafe)]).encode()).join('\n')}`
       await appendFile(state.outputPath, output)
-      state.skip = state.skip + state.batchSize
-    } catch(err) {
-      process.stderr.write(err)
-      process.exit(1)
-    }
+      // skip is now only a progress count; the editor reads a falsy skip as "nothing to download".
+      state.skip = state.skip + docs.length
+      state.lastDocId = docs[docs.length - 1]._id
   }
-  await writeFile(state.statePath, JSON.stringify(state), 'utf-8')
-  process.exit()
+  return state
 }
-try {
-  batch()
-} catch (error) {
-  process.stderr.write(error)
-  process.exit(1)
-}
+
+module.exports = { runBatch }

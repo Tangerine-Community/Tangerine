@@ -5,7 +5,7 @@
     
     <a *ngIf="editingAllowed" routerLink="edit" mat-raised-button color="accent">{{'Edit'|translate}}</a>
     
-    <button *ngIf="formResponse.archived" mat-raised-button color="accent" (click)="unarchive()">{{'Unarchive'|translate}}</button>
-    <button *ngIf="!formResponse.archived" mat-raised-button color="accent" (click)="archive()">{{'Archive'|translate}}</button>
+    <button *ngIf="isArchived(formResponse)" mat-raised-button color="accent" (click)="unarchive()">{{'Unarchive'|translate}}</button>
+    <button *ngIf="!isArchived(formResponse)" mat-raised-button color="accent" (click)="archive()">{{'Archive'|translate}}</button>
 </div>
 <app-tangy-forms-player #formPlayer></app-tangy-forms-player>

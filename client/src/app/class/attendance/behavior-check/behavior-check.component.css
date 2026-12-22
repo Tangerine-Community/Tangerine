@@ -1,146 +1,232 @@
-.mat-card {
-  padding: 5px 0px;
+/* ── cm-* design system (matching case-management landing) ──────────────── */
+:host {
+  --cm-blue: #1E4F96;
+  --cm-blue-tint: #B5D4F4;
+  --cm-orange: #F26F10;
+  --cm-orange-tint: #FCEFE4;
+  --cm-gray: #6D6E71;
+  --cm-gray-light: #A7A9AC;
+  --cm-surface: #FFFFFF;
+  --cm-bg: #F1EFE8;
+  --cm-border: #E8E8E8;
+  --cm-ink: #050505;
+
+  display: block;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-.left-padding {
-  padding-left: 5px;
+.cm-home {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 24px;
 }
-.selectedClassLabel {
-  font-size: larger;
-  font-weight: bold;
-  padding-bottom: 5px;
-  padding-left: 5px;
-  padding-right: 5px;
+
+.cm-panel { padding: 0 16px; }
+
+.cm-section-label {
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--cm-gray);
+  margin: 12px 4px;
+}
+
+.cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cm-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  text-decoration: none;
+  color: inherit;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+
+.cm-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--cm-orange-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.cm-card__icon .material-icons {
+  color: var(--cm-orange);
+  font-size: 24px;
+}
+.cm-card__icon--student {
+  background: var(--cm-blue-tint);
+}
+.cm-card__icon--student .material-icons {
+  color: var(--cm-blue);
+}
+
+.cm-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.cm-card__title {
+  font-size: 15px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--cm-ink);
+}
+
+.cm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  color: var(--cm-gray-light);
   text-align: center;
 }
+.cm-empty .material-icons { font-size: 40px; }
 
-.tableHintLabel {
-  padding-top: 5px;
-  padding-left: 5px;
-  padding-right: 5px;
-  text-align: center;
+/* ── Hint bar ─────────────────────────────────────────────────────────────── */
+.ch-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px 8px;
+  font-size: 12px;
+  color: var(--cm-gray);
 }
-
-.concerning {
-  background-color: #de9c75 !important;
-}
-.poor {
-  background-color: #e5d095 !important;
-}
-.mediocre {
-  background-color: #DC921F !important;
-}
-.good {
-  background-color: #c9dc88 !important;
-}
-.great {
-  background-color: #87db90 !important;
+.ch-hint .material-icons {
+  font-size: 16px;
 }
 
-/*Copied from dashboard.component.css*/
-
-.selectedClassLabel {
-  font-size: larger;
-  font-weight: bold;
-  padding-bottom: 5px;
-  padding-left: 5px;
-  padding-right: 5px;
+/* ── Behavior score badge ──────────────────────────────────────────────────── */
+.ch-behavior-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #1B1B1B;
+  transition: transform .1s ease;
+}
+.ch-behavior-score:active {
+  transform: scale(.92);
 }
 
-.selectedClassLabel p {
-  text-align: center;
+.ch-score--great {
+  background: #4DCB97;
+  box-shadow: 0 2px 6px rgba(77, 203, 151, .25);
+}
+.ch-score--good {
+  background: #BDEE2B;
+  box-shadow: 0 2px 6px rgba(189, 238, 43, .25);
+}
+.ch-score--mediocre {
+  background: #F5E089;
+  box-shadow: 0 2px 6px rgba(245, 224, 137, .25);
 }
 
-/*.dashboard-table {*/
-/*  border-collapse: collapse;*/
-/*  width: 100%;*/
-/*}*/
-
-/*.dashboard-table th {*/
-/*  border: 1px solid #ddd;*/
-/*  padding-top: 12px;*/
-/*  padding-bottom: 12px;*/
-/*  text-align: center;*/
-/*  background-color: #f29d38;*/
-/*  color: white;*/
-/*}*/
-
-.dashboard-table {
-  text-align: center;
+/* ── New form button ───────────────────────────────────────────────────────── */
+.ch-new-form-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--cm-blue);
+  border-radius: 20px;
+  background: none;
+  color: var(--cm-blue);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .12s ease, transform .1s ease;
+}
+.ch-new-form-btn:hover {
+  background: var(--cm-blue-tint);
+}
+.ch-new-form-btn:active {
+  transform: scale(.92);
+}
+.ch-new-form-btn .material-icons {
+  font-size: 18px;
 }
 
-.student-name {
-  cursor:pointer;
-  color:blue;
-  text-decoration:underline;
-  padding-left: 1em;
-  padding-right:5px;
-  text-align: left;
+/* ── Behavior card hover ───────────────────────────────────────────────────── */
+.ch-behavior-card:hover {
+  border-color: var(--cm-blue-tint);
+  background: #F8FBFF;
 }
 
-.student-behavior {
-  cursor:pointer;
-  color:blue;
-  text-decoration:underline;
-  padding-left: 1em;
-  padding-right:5px;
-  text-align: center;
-}
-
-input[type=checkbox] {
-  transform: scale(1.5);
-  margin: 10px;
-}
-
-input[type=checkbox]:not(:checked) {
-  outline: 1px solid #1e5180
-}
-
-/*End of styles copied from dashboard.component.css*/
-
-*,
-*::before,
-*::after {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-body {
-  padding: 20px;
-}
-table {
-  border-collapse: collapse;
+/* ── 30-day history bar & overall circle ────────────────────────────────────── */
+.ch-history-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
   width: 100%;
 }
-th,
-td {
-  padding: 8px;
-  /*text-align: left;*/
-  /*border: 1px solid #ddd;*/
-}
-td.centered {
-  text-align: center;
-  font-size: large
-}
-tbody tr:hover {
-  background-color: #f5f5f5;
-}
-
-th {
-  border: 1px solid #ddd;
-  padding-top: 12px;
-  padding-bottom: 12px;
-  text-align: center;
-  background-color: var(--primary-color-dark);
-  color: white;
-}
-tfoot {
-  background-color: #4a524a;
-  color: white;
-}
-
-.table-wrapper {
-  width: 100%;
-  /* max-width: 500px; */
+.ch-history-bar {
+  display: flex;
+  gap: 2px;
+  flex: 1;
   overflow-x: auto;
+  padding-bottom: 2px;
+}
+.ch-history-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ch-dot--present {
+  background: #4DCB97;
+}
+.ch-dot--absent {
+  background: #F5E089;
+}
+.ch-dot--late {
+  background: #BDEE2B;
+}
+.ch-dot--grey {
+  background: var(--cm-border);
+}
+
+.ch-overall-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1B1B1B;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+.ch-circle--great {
+  background: #4DCB97;
+}
+.ch-circle--good {
+  background: #BDEE2B;
+}
+.ch-circle--mediocre {
+  background: #F5E089;
 }

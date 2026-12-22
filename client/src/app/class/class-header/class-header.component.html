@@ -1,0 +1,192 @@
+<!-- Offline banner (shown in both modes) -->
+<div class="ch-offline-banner" *ngIf="isOffline">
+  <i class="material-icons">cloud_off</i>
+  <span>{{'You are offline. Changes will sync when reconnected.'|translate}}</span>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     MODE 1: WIZARD — Grade → Class/group → Subject (student-card style)
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="ch-wizard" *ngIf="inWizard">
+
+  <!-- Step: Grade -->
+  <section class="ch-step" *ngIf="wizardStep === 'grade'">
+    <div class="ch-wizard-head">
+      <span class="ch-step-title">{{'Grade'|translate}}</span>
+    </div>
+
+    <div class="cm-list" *ngIf="grades.length > 0">
+      <button class="cm-card" *ngFor="let grade of grades" (click)="onSelectGrade(grade.id, grade.stream)">
+        <span class="cm-card__icon"><i class="material-icons">school</i></span>
+        <span class="cm-card__body"><span class="cm-card__title">{{ grade.label }}</span></span>
+        <i class="material-icons cm-card__chevron">chevron_right</i>
+      </button>
+    </div>
+
+    <div class="cm-empty" *ngIf="grades.length === 0">
+      <i class="material-icons">class</i>
+      <span>{{'No classes registered yet.'|translate}}</span>
+      <button mat-stroked-button [routerLink]="['/class-form/']" [queryParams]='classRegistrationParams'>
+        <mat-icon>add_circle_outline</mat-icon>
+        {{'Add Class'|translate}}
+      </button>
+    </div>
+  </section>
+
+  <!-- Step: Class / group -->
+  <section class="ch-step" *ngIf="wizardStep === 'class'">
+    <div class="ch-wizard-head">
+      <button class="ch-back" (click)="backToGrade()" aria-label="Back to grade">
+        <i class="material-icons">arrow_back</i>
+      </button>
+      <span class="ch-step-title">{{'Class / group'|translate}}</span>
+      <span class="ch-step-context">{{ selectedGradeLabel }}</span>
+    </div>
+
+    <div class="cm-list">
+      <button class="cm-card" *ngFor="let klass of classesInGrade" (click)="onSelectClass(klass.id)">
+        <span class="cm-card__icon"><i class="material-icons">groups</i></span>
+        <span class="cm-card__body"><span class="cm-card__title">{{ klass.label }}</span></span>
+        <i class="material-icons cm-card__chevron">chevron_right</i>
+      </button>
+    </div>
+  </section>
+
+  <!-- Step: Subject -->
+  <section class="ch-step" *ngIf="wizardStep === 'subject'">
+    <div class="ch-wizard-head">
+      <button class="ch-back" (click)="backToClass()" aria-label="Back to class">
+        <i class="material-icons">arrow_back</i>
+      </button>
+      <span class="ch-step-title">{{'Subject'|translate}}</span>
+      <span class="ch-step-context">{{ classTitle }}</span>
+    </div>
+
+    <div class="cm-list">
+      <button class="cm-card" *ngFor="let curr of currArray" (click)="onSelectSubject(curr.id)">
+        <span class="cm-card__icon"><i class="material-icons">menu_book</i></span>
+        <span class="cm-card__body"><span class="cm-card__title">{{ curr.label }}</span></span>
+        <i class="material-icons cm-card__chevron">chevron_right</i>
+      </button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     MODE 2: SELECTED — single action bar: back + nav tabs + date + cog
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="ch-header" *ngIf="!inWizard">
+  <div class="ch-action-bar">
+
+    <!-- Back arrow → reopen subject selection -->
+    <button class="ch-back ch-back--bar" (click)="reopenSelector()" aria-label="Change subject">
+      <i class="material-icons">arrow_back</i>
+    </button>
+
+    <!-- Navigation hub -->
+    <div class="ch-nav-hub">
+      <button class="ch-nav-btn"
+              [class.ch-nav-btn--active]="activeView === 'curriculum' || activeView === 'dashboard'"
+              (click)="navigateTo(linkToDashboardUrl ? 'dashboard' : 'attendance-dashboard')">
+        <i class="material-icons">school</i>
+        <span>{{'Curriculum'|translate}}</span>
+      </button>
+      <button class="ch-nav-btn"
+              [class.ch-nav-btn--active]="activeView === 'attendance'"
+              (click)="navigateTo('attendance-check')"
+              *ngIf="useAttendanceFeature">
+        <i class="material-icons">how_to_reg</i>
+        <span>{{'Attendance'|translate}}</span>
+      </button>
+      <button class="ch-nav-btn"
+              [class.ch-nav-btn--active]="activeView === 'behavior'"
+              (click)="navigateTo('behavior-check')"
+              *ngIf="useBehaviorFeature">
+        <i class="material-icons">emoji_events</i>
+        <span>{{'Behavior'|translate}}</span>
+      </button>
+      <button class="ch-nav-btn"
+              [class.ch-nav-btn--active]="activeView === 'scores'"
+              (click)="navigateTo('attendance-scores')"
+              *ngIf="useScoresFeature">
+        <i class="material-icons">grade</i>
+        <span>{{'Scores'|translate}}</span>
+      </button>
+    </div>
+
+    <span class="ch-flex-spacer"></span>
+
+    <!-- Period -->
+    <mat-form-field appearance="outline" class="ch-select-field ch-period-field" *ngIf="periods.length > 0">
+      <mat-label>{{'Period'|translate}}</mat-label>
+      <mat-select [value]="selectedPeriod" (selectionChange)="onPeriodChange($event.value)">
+        <mat-option *ngFor="let period of periods" [value]="period">{{ period }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <!-- Settings (cog) menu -->
+    <button mat-icon-button [matMenuTriggerFor]="cogMenu" class="ch-cog-btn"
+            aria-label="Settings and actions">
+      <mat-icon>settings</mat-icon>
+    </button>
+    <mat-menu #cogMenu="matMenu">
+      <button mat-menu-item [routerLink]="['/class-form/']" [queryParams]='classRegistrationParams'>
+        <mat-icon>add_circle_outline</mat-icon>
+        <span>{{'Add Class'|translate}}</span>
+      </button>
+      <button mat-menu-item [routerLink]="['/class-form/']"
+              [queryParams]="{curriculum: studentRegistrationCurriculum, classId: selectedClassId}"
+              *ngIf="isClassSelected">
+        <mat-icon>person_add</mat-icon>
+        <span>{{'Add Student'|translate}}</span>
+      </button>
+      <button mat-menu-item (click)="navigateTo('attendance-dashboard')"
+              *ngIf="isClassSelected && showAttendanceDashboard">
+        <mat-icon>summarize</mat-icon>
+        <span>{{'Attendance Dashboard'|translate}}</span>
+      </button>
+      <mat-divider></mat-divider>
+      <button mat-menu-item routerLink="/class-config">
+        <mat-icon>tune</mat-icon>
+        <span>{{'Settings'|translate}}</span>
+      </button>
+    </mat-menu>
+
+  </div>
+
+  <!-- Consistent subheader: page · date (when applicable) · class · subject -->
+  <div class="ch-subheader" *ngIf="isClassSelected">
+    <span class="ch-sub-page">{{ pageLabel | translate }}</span>
+
+    <ng-container *ngIf="showDate">
+      <span class="ch-sub-sep">·</span>
+      <button class="ch-sub-date" *ngIf="dateEditable; else staticDate" (click)="picker.open()"
+              aria-label="Change date">
+        <i class="material-icons">calendar_today</i>{{ reportLocaltime }}
+      </button>
+      <ng-template #staticDate>
+        <span class="ch-sub-date ch-sub-date--static">
+          <i class="material-icons">calendar_today</i>{{ reportLocaltime }}
+        </span>
+      </ng-template>
+    </ng-container>
+
+    <span class="ch-sub-spacer"></span>
+
+    <!-- Clickable breadcrumb: Class name › Subject. Tapping a chip opens the
+         listing for that level: class name → class listing; subject → subject listing. -->
+    <button class="ch-chip" *ngIf="selectedClassName" (click)="backToClass()"
+            aria-label="Change class">{{ selectedClassName }}</button>
+    <span class="ch-bc-sep" *ngIf="selectedClassName && selectedCurriculumLabel">›</span>
+    <button class="ch-chip ch-chip--subject" *ngIf="selectedCurriculumLabel" (click)="reopenSelector()"
+            aria-label="Change subject">{{ selectedCurriculumLabel }}</button>
+  </div>
+
+  <!-- Hidden datepicker (driven by the subheader date button on attendance) -->
+  <mat-form-field class="ch-date-picker-field" appearance="outline">
+    <input matInput [matDatepicker]="picker" [value]="reportDate" [max]="maxDate"
+           (dateChange)="onDateChange($event)" class="ch-date-input">
+    <mat-datepicker #picker></mat-datepicker>
+  </mat-form-field>
+</div>

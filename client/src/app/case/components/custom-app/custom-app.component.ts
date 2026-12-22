@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-custom-app',
   templateUrl: './custom-app.component.html',
   styleUrls: ['./custom-app.component.css']

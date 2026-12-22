@@ -1,17 +1,20 @@
-//@import "~@angular/material/prebuilt-themes/indigo-pink.css";
-@import '~@angular/material/theming';
+@use '@angular/material' as mat;
+@import '_tangy-app-variables.scss';
 
 // Override the checkbox label to wrap
 // https://github.com/angular/components/issues/8416
 .mat-checkbox-layout {
   white-space: normal !important;
 }
-@import '_tangy-app-variables.scss';
 
-@include mat-core();
+@include mat.core();
 
+$tangerine-app-theme: mat.m2-define-light-theme((
+  color: (
+    primary: $tangerine-app-primary,
+    accent: $tangerine-app-accent,
+    warn: $tangerine-app-warn,
+  )
+));
 
-$tangerine-app-theme: mat-light-theme($tangerine-app-primary, $tangerine-app-accent, $tangerine-app-warn);
-
-
-@include angular-material-theme($tangerine-app-theme);
+@include mat.all-component-themes($tangerine-app-theme);

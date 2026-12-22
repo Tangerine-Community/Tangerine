@@ -11,6 +11,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { AppConfigService } from "../shared/_services/app-config.service";
 import { TangyLoadingComponent } from './_components/tangy-loading/tangy-loading.component';
 import { BreadcrumbComponent } from './_components/breadcrumb/breadcrumb.component';
+import { HelpLinkComponent } from './_components/help-link/help-link.component';
 import { NgxPermissionsModule } from 'ngx-permissions';
 import { HasAPermissionDirective } from '../core/auth/_directives/has-a-permission.directive';
 import { HasSomePermissionsDirective } from '../core/auth/_directives/has-some-permissions.directive';
@@ -23,6 +24,7 @@ import { ProcessMonitorDialogComponent } from './_components/process-monitor-dia
 import { MatDialogModule } from '@angular/material/dialog';
 import {MatProgressBarModule} from "@angular/material/progress-bar";
 import { FormTitleFromInfoPipe } from '../pipes/format-form-title-from-info.pipe';
+import { AppDialogComponent } from './_components/app-dialog/app-dialog.component';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -48,24 +50,28 @@ import { FormTitleFromInfoPipe } from '../pipes/format-form-title-from-info.pipe
     MatSnackBarModule,
     TangyLoadingComponent,
     BreadcrumbComponent,
+    HelpLinkComponent,
     UnsanitizeHtmlPipe,
     FormTitleFromInfoPipe,
     NgxPermissionsModule,
     HasAPermissionDirective,
     HasSomePermissionsDirective,
     HasAllPermissionsDirective,
-    TranslateModule
+    TranslateModule,
+    AppDialogComponent
   ],
   declarations: [
     TangyLoadingComponent,
     UnsanitizeHtmlPipe,
     FormTitleFromInfoPipe,
     BreadcrumbComponent,
+    HelpLinkComponent,
     HasAPermissionDirective,
     HasSomePermissionsDirective,
     HasAllPermissionsDirective,
     DynamicTableComponent,
-    ProcessMonitorDialogComponent
+    ProcessMonitorDialogComponent,
+    AppDialogComponent
   ]
 })
 export class SharedModule { }

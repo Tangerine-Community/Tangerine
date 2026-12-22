@@ -9,10 +9,13 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { CasesService } from './../../services/cases.service';
 import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { CaseService } from '../../services/case.service';
-import { Route } from '@angular/compiler/src/core';
 import moment from 'moment';
 import { diffTemplate } from './diff-template';
 import { Marked } from '@ts-stack/markdown';
+import { escapeHtml } from 'src/app/shared/html-escape';
+
+// Issue text is written on a tablet. Marked's sanitize escapes raw HTML and drops javascript: links.
+const markdown = (text) => Marked.parse(String(text == null ? '' : text), Object.assign(Object.create(Object.getPrototypeOf(Marked.options)), Marked.options, { sanitize: true }))
 import {Conflict} from "../../classes/conflict.class";
 import { conflictTemplate } from './conflict-template';
 import { diffString, diff } from 'json-diff';
@@ -50,6 +53,7 @@ interface EventInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-issue',
   templateUrl: './issue.component.html',
   styleUrls: ['./issue.component.css']
@@ -79,7 +83,7 @@ export class IssueComponent implements OnInit {
   mergedMarkup: string;
   diffMergedMarkup: string;
   breadcrumbs:Array<Breadcrumb> = []
-  title = 'Issue'
+  title = _TRANSLATE('Issue')
   constructor(
     private caseService:CaseService,
     private userService:UserService,
@@ -89,7 +93,7 @@ export class IssueComponent implements OnInit {
   ) { }
 
   ngOnInit() {
-    let openIssueProcess = this.pm.start('issue-opening', "Opening issue...")
+    let openIssueProcess = this.pm.start('issue-opening', _TRANSLATE('Opening issue...'))
     this.route.params.subscribe(async params => {
       window['caseService'] = this.caseService
       this.issue = await this.caseService.getIssue(params.issueId)
@@ -130,15 +134,15 @@ export class IssueComponent implements OnInit {
           </style>
           ${event.type === IssueEventType.UpdateMeta ? `
             <h3>Label</h3>
-            ${Marked.parse(event.data.label)}
+            ${markdown(event.data.label)}
             <h3>Description</h3>
-            ${Marked.parse(event.data.description)}
+            ${markdown(event.data.description)}
             <h3>Send to Devices</h3>
             ${!event.data.sendToAllDevices && !event.data.sendToDeviceById ? `Do not send to devices.` : ''}
             ${event.data.sendToAllDevices ? `Send to all devices.` : ''}
-            ${event.data.sendToDeviceById ? `Send to Device by ID: ${event.data.sendToDeviceById}` : ''}
+            ${event.data.sendToDeviceById ? `Send to Device by ID: ${escapeHtml(event.data.sendToDeviceById)}` : ''}
           `: ``}
-        ${event.data && event.data.comment ? Marked.parse(event.data.comment) : ``}
+        ${event.data && event.data.comment ? markdown(event.data.comment) : ``}
          ${event.data && event.data.diff ? diffTemplate(event.data.diff) : ``}
         `
       }

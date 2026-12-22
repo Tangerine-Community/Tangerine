@@ -6,6 +6,7 @@ import { GroupsService } from '../services/groups.service';
 import { TangyErrorHandler } from '../../shared/_services/tangy-error-handler.service';
 
 @Component({
+  standalone: false,
   selector: 'app-group-location-list',
   templateUrl: './group-location-list.component.html',
   styleUrls: ['./group-location-list.component.css']
@@ -51,7 +52,7 @@ export class GroupLocationListComponent implements OnInit {
       ]
       this.ready = true
     } catch (error) {
-      this.errorHandler.handleError('Could Not Load Location List Data');
+      this.errorHandler.handleError(_TRANSLATE('Could Not Load Location List Data'));
     }
   }
 

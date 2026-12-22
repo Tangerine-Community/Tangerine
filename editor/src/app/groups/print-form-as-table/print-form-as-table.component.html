@@ -8,6 +8,27 @@
   mat-tab-header {
     display: none !important;
   }
+
+  /* The metadata table is wide (10 columns) — print it in landscape by default so all columns fit. */
+  @media print {
+    @page {
+      size: landscape;
+    }
+    /* Keep the wide table from clipping / spilling off the page. */
+    .tangy-content,
+    mat-card {
+      width: auto !important;
+      overflow: visible !important;
+    }
+    table {
+      width: 100% !important;
+      table-layout: fixed;
+      word-break: break-word;
+    }
+    .device-list-btn {
+      display: none !important;
+    }
+  }
 </style>
 <app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
 <div class="device-list-btn">
@@ -39,15 +60,15 @@
     <br>
     <div>
       <table class="tangy-full-width">
-        <th>Section ID</th>
-        <th>Variable Name</th>
-        <th>Prompt</th>
-        <th>Type</th>
-        <th>Hint Text</th>
-        <th>Options</th>
-        <th>Required</th>
-        <th>Disabled</th>
-        <th>Hidden</th>
+        <th>{{ 'Section ID' | translate }}</th>
+        <th>{{ 'Variable Name' | translate }}</th>
+        <th>{{ 'Prompt' | translate }}</th>
+        <th>{{ 'Type' | translate }}</th>
+        <th>{{ 'Hint Text' | translate }}</th>
+        <th>{{ 'Options' | translate }}</th>
+        <th>{{ 'Required' | translate }}</th>
+        <th>{{ 'Disabled' | translate }}</th>
+        <th>{{ 'Hidden' | translate }}</th>
         <th></th>
         <ng-container *ngFor="let section of meta?.items;let index= index">
           <tr *ngFor="let input of section.inputs">

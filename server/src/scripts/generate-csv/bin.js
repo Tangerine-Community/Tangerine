@@ -14,11 +14,11 @@ const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true),
 const CSV = require('comma-separated-values')
 const DB = require('../../db.js')
 const util = require('util');
-const exec = util.promisify(require('child_process').exec)
 const fs = require('fs')
 const writeFile = util.promisify(fs.writeFile);
-const readFile = util.promisify(fs.readFile);
 const log = require('tangy-log').log
+const { runBatch } = require('./batch.js')
+const { csvSafe } = require('../../util/csv-safe.js')
 
 const params = {
   dbName: process.argv[2],
@@ -71,19 +71,16 @@ async function go(state) {
     state.headersKeys = headersDoc.columnHeaders.map(header => header.key)
     state.headers.unshift('_id')
     state.groupConfigurationDoc = groupConfigurationDoc
-    const headersRow = new CSV([state.headers]).encode()
+    const headersRow = new CSV([state.headers.map(csvSafe)]).encode()
     await writeFile(state.outputPath, headersRow, 'utf-8')
     // Create initial state for batches.
     await writeFile(state.statePath, JSON.stringify(state), 'utf-8')
     //  Run batches.
     while (state.complete === false) {
       log.debug(`Run batch at skip of ${state.skip} at statePath: ${state.statePath}`)
-      const maxBuffer = 1024 * 1024 * 100; // 100MB
-      const response = await exec(`./batch.js '${state.statePath}'`, { maxBuffer });
-		
-      if (response.stderr) console.error(response.stderr)
-      if (process.env.NODE_ENV === 'development') console.log(response)
-      state = JSON.parse(await readFile(state.statePath))
+      state = await runBatch(state)
+      // The editor polls this file for progress and completion.
+      await writeFile(state.statePath, JSON.stringify(state), 'utf-8')
       await sleep(state.sleepTimeBetweenBatches)
     }
     process.exit()

@@ -8,6 +8,7 @@ import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { CaseManagementEditorService } from '../case-management-editor.service';
 
 @Component({
+  standalone: false,
   selector: 'app-create-event-form-definition',
   templateUrl: './create-event-form-definition.component.html',
   styleUrls: ['./create-event-form-definition.component.css']

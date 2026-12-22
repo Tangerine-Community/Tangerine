@@ -4,11 +4,12 @@ import { Case } from '../../classes/case.class';
 import { CaseEventDefinition } from '../../classes/case-event-definition.class';
 import { _TRANSLATE } from 'src/app/shared/translation-marker';
 import { DatePipe } from '@angular/common';
-import * as moment from 'moment'
+import moment from 'moment'
 import { CaseDefinition } from '../../classes/case-definition.class';
 import { CaseService } from '../../services/case.service';
 
 @Component({
+  standalone: false,
   selector: 'app-case-event-list-item',
   templateUrl: './case-event-list-item.component.html',
   styleUrls: ['./case-event-list-item.component.css']

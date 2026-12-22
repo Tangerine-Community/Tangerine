@@ -5,10 +5,12 @@ import { SearchDoc, SearchService } from 'src/app/shared/_services/search.servic
 import { UserService } from 'src/app/shared/_services/user.service';
 import { TangyFormsInfoService } from 'src/app/tangy-forms/tangy-forms-info-service';
 import { FormInfo } from 'src/app/tangy-forms/classes/form-info.class';
+import { unlistedFormIds } from 'src/app/tangy-forms/form-listing';
 import { Router } from '@angular/router';
 import { SearchBarcodeComponent } from './search-barcode/search-barcode.component';
 import { t } from 'tangy-form/util/t.js'
 import { v4 as UUID } from 'uuid';
+import { escapeSearchDocForMarkup } from './escape-search-doc';
 
 // @TODO Turn this into a service that gets this info from a hook.
 export const FORM_TYPES_INFO = [
@@ -39,6 +41,7 @@ class Queue {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-search',
   templateUrl: './search.component.html',
   styleUrls: ['./search.component.css']
@@ -99,7 +102,7 @@ export class SearchComponent implements OnInit {
     const ticket = this.searchQueue.getTicket()
     this.isLoading = true
     this.moreClickCount++
-    this.searchDocs = await this.searchService.search(this.username, this.searchString, this.resultsPerPage, this.resultsPerPage * this.moreClickCount)
+    this.searchDocs = this.listedOnly(await this.searchService.search(this.username, this.searchString, this.resultsPerPage, this.resultsPerPage * this.moreClickCount))
     let searchResultsMarkup = ``
     if (this.searchDocs.length < this.resultsPerPage) {
       this.thereIsMore = false
@@ -121,7 +124,7 @@ export class SearchComponent implements OnInit {
     this.thereIsMore = true 
     this.searchString = searchString
     this.searchResults.nativeElement.innerHTML = ""
-    this.searchDocs = await this.searchService.search(this.username, searchString, this.resultsPerPage, 0)
+    this.searchDocs = this.listedOnly(await this.searchService.search(this.username, searchString, this.resultsPerPage, 0))
     if (ticket !== this.searchQueue.activeTicket) return
     this.searchResults.nativeElement.innerHTML = ""
     if (ticket !== this.searchQueue.activeTicket) return
@@ -150,17 +153,28 @@ export class SearchComponent implements OnInit {
     this.didSearch$.next(true)
   }
 
+  // A form marked `listed: false` has no records in any list, search results included.
+  listedOnly(searchDocs: Array<SearchDoc>): Array<SearchDoc> {
+    const unlisted = unlistedFormIds(this.formsInfo);
+    return (searchDocs || []).filter(searchDoc => !unlisted.has(searchDoc.formId));
+  }
+
   templateSearchResult(searchDoc) {
     const formTypeInfo = this.formTypesInfo.find(formTypeInfo => formTypeInfo.id === searchDoc.formType)
     const formInfo = this.formsInfo.find(formInfo => formInfo.id === searchDoc.formId)
     const formId = formInfo.id
+    // The templates below are evaluated against searchDoc and land in innerHTML; its values may come
+    // from another device. Escape them first (audit run-3 #36).
+    searchDoc = escapeSearchDocForMarkup(searchDoc)
+    // The fallbacks name the value (`${searchDoc._id}`), never splice it into the eval source: a
+    // backtick in a synced _id would otherwise end the template literal and run as code.
     return `
       <div class="icon-list-item search-result" open-link="${eval(`\`${formTypeInfo.resumeFormResponseLinkTemplate}\``)}">
         <mwc-icon slot="item-icon">${eval(`\`${formTypeInfo.iconTemplate}\``)}</mwc-icon>
         <div>
-          <div> ${eval(`\`${formInfo.searchSettings.primaryTemplate ? formInfo.searchSettings.primaryTemplate : searchDoc._id}\``)}</div>
+          <div> ${eval(`\`${formInfo.searchSettings.primaryTemplate ? formInfo.searchSettings.primaryTemplate : '${searchDoc._id}'}\``)}</div>
           <div secondary>
-          ${eval(`\`${formInfo.searchSettings.secondaryTemplate ? formInfo.searchSettings.secondaryTemplate : formInfo.title}\``)}
+          ${eval(`\`${formInfo.searchSettings.secondaryTemplate ? formInfo.searchSettings.secondaryTemplate : '${formInfo.title}'}\``)}
           </div>
         </div>
       </div>

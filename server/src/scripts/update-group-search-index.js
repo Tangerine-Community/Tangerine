@@ -2,6 +2,7 @@
 
 const fs = require('fs-extra')
 const DB = require('../db.js')
+const { getOrNull } = require('../util/couch-docs.js')
 
 const updateGroupSearchIndex = async function (GROUP_ID) {
   console.log('')
@@ -57,22 +58,26 @@ const updateGroupSearchIndex = async function (GROUP_ID) {
       }
     }
   }
+  // Only a 404 means "no design doc yet". Any other read failure must not fall through to a put
+  // without _rev (CouchDB answers 409); report it so the CLI exits non-zero.
   let existingSearchDoc = null
   try {
-    existingSearchDoc = await db.get('_design/search')
-    updatedSearchDoc['_rev'] = existingSearchDoc._rev
-  } 
-  catch (e) {
-    console.error("Error while updating search docs. Message: " + e)
+    existingSearchDoc = await getOrNull(db, '_design/search')
+    if (existingSearchDoc) updatedSearchDoc['_rev'] = existingSearchDoc._rev
+  } catch (e) {
+    console.error(`Could not read _design/search for group ${GROUP_ID}: ${e && (e.message || e)}`)
+    return false
   }
   try {
-    if (!existingSearchDoc || (existingSearchDoc && existingSearchDoc.views.search.map !== updatedSearchDoc.views.search.map)) {
+    if (!existingSearchDoc || existingSearchDoc.views.search.map !== updatedSearchDoc.views.search.map) {
       console.log(`Created or updated search index for group ${GROUP_ID}`)
       await db.put(updatedSearchDoc)
     }
   } catch (e) {
     console.error("Error while updating (via put) search design doc. Message: " + JSON.stringify(e))
+    return false
   }
+  return true
 }
 
 /*
@@ -87,6 +92,8 @@ if (process.argv[2] === '--help') {
 if (process.argv[1].includes('update-group-search-index')) {
   const GROUP_ID = process.argv[2]
   updateGroupSearchIndex(GROUP_ID)
+    .then(ok => { if (!ok) process.exitCode = 1 })
+    .catch(e => { console.error(e); process.exitCode = 1 })
 }
 
 /*

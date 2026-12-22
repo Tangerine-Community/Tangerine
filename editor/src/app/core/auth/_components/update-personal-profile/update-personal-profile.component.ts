@@ -9,6 +9,7 @@ import {ServerConfigService} from "../../../../shared/_services/server-config.se
 import {HttpClient} from "@angular/common/http";
 
 @Component({
+  standalone: false,
   selector: 'app-update-personal-profile',
   templateUrl: './update-personal-profile.component.html',
   styleUrls: ['./update-personal-profile.component.css']

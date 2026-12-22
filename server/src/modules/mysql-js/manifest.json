@@ -1,0 +1,17 @@
+{
+  "id": "mysql-js",
+  "version": null,
+  "type": "system",
+  "runtime": "hooks",
+  "requires": {
+    "core": "*"
+  },
+  "provides": [],
+  "uses": [],
+  "description": "Copies every group's responses into a MySQL database, one table per form, for analysts working in SQL, Power BI, Tableau or R.",
+  "kind": "system",
+  "name": "MySQL export",
+  "needs": "Add mysql-js to T_MODULES and set up a MySQL server (T_USE_MYSQL_CONTAINER=true or your own), then run ./start.sh.",
+  "where": "Outside the editor, in MySQL",
+  "help": "mysql-export"
+}

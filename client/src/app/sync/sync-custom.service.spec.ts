@@ -76,10 +76,10 @@ describe('SyncCustomService', () => {
       ]
     })
     // Get fresh injected instances.
-    httpClient = TestBed.get(HttpClient);
-    httpTestingController = TestBed.get(HttpTestingController);
-    userService = TestBed.get(UserService);
-    syncCustomService = TestBed.get(SyncCustomService)
+    httpClient = TestBed.inject(HttpClient);
+    httpTestingController = TestBed.inject(HttpTestingController);
+    userService = TestBed.inject(UserService);
+    syncCustomService = TestBed.inject(SyncCustomService)
     // Initialize to install docs.
     await userService.initialize()
     await userService.install()

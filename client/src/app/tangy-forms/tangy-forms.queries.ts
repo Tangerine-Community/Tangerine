@@ -1,7 +1,7 @@
-// Stub emit function to please TS.
-const emit = (key, value) => {
-  return true;
-}
+// Ambient only. Must NOT be a real `const`: esbuild minifies the name (e.g. to `Rc`)
+// and the map functions below are stored via `.toString()`, so the renamed identifier
+// leaks into the stored view and throws `ReferenceError` when PouchDB runs the map.
+declare const emit: (key: any, value?: any) => any;
 
 export const TangyFormsQueries = {
   responsesByFormId: {
@@ -26,9 +26,11 @@ export const TangyFormsQueries = {
       }
     }.toString()
   },
+  // Every unfinished response, uploaded or not: the Incomplete Forms list. The upload queue reads
+  // the separate `_design/responsesUnLockedAndNotUploaded` in tangy-forms.docs.ts.
   responsesUnLockedAndNotUploaded: {
     map: function (doc) {
-      if (doc.collection === 'TangyFormResponse' && doc.complete === false && (!doc.uploadDatetime || doc.uploadDatetime < doc.tangerineModifiedOn)) {
+      if (doc.collection === 'TangyFormResponse' && doc.complete === false) {
         emit(doc.form.id, true)
       }
     }.toString()
@@ -53,6 +55,7 @@ export const TangyFormsQueries = {
     map: function (doc) {
       if (doc.hasOwnProperty('collection') && doc.collection === 'TangyFormResponse') {
         if (doc.form.id === 'user-profile' || doc.form.id === 'reports') return
+        if (!Array.isArray(doc.items)) return
         let inputs = [];
         doc.items.forEach(item => inputs = [...inputs, ...item.inputs])
         let location = inputs.find(input => (input.tagName === 'TANGY-LOCATION') ? true : false)
@@ -69,6 +72,7 @@ export const TangyFormsQueries = {
     map: function (doc) {
       if (doc.hasOwnProperty('collection') && doc.collection === 'TangyFormResponse') {
         if (doc.form.id === 'user-profile' || doc.form.id === 'reports') return
+        if (!Array.isArray(doc.items)) return
         // @TODO Take into account timezone.
         const startDatetime = new Date(doc.startUnixtime);
         let inputs = [];

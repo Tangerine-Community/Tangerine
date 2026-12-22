@@ -37,28 +37,43 @@ export class UpdateService {
    * Sync Protocol 1
    */
 
+  // Each account keeps its own index (`atUpdateIndex-<account _id>`): one device-wide index let the
+  // first account's pass mark the tablet done, so every other account re-ran only the last update.
+  // The account _id, not the username, because a username alias can be renamed.
+  private userIndexKey(accountId: string) {
+    return `atUpdateIndex-${accountId}`
+  }
+
+  private async sp1_accounts() {
+    return (await this.userService.getAllUsers()).filter(account => account.hasOwnProperty('username'))
+  }
+
   async sp1_updateRequired() {
-    const response = await this.userService.usersDb.allDocs({ include_docs: true });
-    // Note the use of mapping by doc.username but falling back to doc._id. That's because
-    // an app may be updating from a time when _id was the username.
-    const usernames = response
-      .rows
-      .map(row => row.doc)
-      .filter(doc => doc._id.substr(0,7) !== '_design' )
-      .map(doc => doc.username ? doc.username : doc._id);
-    for (const username of usernames) {
-      let atUpdateIndex = await this.variableService.get('atUpdateIndex');
-      if (!atUpdateIndex) {
-        const userDb = await this.userService.getUserDatabase(username);
-        atUpdateIndex = await this.migrateInfodoc(userDb, atUpdateIndex);
-      }
-      const finalUpdateIndex = updates.length - 1;
-      if (finalUpdateIndex !== atUpdateIndex) {
+    const finalUpdateIndex = updates.length - 1;
+    for (const account of await this.sp1_accounts()) {
+      const userDb = await this.userService.getUserDatabase(account.username);
+      // Bounds check rather than `!==`: an atUpdateIndex that is out of range for
+      // this build (downgrade / cross-build data copy) has no updates left to
+      // apply and must not force-navigate to /update (which then crashes).
+      if (Number(await this.sp1_startIndex(account._id, userDb)) < finalUpdateIndex) {
         return true
-      } else {
-        return false
       }
     }
+    return false
+  }
+
+  // An account with no index of its own yet starts from the device-wide index it was tracked by before
+  // (or, older still, its user database's info doc).
+  private async sp1_startIndex(accountId: string, userDb) {
+    const own = accountId ? await this.variableService.get(this.userIndexKey(accountId)) : undefined
+    if (own !== undefined && own !== null) {
+      return own
+    }
+    let atUpdateIndex = await this.variableService.get('atUpdateIndex');
+    if (!atUpdateIndex) {
+      atUpdateIndex = await this.migrateInfodoc(userDb, atUpdateIndex);
+    }
+    return atUpdateIndex
   }
 
   private async migrateInfodoc(userDb: UserDatabase, atUpdateIndex) {
@@ -77,25 +92,36 @@ export class UpdateService {
   }
 
   async sp1_processUpdates() {
-    const usernames = await this.userService.getUsernames();
     const appConfig = await this.appConfigService.getAppConfig()
-    for (const username of usernames) {
-      const userDb = await this.userService.getUserDatabase(username);
-      await this.sp1_processUpdatesForUser(userDb.db, appConfig)
+    for (const account of await this.sp1_accounts()) {
+      const userDb = await this.userService.getUserDatabase(account.username);
+      await this.sp1_processUpdatesForUser(userDb.db, appConfig, account._id)
     }
+    // The device-wide index is now only the starting point for an account that has no index of its
+    // own; every account in this pass has one. If any account's update threw above, this line is not
+    // reached and that account resumes from its own index next launch.
+    await this.variableService.set('atUpdateIndex', updates.length - 1)
   }
 
-  async sp1_processUpdatesForUser(userDb, appConfig) {
+  async sp1_processUpdatesForUser(userDb, appConfig, accountId?: string) {
     let totalUpdatesApplied = 0
-    let atUpdateIndex = await this.variableService.get('atUpdateIndex');
-    if (!atUpdateIndex) {
-      atUpdateIndex = await this.migrateInfodoc(userDb, atUpdateIndex);
-    }
+    // No account id (legacy callers): the device-wide index, as before.
+    const indexKey = accountId ? this.userIndexKey(accountId) : 'atUpdateIndex'
+    let atUpdateIndex = await this.sp1_startIndex(accountId, userDb);
 
+    // Coerce and bounds-check the stored index: an out-of-range value (downgrade, cross-build copy)
+    // would make the loop read an undefined update and crash on every launch.
+    atUpdateIndex = Number(atUpdateIndex);
     const finalUpdateIndex = updates.length - 1;
-    if (finalUpdateIndex !== atUpdateIndex) {
+    if (!Number.isInteger(atUpdateIndex) || atUpdateIndex > finalUpdateIndex) {
+      // Nothing left to apply for this build; normalise the stored index so we
+      // neither loop out of bounds nor force-navigate to /update next launch.
+      await this.variableService.set(indexKey, finalUpdateIndex);
+      return;
+    }
+    if (atUpdateIndex < finalUpdateIndex) {
       let requiresViewsRefresh = false;
-      while (finalUpdateIndex !== atUpdateIndex) {
+      while (atUpdateIndex < finalUpdateIndex) {
         this.status$.next(_TRANSLATE(`Applying Update: ${totalUpdatesApplied+1}`))
         if (updates[atUpdateIndex+1].requiresViewsUpdate) {
           requiresViewsRefresh = true;
@@ -107,12 +133,12 @@ export class UpdateService {
         await updates[atUpdateIndex+1].script(userDb, appConfig, this.userService, this.variableService, this.syncService, this.status$);
         totalUpdatesApplied++;
         atUpdateIndex++;
+        // Recorded after each update, so a failure resumes at the update that failed.
+        await this.variableService.set(indexKey, atUpdateIndex);
         if (requiresViewsRefresh) {
           await this.userService.updateAllDefaultUserDocs()
         }
       }
-      atUpdateIndex--;
-      await this.variableService.set('atUpdateIndex', atUpdateIndex);
     }
   }
 
@@ -231,9 +257,9 @@ export class UpdateService {
   async runCustomUpdatesAfter(customUpdates) {
     this.status$.next(_TRANSLATE(`Applying Custom Update after Main Updates. `))
     // TODO capture output of script and pass up to the component
-    eval(`(() => {${customUpdates}})()`).then(function() {
-      this.status$.next(_TRANSLATE(`Finished Custom Update after Main Updates. `))
-      console.log("done");
-    });
+    // Wrap in an async IIFE and await it (mirrors runCustomUpdatesBefore) so the
+    // script fully completes before the component marks the update done.
+    await eval("(async () => {" + customUpdates + "})()")
+    this.status$.next(_TRANSLATE(`Finished Custom Update after Main Updates. `))
   }
 }

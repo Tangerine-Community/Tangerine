@@ -1,45 +1,35 @@
-App Update
-----------------------------------------------------------------------------------------------
+# App update
 
-The app update in Tangerine can bring up new content or updates. to your forms but it can also update the version of the app you are currently using. 
+An update can bring new or changed forms and a new version of the app. Your administrator publishes
+updates; the tablet installs them.
 
-To check which version of the app you are on go to the top right menu and select About. When you scroll down you will see the Device Information section. The most important information here is the Version Tag. In the example below the version tag is: 2022-06-16-14-21-15
+## When an update is available
 
-If the default tag is used it will be in a similar format, where you see the date and time of the release. Ask your supervisor for the correct version tag to make sure you are running the right forms. 
+When the tablet is online and a new release is published, the app shows **Update Available**. The
+app checks about every 30 minutes. Sync your data first if you have not already, then:
 
-You can also see the build channel below. This indicates if you are running a Live or a Test release
+- Tap **Update Now** to install the update.
+- Tap **Delay 30 minutes** to finish your work first. An update icon stays in the top bar until you
+  update; tap it to install.
 
-<img src="../media/update1.png" width="570">
+<img src="../media/update-prompt.png" alt="The Update Available message" width="300">
 
+<img src="../media/header-sync-update.png" alt="The update icon in the top bar, at the right of the sync icon" width="300">
 
-To update the app you have to find the Check for Updates link in the top right menu. Make sure you are connected to the network and tap the Check for updates link.
+## Check for an update yourself
 
-<img src="../media/update2.png" width="570">
+1. Connect to the internet and sync your data.
+2. Open the **⋮** menu and tap **Check for Update**.
+3. Confirm "Would you like to update? We recommend syncing data before you do."
+4. The app reloads and shows "Please log in to complete the update." Tap **Login** and log in.
 
+<img src="../media/update-login.png" alt="Please log in to complete the update" width="300">
 
+You log in again after every update. If no new release was published, nothing changes.
 
+## Which version am I on?
 
-After you tap the Check for updates link you will receive a pop up message. This message asks you to confirm that you want to perform the check for updates. Clicking OK will continue with the check and will update the app. Clicking Cancel will cancel the update.
-
-Tap OK to continue:
-
-
-
-<img src="../media/update3.png" width="570">
-
-
-
-
-After the update has been downloaded you will come back to a similar screen. Tap Continue to apply any pending actions.
-
-
-<img src="../media/update4.png" width="570">
-
-
-
-You will now be logged out of the app and have to log back in. Every time you do an update you'd have to log in to the app again. After the update go to the About page and verify that the Version tag has changed.
-
-You can see below that my version tag is now: 2022-06-24-14-10-00. If your version tag didn't change there was no update available to be installed. Updates can be pushed only by users with access to the backend. 
-
-
-<img src="../media/update5.png" width="570">
+Open **Settings** from the **⋮** menu. The **Device Info** card shows the **Build Channel** (live or
+test release), the **Tangerine Version** and the **Version Tag**. The version tag is the date and time of
+the release, unless your administrator chose a name. Ask your supervisor which version tag you should
+have.

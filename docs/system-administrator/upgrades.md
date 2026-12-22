@@ -1,78 +1,72 @@
 # Upgrades
 
-## Implementing Upgrades
+## Upgrade scripts run by themselves
 
-There are two ways to implement upgrades to Tangerine configuration or databases that cannot be automatically upgraded:
-- via a shell script, runnable via `docker exec -it tangerine /tangerine/server/src/upgrade/v3.9.0.js`
-- adding to the updates.ts array. This will run automatically when the client app starts if a new version was deployed.
+Since v3.50.1 the server runs its own upgrade scripts when it starts, before it accepts requests. You run one by hand only when it failed. A release can also have other steps that you must always run by hand: they are at the top of that version in `CHANGELOG.md`.
 
-## Upgrading a server
+- Each script runs **once**. A script that has run is recorded and is skipped at later starts.
+- Scripts run in version order, each as its own process.
+- A script that was already applied by an earlier manual run is detected and recorded, not run again.
+- A script that takes longer than 15 minutes is stopped and logged as failed. On a site with many groups this can happen to a healthy script: run it by hand. Set `T_UPGRADE_TIMEOUT_MINUTES` to change this.
+- A failing script does not stop the server. The later scripts still run.
 
-You must run each version's server image before running its upgrade. for example, if you are upgrading from v3.6.4 to v3.13.0, follow these steps:
+For the steps to take around an upgrade (backup, disk space, start), see [Server upgrade instructions](./upgrade-instructions.md). Always read the release notes in `CHANGELOG.md` for steps that apply to your version.
 
-```
-git clone https://github.com/Tangerine-Community/Tangerine.git
-cd Tangerine
-git fetch origin
-git checkout v3.6.4
-cp config.defaults.sh config.sh
-# configure T_HOST_NAME, T_PROTOCOL (https), and T_MODULES (csv)
-./start.sh v3.6.4
-docker exec -it tangerine reporting-cache-clear
-git checkout v3.7.1
-./start.sh v3.7.1
-docker exec tangerine translations-update
-git checkout v3.8.0
-./start.sh v3.8.0
-docker exec -it tangerine /tangerine/server/src/upgrade/v3.8.0.js
-git checkout v3.8.1
-mv config.sh config.sh_backup
-cp config.defaults.sh config.sh
-# To edit both files in vim you would run...
-vim -O config.sh config.sh_backup
-# No upgrade script for this relese.
-git checkout v3.9.0
-./start.sh v3.9.0
-docker exec -it tangerine /tangerine/server/src/upgrade/v3.9.0.js
-git checkout v3.10.0
-./start.sh v3.10.0
-docker exec -it tangerine /tangerine/server/src/upgrade/v3.10.0.js
-git checkout v3.11.0
-./start.sh v3.11.0
-docker exec -it tangerine /tangerine/server/src/upgrade/v3.11.0.js
-# There was a bug in 3.11.0 that causes a blank screen in earlier APK's
-# It is resolved in v3.12.
-git checkout v3.12.0
-./start.sh v3.12.0
-# Run upgrade
-docker exec -it tangerine reporting-cache-clear 
-git checkout v3.13.0
-./start.sh v3.13.0
-docker exec -it tangerine reporting-cache-clear 
-docker exec -it tangerine /tangerine/server/src/upgrade/v3.13.0.js
-# Remove previous Tangerine version's Docker images.
-docker rmi tangerine/tangerine:v3.6.4
-docker rmi tangerine/tangerine:v3.8.0
-docker rmi tangerine/tangerine:v3.8.1
-docker rmi tangerine/tangerine:v3.9.0
-docker rmi tangerine/tangerine:v3.10.0
-docker rmi tangerine/tangerine:v3.11.0
-docker rmi tangerine/tangerine:v3.13.0
+## See what ran
+
+```bash
+docker logs tangerine 2>&1 | grep '\[upgrade\]'
 ```
 
-## Limits to Upgrades
+Each script logs `running`, then `done in N s`. The start ends with a summary such as `[upgrade] 1 ran, 2 detected as already run`.
 
-Read the instructions in the CHANGELOG.md. 
+What has run is stored in the `_local/tangerine-upgrades` document of the `groups` database:
 
-If testing a pre-v3.8 APK, it will fail to run on v3.8 or higher due to lack of newer Cordova plugins. 
+```bash
+docker exec -w /tangerine/server tangerine node -e "new (require('./src/db.js'))('groups').get('_local/tangerine-upgrades').then(d => console.log(JSON.stringify(d.ran, null, 1)))"
+```
 
-## Update tips
+## Retry a failed script
 
-Be aware that sync-protocol 2 uses a shared database; therefore, you don't want to do the same update whenever a different user logs in. 
+A failure is logged as `[upgrade] FAIL <script>`. The summary line then ends with `FAILED: <script>`.
 
-The `requiresViewsRefresh` property will update All Default User Docs, which may place too much load on the tablet when it re-indexes those views. 
+1. Read the script's output just above the FAIL line and fix the cause.
+2. Restart the server. A script that failed is not recorded, so it runs again at the next start.
 
-The following code checks for that scenario and show how to update a single view:
+```bash
+docker restart tangerine
+```
+
+You can also run one script by hand. Upgrade scripts are safe to run again, and a script run by hand has no time limit. A run by hand is not recorded, so the script runs once more at the next start.
+
+```bash
+docker exec -it tangerine node /tangerine/server/src/upgrade/<script>
+```
+
+## Upgrades from before v3.50.1
+
+Scripts older than v3.50.1 are not run at start. If you upgrade from an older release, follow the release notes in `CHANGELOG.md` for each version and upgrade one release at a time.
+
+## Limits to upgrades
+
+If testing a pre-v3.8 APK, it will fail to run on v3.8 or higher due to lack of newer Cordova plugins.
+
+## For developers
+
+### Writing a server upgrade script
+
+- Add `server/src/upgrade/vX.Y.Z.js`. The runner picks up files with this name pattern. A release candidate re-run is named `vX.Y.Z-<tag>.js` and runs right after `vX.Y.Z.js`.
+- The script must not ask questions and must be safe to run again.
+- Exit with code 0 only when every step worked. Any other exit code counts as a failure, and the script runs again at the next start.
+- To skip a script that a site may already have had applied by hand, add a detector in `server/src/upgrade/run-pending-upgrades.js`.
+
+### Client updates
+
+A change that each tablet must apply to its own data goes in the `updates.ts` array (`client/src/app/core/update/update/updates.ts`). It runs when the app starts after a new version was deployed.
+
+Be aware that sync-protocol 2 uses a shared database, so do not repeat the same update whenever a different user logs in. The `requiresViewsUpdate` property updates all default user docs, which may put too much load on the tablet when it re-indexes those views.
+
+The following code checks for that scenario and shows how to update a single view:
 
 ```
   {
@@ -85,6 +79,5 @@ The following code checks for that scenario and show how to update a single view
       await userDb.query('responsesUnLockedAndNotUploaded')
       localStorage.setItem('ran-update-v3.9.0', 'true')
     }
+  }
 ```
-
-

@@ -49,3 +49,88 @@ a.faux-anchor {
   margin-left: 10px;
   width: 120px;
 }
+
+/* MDC mat-list-item clips content to one line; let each item grow so the left-side label is not cut off. */
+.tangy-location-list ::ng-deep .mat-mdc-list-item {
+  height: auto;
+}
+.tangy-location-list ::ng-deep .mat-mdc-list-item .mdc-list-item__content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  overflow: visible;
+  padding: 6px 0;
+}
+
+/* Warning as an amber banner instead of red text. */
+.warn-banner {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: #FFF4E0;
+  color: #7A4A00;
+  border: 1px solid #FDB913;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin: 12px 15px;
+  font-size: 13px;
+}
+
+/* CSV mapping: one card per level, two per row, Sync Setup card headers. */
+.mapping {
+  padding: 0 15px 30px;
+}
+.mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .mapping-grid { grid-template-columns: 1fr; }
+}
+.mapping mat-card {
+  overflow: hidden;
+}
+.mapping mat-card-header {
+  background: var(--primary-color-lighter);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.mapping mat-card-title,
+.mapping mat-card-subtitle {
+  color: var(--accent-text-color);
+}
+.map-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.map-table th,
+.map-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  vertical-align: middle;
+}
+.map-table th {
+  color: #6D6E71;
+  font-weight: 500;
+}
+.map-table td:first-child {
+  width: 35%;
+}
+.map-select {
+  width: 100%;
+  margin-bottom: -1.25em;
+}
+.mapping-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.orange.mat-mdc-raised-button:not([disabled]) {
+  background-color: var(--accent-color);
+  color: var(--accent-text-color);
+}

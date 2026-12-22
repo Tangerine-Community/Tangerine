@@ -33,7 +33,7 @@ Connect the tablet to the pc with a USB cable. Use Android File transfer or Sams
 
 ![restore-files-listing](./assets/restore-files-listing.jpg )
 
-Install the Tangerine app on the tablet.  DO NOT do the initial device setup (language selection/enter admin password/etc); instead, press the "Restore Backup" button to start the restore process. 
+Install the Tangerine app on the tablet. On the first screen (language selection), do not register; press the "Restore Backup" button instead to start the restore process.
 
 ![Home restore button](./assets/home-restore-button.jpg )
 

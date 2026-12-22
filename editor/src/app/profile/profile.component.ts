@@ -6,6 +6,7 @@ import {DatePipe} from '@angular/common';
 
 
 @Component({
+  standalone: false,
     selector: 'my-profile',
     templateUrl: './profile.component.html',
     styleUrls: ['./profile.component.css', './material.min.css'],

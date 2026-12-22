@@ -6,8 +6,9 @@ import {GroupsService} from "../services/groups.service";
 import {HttpClient} from "@angular/common/http";
 import { Loc } from 'tangy-form/util/loc.js';
 import * as qrcode from 'qrcode-generator-es6';
-import * as moment from 'moment'
+import moment from 'moment'
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { qrSvgPath, locationLabelIndex, locationDescription } from './device-sheet-render';
 
 interface LocationNode {
   level:string
@@ -24,6 +25,7 @@ interface DeviceInfo {
   desc:string
 }
 @Component({
+  standalone: false,
   selector: 'app-group-device-sheet',
   templateUrl: './group-device-sheet.component.html',
   styleUrls: ['./group-device-sheet.component.css']
@@ -62,6 +64,9 @@ export class GroupDeviceSheetComponent implements OnInit {
     })
   }
 
+  trackByIndex(index: number) { return index }
+  trackByDeviceId(index: number, device: any) { return (device && device._id) || index }
+
   async listDevices() {
     const devices = (await this.groupDevicesService.list(this.groupId)).filter(device => !device.claimed)
     if (devices.length ===0) {
@@ -84,6 +89,9 @@ export class GroupDeviceSheetComponent implements OnInit {
           }
         ]
       }, [])
+    // Indexed once for the whole sheet. This used to be an `Array.find` over the entire flat
+    // location list, run twice for every level on every device.
+    const locationIndex = locationLabelIndex(this.flatLocationList ? this.flatLocationList.locations : [])
     this.deviceInfos = devices
       .sort(function (a, b) {
         return !a.registeredOn ? -1 : !b.registeredOn ? 1 : b.registeredOn - a.registeredOn;
@@ -101,10 +109,13 @@ export class GroupDeviceSheetComponent implements OnInit {
         const qr = new qrcode.default(0, 'H')
         qr.addData(`{"id":"${device._id}","token":"${device.token}"}`)
         qr.make()
-        const qrCode = qr.createSvgTag({cellSize:500, margin:0,cellColor:(c, r) =>''})
+        // One <path> rather than one <rect> per dark module — see device-sheet-render.ts. This is a
+        // print sheet, so every device is in the DOM at once and the per-code node count is the
+        // whole cost.
+        const qrCode = qrSvgPath(qr.getModuleCount(), (r, c) => qr.isDark(r, c))
         let svg:SafeHtml;
         svg = this.sanitizer.bypassSecurityTrustHtml(qrCode);
-        const loc =  device.assignedLocation.value ? device.assignedLocation.value.map(value => `<b>${value.level}</b>: ${this.flatLocationList.locations.find(node => node.id === value.value).label}`).join('<br>') : ''
+        const loc = locationDescription(locationIndex, device.assignedLocation.value)
         const description = `<p>${this.group.label}</p><p>${device._id.substr(0,6)}</p><p>${loc}</p>`
         return <DeviceInfo>{
           ...device,

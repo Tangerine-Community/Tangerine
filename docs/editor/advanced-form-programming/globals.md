@@ -12,7 +12,7 @@ this.window.T = {
       user: userService,
       lockBox: lockBoxService,
       syncing: syncingService,
-      syncCouchdbService: syncCouchdbService, 
+      syncCouchdbService: syncCouchdbService,
       sync: syncService,
       appConfig: appConfigService,
       update: updateService,
@@ -28,9 +28,25 @@ this.window.T = {
       variable: variableService,
       classForm: classFormService,
       classDashboard: dashboardService,
-      translate: window['t']
+      teach: teachApiService,
+      coach: coachApiService,
+      activityService: activityService,
+      translate: window['t'],
+      dateLocale: () => dateLocale(document.documentElement.lang),
+      SetHeaderText: (text) => ...
     }
 ```
+
+!!! warning "Legacy"
+    `T.case`, `T.cases` and `T.caseDefinition` belong to the case module, which is legacy, temporarily not maintained, to be upgraded soon.
+
+| Member | What it is |
+|---|---|
+| `T.teach` | The Teach facade: classes, students, attendance and reports for custom Teach apps. See [Facades](../../developer/facades.md) and [Teach](teach.md). |
+| `T.coach` | The Coach facade. Present on every device and inert unless a group's content calls it; the module is gated by `coachProperties` in `app-config.json`. See [Facades](../../developer/facades.md). |
+| `T.activityService` | The recent activity list: `getActivity()` returns the ids of recently saved responses, newest first, for forms set to be indexed in search; `saveActivity(doc)` records one. |
+| `T.dateLocale()` | The locale to format dates in, from the Tangerine language of the page; `undefined` means the tablet locale. See [Translations](translations.md#dates). |
+| `T.SetHeaderText(text)` | Sets the text in the app header. |
 
 Additional T properties may be added in other parts of the Tangerine codebase. 
 
@@ -49,6 +65,9 @@ When writing queries or organizing the javascript logic to fetch the results, us
 
 `T.form.Get(doc, 'consent')`
 
+
+!!! warning "Legacy"
+    Event variables belong to the case module, which is legacy, temporarily not maintained, to be upgraded soon.
 
 ```javascript
 // 3 ingredients are needed to set an Event Variable.

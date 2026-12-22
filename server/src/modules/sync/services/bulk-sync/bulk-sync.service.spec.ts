@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BulkSyncService } from './bulk-sync.service';
 import {GroupDeviceService} from "../../../../shared/services/group-device/group-device.service";
-import {HttpService} from "@nestjs/common";
+import { HttpService } from '@nestjs/axios';
 
 class MockHttpService { }
 

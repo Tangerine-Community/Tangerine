@@ -9,6 +9,7 @@ import { TangyErrorHandler } from '../../shared/_services/tangy-error-handler.se
 import {Breadcrumb} from '../../shared/_components/breadcrumb/breadcrumb.component';
 import { UserService } from 'src/app/core/auth/_services/user.service';
 @Component({
+  standalone: false,
   selector: 'app-add-user',
   templateUrl: './add-user.component.html',
   styleUrls: ['./add-user.component.css']
@@ -99,6 +100,7 @@ export class AddUserComponent implements OnInit, AfterContentInit, AfterViewInit
       this.router.navigate([`groups/${this.group}`]);
     } catch (error) {
       console.log(error);
+      this.errorHandler.handleError(_TRANSLATE('Could not add user to group.'));
     }
   }
 }

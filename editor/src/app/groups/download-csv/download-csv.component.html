@@ -19,7 +19,7 @@
         </mat-form-field>
         <mat-checkbox name="excludePII"  [(ngModel)]="excludePII">{{'Exclude PII?'|translate}}
         </mat-checkbox>
-        <paper-button class="button" (click)="process()">submit</paper-button>
+        <paper-button class="button" (click)="process()">{{'submit'|translate}}</paper-button>
       </div>
     </form>
   </div>
@@ -32,13 +32,13 @@
     <p>{{'Start Time'|translate}}: {{result.startTime|date:'medium'}}</p>
     <p>{{'Progress'|translate}}: {{result.skip}}</p>
     <div *ngIf="isDownloadComplete">
-      <a target="_blank" href="{{downloadUrl}}"><paper-button class="button download" >{{'download'|translate}}</paper-button></a>
+      <a target="_blank" href="{{downloadUrl}}" (click)="authenticationService.guardDownload($event)"><paper-button class="button download" >{{'download'|translate}}</paper-button></a>
     </div>
   </div>
   <div *ngIf="selectedMonth === '*' && processing && result && nothingToDownload === true" class="tangy-full-width">
-    There are no form responses for this form.
+    {{'There are no form responses for this form.'|translate}}
   </div>
   <div *ngIf="selectedMonth !== '*' && processing && result && nothingToDownload === true" class="tangy-full-width">
-    There are no form responses for this form in the month and year that you selected.
+    {{'There are no form responses for this form in the month and year that you selected.'|translate}}
   </div>
 </div>

@@ -1,15 +1,13 @@
 /* You can add global styles to this file, and also import other style files */
-@import "~@angular/material/prebuilt-themes/indigo-pink.css";
 
 /* This is a suggestion found at https://theinfogrid.com/tech/developers/angular/material-icons-angular-5/ */
 .material-icons {
   vertical-align: middle;
 }
 
-@import '~material-design-icons-iconfont/dist/material-design-icons.css';
+@import 'material-design-icons-iconfont/dist/material-design-icons.css';
 /* TODO: I'm not sure this is having any affect */
 @import './_tangy-app-variables.scss';
-@import "./tangerine-theme.scss";
 
 html {
 
@@ -25,12 +23,18 @@ html {
   /* Text color to use when text overlays on primary color. */
   --primary-text-color-overlay: #FFF;
 
-  /* Secondary color for used for bringing attention to something */
-  --accent-color: #f26f10;
+  /* Secondary color for drawing attention. !important: tangy-form's paper-styles theme
+     sets a pink --accent-color at :root, which would otherwise win. */
+  --accent-color: #f26f10 !important;
   /* Another secondary color to use when an object is close to something with secondary color. */
-  --accent-color-dark: #cc5500;
+  --accent-color-dark: #cc5500 !important;
   /* Text color to use when text overlays on secondary color. */
-  --accent-text-color: #FFF;
+  --accent-text-color: #FFF !important;
+
+  /* Material Web Components (mwc/mdc) theme — tangy-form buttons fall back to
+     these; without them MWC uses its defaults (secondary = pink #FF4081). */
+  --mdc-theme-primary: #3c5b8d !important;
+  --mdc-theme-secondary: #f26f10 !important;
 
   /* Tangy Form variables */
   --error-color: #ff0000;
@@ -93,6 +97,10 @@ button.tangy-froms-margin-left{
 #icon {
   display: block;
 }
+
+/* The background-recording badge (tangy-form) sits just below the header strip, at the content's top margin. */
+:root { --tangy-recording-badge-top: 64px; }
+@media screen and (max-width: 600px) { :root { --tangy-recording-badge-top: 56px; } }
 
 .tangerine-app-content{
     /* min-height: 100vh; */
@@ -320,24 +328,7 @@ div.more {
     --paper-input-container-shared-input-style_-_line-height: 1.2rem;
   }
 
-  /*
-   * Custom Icon List Item component
-   *
-   * Example:
-
-      <div class="icon-list-item">
-        <mwc-icon slot="item-icon">arrow_forward</mwc-icon>
-        <div>
-          <div>
-            foo
-          </div>
-          <div secondary>
-            bar
-          </div>
-        </div>
-      </div>
-
-   */
+  /* Custom Icon List Item component: .icon-list-item with an mwc-icon[slot=item-icon] and a primary + [secondary] div. */
   .icon-list-item {
     display: flex;
     flex-direction: row;

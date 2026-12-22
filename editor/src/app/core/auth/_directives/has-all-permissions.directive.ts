@@ -1,6 +1,7 @@
 import { Directive, Input, AfterViewInit, TemplateRef, ViewContainerRef, OnInit } from '@angular/core';
 import { AuthenticationService } from '../_services/authentication.service';
 @Directive({
+  standalone: false,
   selector: '[appHasAllPermissions]'
 })
 export class HasAllPermissionsDirective implements OnInit {

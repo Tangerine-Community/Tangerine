@@ -5,6 +5,7 @@ import { TangyErrorHandler } from '../../shared/_services/tangy-error-handler.se
 import { _TRANSLATE } from '../../shared/_services/translation-marker';
 
 @Component({
+  standalone: false,
   selector: 'app-release-dat',
   templateUrl: './release-dat.component.html',
   styleUrls: ['./release-dat.component.css']

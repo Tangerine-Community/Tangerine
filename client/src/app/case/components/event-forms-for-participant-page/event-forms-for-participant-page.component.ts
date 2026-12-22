@@ -2,6 +2,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Component, OnInit } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-event-forms-for-participant-page',
   templateUrl: './event-forms-for-participant-page.component.html',
   styleUrls: ['./event-forms-for-participant-page.component.css']

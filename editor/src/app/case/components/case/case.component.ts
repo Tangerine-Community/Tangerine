@@ -2,7 +2,7 @@ import {Component, AfterContentInit, ChangeDetectorRef} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CaseService } from '../../services/case.service'
 import { CaseEventDefinition } from '../../classes/case-event-definition.class';
-import * as moment from 'moment';
+import moment from 'moment';
 import { CaseEvent } from '../../classes/case-event.class';
 import {Issue} from "../../classes/issue.class";
 import {GroupIssuesService} from "../../../groups/services/group-issues.service";
@@ -10,6 +10,7 @@ import axios from "axios";
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
 import { AuthenticationService } from 'src/app/core/auth/_services/authentication.service';
 import {ProcessMonitorService} from "../../../shared/_services/process-monitor.service";
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 class CaseEventInfo {
   caseEvents:Array<CaseEvent>;
@@ -17,6 +18,7 @@ class CaseEventInfo {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-case',
   templateUrl: './case.component.html',
   styleUrls: ['./case.component.css']
@@ -51,7 +53,8 @@ export class CaseComponent implements AfterContentInit {
     private ref: ChangeDetectorRef,
     authenticationService: AuthenticationService,
     private groupIssuesService:GroupIssuesService,
-    private processMonitorService: ProcessMonitorService
+    private processMonitorService: ProcessMonitorService,
+    private appDialog: AppDialogService
   ) {
     ref.detach()
     this.window = window
@@ -61,7 +64,7 @@ export class CaseComponent implements AfterContentInit {
   }
 
   async ngAfterContentInit() {
-    const process = this.processMonitorService.start('caseOpen', 'Opening Case...')
+    const process = this.processMonitorService.start('caseOpen', _TRANSLATE('Opening Case...'))
     this.groupId = window.location.pathname.split('/')[2]
     this.caseId = window.location.hash.split('/')[2]
     await this.loadCaseInstanceInfo(true)
@@ -161,8 +164,7 @@ export class CaseComponent implements AfterContentInit {
       const conflicts = []
       if (conflictRevisionIds) {
         for (const conflictRevisionId of conflictRevisionIds) {
-          const token = localStorage.getItem('token');
-          const conflictRevisionDoc = (<any>await axios.get(`/group-responses/readRev/${this.groupId}/${caseId}/${conflictRevisionId}`, {headers: {authorization: token}})).data
+          const conflictRevisionDoc = (<any>await axios.get(`/group-responses/readRev/${this.groupId}/${caseId}/${conflictRevisionId}`)).data
           conflicts.push(conflictRevisionDoc)
         }
       }
@@ -222,10 +224,10 @@ export class CaseComponent implements AfterContentInit {
     }
   }
   async onRestore(event) {
-    const restoreConfirmed = confirm(_TRANSLATE('Restore this event?'));
+    const restoreConfirmed = await this.appDialog.confirm(_TRANSLATE('Restore this event?'));
     if (restoreConfirmed) {
       if (event.restored) {
-        alert("Already restored.")
+        await this.appDialog.alert(_TRANSLATE('Already restored.'))
       } else {
         console.log("Before: this.caseService.case.events length: " + this.caseService.case.events.length)
         this.caseService.case.events.push(event)
@@ -253,10 +255,10 @@ export class CaseComponent implements AfterContentInit {
   }
 
   async onUnarchiveEvent(event) {
-    const restoreConfirmed = confirm(_TRANSLATE('Unarchive this event?'));
+    const restoreConfirmed = await this.appDialog.confirm(_TRANSLATE('Unarchive this event?'));
     if (restoreConfirmed) {
       if (event.restored) {
-        alert("Already unarchived.")
+        await this.appDialog.alert(_TRANSLATE('Already unarchived.'))
       } else {
         await this.caseService.unarchiveCaseEvent(event.id)
 
@@ -283,9 +285,9 @@ export class CaseComponent implements AfterContentInit {
   }
 
   async archive() {
-    const confirmation = confirm(_TRANSLATE('Are you sure you want to archive this case?'))
+    const confirmation = await this.appDialog.confirm(_TRANSLATE('Are you sure you want to archive this case?'))
     if (confirmation) {
-      this.process = this.processMonitorService.start('archiving a case', 'Archiving a case.')
+      this.process = this.processMonitorService.start('archiving a case', _TRANSLATE('Archiving a case.'))
       await this.caseService.archive()
       this.processMonitorService.stop(this.process.id)
 
@@ -295,9 +297,9 @@ export class CaseComponent implements AfterContentInit {
   }
 
   async unarchive() {
-    const confirmation = confirm(_TRANSLATE('Are you sure you want to unarchive this case?'))
+    const confirmation = await this.appDialog.confirm(_TRANSLATE('Are you sure you want to unarchive this case?'))
     if (confirmation) {
-      this.process = this.processMonitorService.start('unarchiving a case', 'Un-archiving a case.')
+      this.process = this.processMonitorService.start('unarchiving a case', _TRANSLATE('Un-archiving a case.'))
       await this.caseService.unarchive()
       this.processMonitorService.stop(this.process.id)
 
@@ -308,11 +310,11 @@ export class CaseComponent implements AfterContentInit {
   }
 
   async delete() {
-    const confirmDelete = confirm(
+    const confirmDelete = await this.appDialog.confirm(
       _TRANSLATE('Are you sure you want to delete this case? You will not be able to undo the operation')
     );
     if (confirmDelete) {
-      this.process = this.processMonitorService.start('deleting a case', 'Deleting a case.')
+      this.process = this.processMonitorService.start('deleting a case', _TRANSLATE('Deleting a case.'))
       await this.caseService.delete()
       this.processMonitorService.stop(this.process.id)
 
@@ -322,7 +324,7 @@ export class CaseComponent implements AfterContentInit {
   }
 
   async onCaseEventArchive(caseEventId) {
-    const confirmArchive = confirm(
+    const confirmArchive = await this.appDialog.confirm(
       _TRANSLATE('Are you sure you want to archive this event?')
       );
     if (confirmArchive) {
@@ -334,7 +336,7 @@ export class CaseComponent implements AfterContentInit {
   }
 
   async onCaseEventUnarchive(caseEventId) {
-    const confirmArchive = confirm(
+    const confirmArchive = await this.appDialog.confirm(
       _TRANSLATE('Are you sure you want to unarchive this event?')
       );
     if (confirmArchive) {

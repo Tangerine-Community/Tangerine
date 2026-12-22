@@ -1,5 +1,3 @@
-@import './_tangy-app-variables.scss';
-
 body {
   background-color: var(--document-background-color); // for the splash screen
 }
@@ -218,6 +216,24 @@ mat-card-content > * {
   border: 1px solid #ebebeb;
   box-shadow: rgba(0, 0, 0, 0.14902) 0px 1px 1px 0px,
     rgba(0, 0, 0, 0.09804) 0px 1px 2px 0px;
+}
+
+/* Sync screens opt out of the legacy `mat-card-content > *` boxing above, via higher specificity (.wrapper mat-card-content > *). */
+.sync-setup,
+.sync-hub,
+.sync-scope,
+.improved-devices,
+.levels-screen,
+.mapping,
+.modules-page {
+  mat-card-content > * {
+    width: auto;
+    margin: 0 0 16px;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
 }
 
 .group {

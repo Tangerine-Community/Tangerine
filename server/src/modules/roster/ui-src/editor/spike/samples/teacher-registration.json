@@ -1,0 +1,287 @@
+
+{
+  "_id": "template",
+   "collection": "TangyFormResponse",
+  "form": {
+    "id": "user-profile",
+    "sequenceOrderMap": "1",
+    "linearMode": true,
+    "hideClosedItems": true
+  },
+  "items": [
+    {
+      "id": "item1",
+      "title": "Teacher Profile",
+      "customScoringLogic": "",
+      "summary": false,
+      "fullscreen": false,
+      "fullscreenNavAlign": "top",
+      "fullscreenEnabled": false,
+      "hideButtons": true,
+      "hideBackButton": true,
+      "hideNavIcons": false,
+      "hideNavLabels": false,
+      "rightToLeft": false,
+      "hideNextButton": true,
+      "showCompleteButton": true,
+      "inputs": [
+        
+        {
+          "name": "first_name",
+          "private": false,
+          "label": "Jina la Kwanza",
+          "innerLabel": "",
+          "placeholder": "",
+          "hintText": "",
+          "type": "text",
+          "required": true,
+          "disabled": false,
+          "hidden": false,
+          "skipped": false,
+          "invalid": false,
+          "hasWarning": false,
+          "hasDiscrepancy": false,
+          "incomplete": true,
+          "value": "",
+          "min": "",
+          "max": "",
+          "questionNumber": "",
+          "errorText": "",
+          "allowedPattern": "",
+          "errorMessage": "",
+          "warnText": "",
+          "discrepancyText": "",
+          "identifier": false,
+          "tagName": "TANGY-INPUT"
+        },
+        {
+          "name": "last_name",
+          "private": false,
+          "label": "Jina la pili",
+          "innerLabel": "",
+          "placeholder": "",
+          "hintText": "",
+          "type": "text",
+          "required": true,
+          "disabled": false,
+          "hidden": false,
+          "skipped": false,
+          "invalid": false,
+          "hasWarning": false,
+          "hasDiscrepancy": false,
+          "incomplete": true,
+          "value": "",
+          "min": "",
+          "max": "",
+          "questionNumber": "",
+          "errorText": "",
+          "allowedPattern": "",
+          "errorMessage": "",
+          "warnText": "",
+          "discrepancyText": "",
+          "identifier": false,
+          "tagName": "TANGY-INPUT"
+        },
+        
+
+        {
+          "hideButtons": false,
+          "hideHelpText": false,
+          "name": "gender",
+          "value": [
+            {
+              "hideButton": false,
+              "name": "1",
+              "label": "",
+              "required": false,
+              "disabled": false,
+              "invalid": false,
+              "incomplete": true,
+              "hintText": "",
+              "hidden": false,
+              "skipped": false,
+              "value": "",
+              "identifier": false,
+              "tagName": "TANGY-RADIO-BUTTON"
+            },
+           
+
+            {
+              "hideButton": false,
+              "name": "0",
+              "label": "",
+              "required": false,
+              "disabled": false,
+              "invalid": false,
+              "incomplete": true,
+              "hintText": "",
+              "hidden": false,
+              "skipped": false,
+              "value": "",
+              "identifier": false,
+              "tagName": "TANGY-RADIO-BUTTON"
+            }
+          ],
+          "hintText": "",
+          "required": true,
+          "label": "Sex",
+          "disabled": false,
+          "hasWarning": false,
+          "hasDiscrepancy": false,
+          "hidden": false,
+          "skipped": false,
+          "invalid": false,
+          "incomplete": true,
+          "columns": 0,
+          "noMargin": false,
+          "questionNumber": "",
+          "warnText": "",
+          "discrepancyText": "",
+          "identifier": false,
+          "tagName": "TANGY-RADIO-BUTTONS"
+        },
+
+        {
+          "name": "teacher_no",
+          "private": false,
+          "label": "TSCNo",
+          "innerLabel": "",
+          "placeholder": "",
+          "hintText": "",
+          "type": "text",
+          "required": true,
+          "disabled": false,
+          "hidden": false,
+          "skipped": false,
+          "invalid": false,
+          "hasWarning": false,
+          "hasDiscrepancy": false,
+          "incomplete": true,
+          "value": "",
+          "min": "",
+          "max": "",
+          "questionNumber": "",
+          "errorText": "",
+          "allowedPattern": "",
+          "errorMessage": "",
+          "warnText": "",
+          "discrepancyText": "",
+          "identifier": false,
+          "tagName": "TANGY-INPUT"
+        },
+
+        {
+          "name": "teacher_id",
+          "private": false,
+          "label": "Teacher id",
+          "innerLabel": "",
+          "placeholder": "",
+          "hintText": "",
+          "type": "text",
+          "required": true,
+          "disabled": true,
+          "hidden": false,
+          "skipped": false,
+          "invalid": false,
+          "hasWarning": false,
+          "hasDiscrepancy": false,
+          "incomplete": true,
+          "value": "",
+          "min": "",
+          "max": "",
+          "questionNumber": "",
+          "errorText": "",
+          "allowedPattern": "",
+          "errorMessage": "",
+          "warnText": "",
+          "discrepancyText": "",
+          "identifier": false,
+          "tagName": "TANGY-INPUT"
+        },
+ 
+       
+        {
+          "name": "location",
+          "hintText": "",
+          "errorText": "",
+          "warnText": "",
+          "discrepancyText": "",
+          "value": [
+            {
+              "level": "Region",
+              "value": "",
+              "label": ""
+            },
+            {
+              "level": "District",
+              "value": "",
+              "label": ""
+            },
+            {
+              "level": "Ward",
+              "value": "",
+              "label": ""
+            },
+            {
+              "level": "School",
+              "value": "",
+              "label": ""
+            }
+          ],
+          "required": true,
+          "invalid": false,
+          "hasWarning": false,
+          "hasDiscrepancy": false,
+          "showMetaData": false,
+          "locationSrc": "./assets/location-list.json",
+          "showLevels": "",
+          "hidden": false,
+          "skipped": false,
+          "disabled": false,
+          "filterBy": "",
+          "filterByGlobal": false,
+          "identifier": false,
+          "tagName": "TANGY-LOCATION"
+        },
+        
+        {
+          "name": "userProfileId",
+          "value": ""
+        },
+        {
+          "name": "tabletUserName",
+          "value": "Import"
+        }
+      ],
+      "open": true,
+      "incomplete": false,
+      "disabled": false,
+      "hidden": false,
+      "locked": false,
+      "isDirty": false,
+      "firstOpenTime": 1708953933037,
+      "tagName": "TANGY-FORM-ITEM"
+    }
+  ],
+  "complete": false,
+  "hasUnlocked": false,
+  "focusIndex": 0,
+  "nextFocusIndex": 1,
+  "previousFocusIndex": -1,
+  "startDatetime": "2/26/2024, 2:25:32 PM",
+  "startUnixtime": 1708953932147,
+  "uploadDatetime": 1708954047788,
+  "location": {
+    
+  },
+  "type": "response",
+  "tangerineModifiedByUserId": "2db5436a-c711-4c5c-8339-a0767c074586",
+  "tangerineModifiedOn": 1708953960280,
+  "buildId": "34919b1f-5ab6-47eb-8e0a-1731cd4c2a30",
+  "groupId": "group-f0cae519-bb1a-4cad-b36a-cc7948048ca4",
+  "buildChannel": "live",
+  "lastModified": 1708953960280,
+  "lastSaveUnixtime": 1708953960279,
+  "tangerineModifiedByDeviceId": "",
+  "deviceId": ""
+}

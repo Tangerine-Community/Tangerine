@@ -1,0 +1,17 @@
+{
+  "name": "tangerine-apk",
+  "displayName": "Tangerine",
+  "version": "0.0.1",
+  "description": "Mobile data collection system.",
+  "main": "index.js",
+  "author": "Tangerine dream team",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "cordova-android": "13.0.0"
+  },
+  "cordova": {
+    "platforms": [
+      "android"
+    ]
+  }
+}

@@ -1,37 +1,80 @@
-<mat-card>
-  <div class="selectedClassLabel">{{'Behavior'|translate}}<br/>{{getClassTitle(selectedClass)}} <ng-container *ngIf="!ignoreCurriculumsForTracking">: {{curriculum?.label}} </ng-container>: {{reportLocaltime}}</div>
-  <div class="tableHintLabel">
-    <mat-label>{{'Tap the link to complete the student behavior form'|translate}}</mat-label>
-  </div>
-  <div class="table-wrapper">
-    <table class="dashboard-table">
-      <thead>
-        <tr>
-          <th>{{'Student'|translate}}</th>
-          <th>{{'Behavior'|translate}}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let student of studentBehaviorList">
-          <td (click)="$event ? selectStudentName(student) : null" class="student-name"> {{student["student_name"]}} {{student["student_surname"]}} </td>
-          <ng-container *ngIf="student['behavior'] !==undefined; else elseBlock">
-              <td [ngClass]="{'mediocre' : student['behavior']['internalPercentage'] && (student['behavior']['internalPercentage'] !== null || student['behavior']['internalPercentage'] !== undefined) && student['behavior']['internalPercentage'] < behaviorPrimaryThreshold, 
-          'great' : student['behavior']['internalPercentage'] >= behaviorPrimaryThreshold, 
-          'good' : student['behavior']['internalPercentage'] < behaviorPrimaryThreshold && student['behavior']['internalPercentage'] >= behaviorSecondaryThreshold,
-          'white' : student['behavior']['internalPercentage'] === null || student['behavior']['internalPercentage'] === undefined,
-          'number-cell': true,
-          'centered': true}" (click)="$event ? selectStudentFormResults(student,'form-internal-behaviour',$event) : null">
-              {{student['behavior']['internalPercentage']}}%
-          </td>
-            </ng-container>
+<app-class-header [activeView]="'behavior'"
+                  (wizardStateChanged)="wizardActive = $event"
+                  (classChanged)="onSelectionChanged()"
+                  (curriculumChanged)="onSelectionChanged()">
+</app-class-header>
+
+<div class="cm-home" *ngIf="!wizardActive">
+  <section class="cm-panel">
+
+    <div class="ch-hint">
+      <i class="material-icons">info_outline</i>
+      <span>{{'Tap the student card to complete the behavior form'|translate}}</span>
+    </div>
+
+    <!-- Student behavior cards -->
+    <div class="cm-list">
+      <div class="cm-card ch-behavior-card" *ngFor="let student of filteredBehaviorList"
+           (click)="student['behavior'] !== undefined ? selectStudentFormResults(student,'form-internal-behaviour',$event) : selectStudentForm(student,'form-internal-behaviour')">
+
+        <span class="cm-card__icon cm-card__icon--student"
+              (click)="$event.stopPropagation(); selectStudentName(student)">
+          <i class="material-icons">person</i>
+        </span>
+
+        <span class="cm-card__body">
+          <span class="cm-card__title">{{student["student_name"]}} {{student["student_surname"]}}</span>
           
-          <ng-template #elseBlock>
-            <td (click)="$event ? selectStudentForm(student,'form-internal-behaviour') : null" class="student-behavior">{{'New Form'|translate}}</td>    
-          </ng-template>
-        </tr>
-      </tbody>
-    </table>
-    <span><p class="mat-h3"
-             *ngIf="studentBehaviorList?.length === 0">{{'No Students currently registered.'|translate}}</p></span>
-  </div>
-</mat-card>
+          <!-- 30-day History Bar for Behavior -->
+          <div class="ch-history-container" *ngIf="studentHistoryMap[student.id] as hist">
+            <div class="ch-history-bar">
+              <div class="ch-history-dot" *ngFor="let status of hist.statusList"
+                   [ngClass]="{
+                     'ch-dot--present': status === 'great',
+                     'ch-dot--late': status === 'good',
+                     'ch-dot--absent': status === 'mediocre',
+                     'ch-dot--grey': status === 'grey'
+                   }">
+              </div>
+            </div>
+            <!-- Overall circle indicator -->
+            <span class="ch-overall-circle"
+                  [ngClass]="{
+                    'ch-circle--great': hist.overallPercentage >= behaviorPrimaryThreshold,
+                    'ch-circle--good': hist.overallPercentage < behaviorPrimaryThreshold && hist.overallPercentage >= behaviorSecondaryThreshold,
+                    'ch-circle--mediocre': hist.overallPercentage < behaviorSecondaryThreshold
+                  }">
+              {{hist.overallPercentage}}%
+            </span>
+          </div>
+        </span>
+
+        <!-- Behavior score / New form button -->
+        <ng-container *ngIf="student['behavior'] !== undefined; else newFormBlock">
+          <span class="ch-behavior-score"
+                [ngClass]="{
+                  'ch-score--great': student['behavior']['internalPercentage'] >= behaviorPrimaryThreshold,
+                  'ch-score--good': student['behavior']['internalPercentage'] < behaviorPrimaryThreshold && student['behavior']['internalPercentage'] >= behaviorSecondaryThreshold,
+                  'ch-score--mediocre': student['behavior']['internalPercentage'] < behaviorSecondaryThreshold && student['behavior']['internalPercentage'] !== null && student['behavior']['internalPercentage'] !== undefined
+                }">
+            {{student['behavior']['internalPercentage']}}%
+          </span>
+        </ng-container>
+        <ng-template #newFormBlock>
+          <button class="ch-new-form-btn">
+            <i class="material-icons">add_circle_outline</i>
+            <span>{{'New'|translate}}</span>
+          </button>
+        </ng-template>
+
+        <i class="material-icons cm-card__chevron">chevron_right</i>
+      </div>
+
+      <div class="cm-empty" *ngIf="filteredBehaviorList?.length === 0">
+        <i class="material-icons">people_outline</i>
+        <span>{{'No Students currently registered.'|translate}}</span>
+      </div>
+    </div>
+
+  </section>
+</div>

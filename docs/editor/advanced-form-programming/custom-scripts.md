@@ -5,7 +5,7 @@ Tangerine offers several places to insert custom script
 
 - Form level - the form's on-change, on-open, on-submit, and on-resubmit events can be used to manipulate the input, load other libraries, fonts or custom functions.
 - Section level - like form level events, we can use the section level on-change and on-open events to call custom code
-- custom-scripts.js - this file on the file system, is defined per group, and can be used to insert custom code. All functions defined here are available to the form and section events. 
+- custom-scripts.js - this file on the file system, is defined per group, and can be used to insert custom code. All functions defined here are available to the form and section events. In a [content set](content-sets.md) version 2.1, `client/custom-scripts.js` is the compiled bundle: webpack builds it from the content set's sources and it is not committed. 
 - before-custom-updates.js - this file on the file system, is defined per group, and can be used to insert custom code which executes before an app update
 - after-custom-updates.js - this file on the file system, is defined per group, and can be used to insert custom code which execute after an app update
 

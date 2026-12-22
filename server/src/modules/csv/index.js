@@ -1,12 +1,17 @@
+// A background recording resumed more often than this is not a real recording.
+const MAX_RECORDING_PARTS = 100
 const DB = require('../../db.js')
+const teachFlatten = require('../../reporting-teach-flatten')
 const log = require('tangy-log').log
 const clog = require('tangy-log').clog
 const groupReportingViews = require(`./views.js`)
-const moment = require('moment')
+const { exportDatetime } = require('../../util/export-date.js')
 const path = require('path')
+const identifiers = require('../../reporting-identifiers.js')
 const tangyModules = require('../index.js')()
 const createGroupDatabase = require('../../create-group-database.js')
-const groupsList = require('/tangerine/server/src/groups-list.js')
+const groupsList = require('../../groups-list.js')
+const { isNotFound } = require('../../util/couch-docs.js')
 
 async function insertGroupReportingViews(groupName) {
   let designDoc = Object.assign({}, groupReportingViews)
@@ -70,23 +75,52 @@ module.exports = {
             if (processedResult.formId !== 'user-profile') {
               processedResult = await attachUserProfile(processedResult, REPORTING_DB, sourceDb)
             }
-            // @TODO Ensure design docs are in the database.
-            await saveFormInfo(processedResult, REPORTING_DB);
-            await saveFlatFormResponse(processedResult, REPORTING_DB);
-            // Index the view now.
-            await REPORTING_DB.query('tangy-reporting/resultsByGroupFormId', {limit: 0})
 
-            // Sanitizing the data:
-            // Repeat the flattening in order to deliver sanitized (non-PII) output
-            flatResponse = await generateFlatResponse(doc, true, groupId);
-            // Process the flatResponse
-            processedResult = flatResponse
-            // Don't add user-profile to the sanitized db
-            // @TODO Ensure design docs are in the database.
-            await saveFormInfo(processedResult, SANITIZED_DB);
-            await saveFlatFormResponse(processedResult, SANITIZED_DB);
-            // Index the view now.
-            await SANITIZED_DB.query('tangy-reporting/resultsByGroupFormId', {limit: 0})
+            const teachListName = teachFlatten.getTeachListName(processedResult.type)
+            if (teachListName && Array.isArray(processedResult[teachListName])) {
+              // Teach register: explode into per-student docs (export-ready). Each child is fully
+              // joined with sr_ columns; the CSV serializer just reads them. Delete the register's
+              // prior children first so a student later removed from the register doesn't orphan.
+              const children = await explodeTeachRegister(processedResult, teachListName, sourceDb, groupId, false)
+              await deleteReportingChildren(REPORTING_DB, processedResult._id)
+              for (const child of children) {
+                await saveFormInfo(child, REPORTING_DB);
+                await saveFlatFormResponse(child, REPORTING_DB);
+              }
+              await REPORTING_DB.query('tangy-reporting/resultsByGroupFormId', {limit: 0})
+
+              // Sanitized pass: same explode but WITHOUT descriptive PII (only FKs + measurements).
+              const sanitizedFlat = await generateFlatResponse(doc, true, groupId);
+              const sanitizedChildren = await explodeTeachRegister(sanitizedFlat, teachListName, sourceDb, groupId, true)
+              await deleteReportingChildren(SANITIZED_DB, sanitizedFlat._id)
+              for (const child of sanitizedChildren) {
+                await saveFormInfo(child, SANITIZED_DB);
+                await saveFlatFormResponse(child, SANITIZED_DB);
+              }
+              await SANITIZED_DB.query('tangy-reporting/resultsByGroupFormId', {limit: 0})
+            } else {
+              // @TODO Ensure design docs are in the database.
+              await saveFormInfo(processedResult, REPORTING_DB);
+              await saveFlatFormResponse(processedResult, REPORTING_DB);
+              // Index the view now.
+              await REPORTING_DB.query('tangy-reporting/resultsByGroupFormId', {limit: 0})
+
+              // Sanitizing the data:
+              // Repeat the flattening in order to deliver sanitized (non-PII) output
+              flatResponse = await generateFlatResponse(doc, true, groupId);
+              // Process the flatResponse
+              processedResult = flatResponse
+              // The collector's profile is joined here too, so a sanitized row still says who
+              // collected it; attachUserProfile drops the profile's PII columns in this pass.
+              if (processedResult.formId !== 'user-profile') {
+                processedResult = await attachUserProfile(processedResult, SANITIZED_DB, sourceDb, true)
+              }
+              // @TODO Ensure design docs are in the database.
+              await saveFormInfo(processedResult, SANITIZED_DB);
+              await saveFlatFormResponse(processedResult, SANITIZED_DB);
+              // Index the view now.
+              await SANITIZED_DB.query('tangy-reporting/resultsByGroupFormId', {limit: 0})
+            }
           }
           if (doc.type === 'case') {
             let numInf = getItemValue(doc, 'numinf')
@@ -225,9 +259,14 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
   if (formResponse.form.id === '') {
     formResponse.form.id = 'blank'
   }
+  // Legacy teach registers have only `timestamp`; fall back to it for start/end so the datetimes derive correctly.
+  if (formResponse.type === 'attendance' || formResponse.type === 'behavior' || formResponse.type === 'scores') {
+    if (!formResponse.startUnixtime && formResponse.timestamp) { formResponse.startUnixtime = formResponse.timestamp }
+    if (!formResponse.endUnixtime && formResponse.timestamp) { formResponse.endUnixtime = formResponse.timestamp }
+  }
   const cycleSequencesReplacer = new RegExp('\n', 'g')
-  const startDatetime = moment(formResponse.startUnixtime).format('yyyy-MM-DD hh:mm:ss') || ''
-  const endDatetime = moment(formResponse.endUnixtime).format('yyyy-MM-DD hh:mm:ss') || ''
+  const startDatetime = exportDatetime(formResponse.startUnixtime)
+  const endDatetime = exportDatetime(formResponse.endUnixtime)
   flatFormResponse = {
     _id: formResponse._id,
     formId: formResponse.form.id,
@@ -253,17 +292,24 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
       eventId: formResponse.eventId,
       eventFormId: formResponse.eventFormId,
       participantId: formResponse.participantId || ''
+    } : {},
+    // A Teach re-sit of one section: the child's main record it re-sits, and which section.
+    ...formResponse.repeatOf ? {
+      repeatOf: formResponse.repeatOf,
+      repeatSection: formResponse.repeatSection || ''
     } : {}
   };
   if (formResponse.type === 'attendance' || formResponse.type === 'behavior' || formResponse.type === 'scores') {
     // log.info(`Saving flatFormResponse for type ${formResponse.type} `)
-    flatFormResponse['timestamp'] = formResponse.timestamp
+    // `timestamp` intentionally NOT emitted — superseded by startUnixtime/endUnixtime (+ their
+    // startDatetime/endDatetime, already set for all docs above). reportDate stays the day key.
     flatFormResponse['classId'] = formResponse.classId
     flatFormResponse['grade'] = formResponse.grade
     flatFormResponse['period'] = formResponse.period
     flatFormResponse['schoolName'] = formResponse.schoolName
     flatFormResponse['schoolYear'] = formResponse.schoolYear
     flatFormResponse['reportDate'] = formResponse.reportDate
+    flatFormResponse['curriculumId'] = formResponse.curriculumId
     flatFormResponse['type'] = formResponse.type
     if (formResponse.type === 'attendance') {
       flatFormResponse['attendanceList'] = formResponse.attendanceList
@@ -288,8 +334,14 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
     } else if (formResponse.type === 'scores') {
       flatFormResponse['scoreList'] = formResponse.scoreList
     }
+    Object.entries(teachFlatten.registerFields(formResponse)).forEach(([k, v]) => {
+      if (!(k in flatFormResponse)) { flatFormResponse[k] = v }
+    })
   }
   
+  // The form DEFINITIONS say which inputs are PII; the stored flag alone misses records saved
+  // before an input was marked. See reporting-identifiers.js.
+  const identifierNames = sanitized ? await identifiers.identifierNamesOrNull(groupId, log) : []
   let formID = formResponse.form.id;
   for (let item of formResponse.items) {
     flatFormResponse[`${item.id}_firstOpenTime`]= item.firstOpenTime? item.firstOpenTime:''
@@ -297,7 +349,7 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
     for (let input of item.inputs) {
       let sanitize = false;
       if (sanitized) {
-        if (input.identifier) {
+        if (identifiers.isIdentifierInput(input, identifierNames)) {
           sanitize = true
         }
       }
@@ -369,19 +421,29 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
           )
         } else if (input.tagName === 'TANGY-SIGNATURE') {
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}`, input.value
-              ? `${process.env.T_PROTOCOL}://${process.env.T_HOST_NAME}/app/${groupId}/response-variable-value/${formResponse._id}/${input.name}`
+              ? `${process.env.T_PROTOCOL}://${process.env.T_HOST_NAME}/group-responses/variable/${groupId}/${formResponse._id}/${input.name}`
               : ""
           )         
         } else if (input.tagName === 'TANGY-PHOTO-CAPTURE') {
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}`, input.value
-              ? `${process.env.T_PROTOCOL}://${process.env.T_HOST_NAME}/app/${groupId}/response-variable-value/${formResponse._id}/${input.name}`
+              ? `${process.env.T_PROTOCOL}://${process.env.T_HOST_NAME}/group-responses/variable/${groupId}/${formResponse._id}/${input.name}`
               : ""
           )         
         } else if (input.tagName === 'TANGY-VIDEO-CAPTURE') {
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}`, input.value
-              ? `${process.env.T_PROTOCOL}://${process.env.T_HOST_NAME}/app/${groupId}/response-variable-value/${formResponse._id}/${input.name}`
+              ? `${process.env.T_PROTOCOL}://${process.env.T_HOST_NAME}/group-responses/variable/${groupId}/${formResponse._id}/${input.name}`
               : ""
           )
+        } else if (input.tagName === 'TANGY-AUDIO-RECORDING') {
+          // A background recording resumed N times is N files: this column is part 1, <name>_p2 ... the rest.
+          // recordingPart counts as answered: responses saved before the answer was set have parts but no value.
+          const url = `${process.env.T_PROTOCOL}://${process.env.T_HOST_NAME}/group-responses/variable/${groupId}/${formResponse._id}/${input.name}`
+          // Capped: the count comes from a device, and one record must not stall the export.
+          const parts = Math.min(Math.floor(Number(input.recordingPart)) || 0, MAX_RECORDING_PARTS)
+          tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}`, input.value || parts > 0 ? url : "")
+          for (let part = 2; part <= parts; part++) {
+            tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}_p${part}`, `${url}?part=${part}`)
+          }
         } else if (input.tagName === 'TANGY-EFTOUCH') {
           let elementKeys = Object.keys(input.value);
           for (let key of elementKeys) {
@@ -395,6 +457,7 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
           }
         } else if (input.tagName === 'TANGY-TIMED') {
           let hitLastAttempted = false
+          let numberOfItemsCorrect = 0
           for (let toggleInput of input.value) {
             let derivedValue = ''
             if (hitLastAttempted === true) {
@@ -408,6 +471,7 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
               derivedValue = '1'
             }
             tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}_${toggleInput.name}`, derivedValue)
+            if (derivedValue === '1') numberOfItemsCorrect++
             if (toggleInput.highlighted === true) {
               hitLastAttempted = true
             }
@@ -421,20 +485,19 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}.time_intermediate_captured`, input.gridVarTimeIntermediateCaptured ? input.gridVarTimeIntermediateCaptured : '')
           // Calculate Items Per Minute.
           let numberOfItemsAttempted = input.value.findIndex(el => el.highlighted ? true : false) + 1
-          let numberOfItemsIncorrect = input.value.filter(el => el.value ? true : false).length
-          let numberOfItemsCorrect = numberOfItemsAttempted - numberOfItemsIncorrect
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}.number_of_items_correct`, numberOfItemsCorrect)
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}.number_of_items_attempted`, numberOfItemsAttempted)
           let timeSpent = input.duration - input.timeRemaining
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}.items_per_minute`, Math.round(numberOfItemsCorrect / (timeSpent / 60)))
         } else if (input.tagName === 'TANGY-UNTIMED-GRID') {
           let hitLastAttempted = false
+          let numberOfItemsCorrect = 0
           for (let toggleInput of input.value) {
             let derivedValue = ''
             if (hitLastAttempted === true) {
               // Not attempted.
               derivedValue = '.'
-            } else if (toggleInput.value === 'on') {
+            } else if (toggleInput.value === 'on' || toggleInput.pressed === true) {
               // Incorrect.
               derivedValue = '0'
             } else {
@@ -442,15 +505,13 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
               derivedValue = '1'
             }
             tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}_${toggleInput.name}`, derivedValue)
+            if (derivedValue === '1') numberOfItemsCorrect++
             if (toggleInput.highlighted === true) {
               hitLastAttempted = true
             }
           }
           ;
           let numberOfItemsAttempted = input.value.findIndex(el => el.highlighted ? true : false) + 1
-          let totalNumberOfItems = input.value.length
-          let numberOfItemsIncorrect = input.value.filter(el => el.value ? true : false).length
-          let numberOfItemsCorrect = totalNumberOfItems - numberOfItemsIncorrect
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}.number_of_items_correct`, numberOfItemsCorrect)
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}.number_of_items_attempted`, numberOfItemsAttempted)
           tangyModules.setVariable(flatFormResponse, input, `${formID}.${item.id}.${input.name}.gridAutoStopped`, input.gridAutoStopped)
@@ -472,11 +533,20 @@ const  generateFlatResponse = async function (formResponse, sanitized, groupId) 
           }
           ;
         }
+        tangyModules.setResponseTimes(flatFormResponse, input, `${formID}.${item.id}.${input.name}.`)
+        tangyModules.setDigestColumns(flatFormResponse, input, `${formID}.${item.id}.${input.name}.`)
       } // sanitize
     }
   }
 
+  if (sanitized) { identifiers.dropIdentifierColumns(flatFormResponse, identifierNames) }
+  const ownColumns = new Set(Object.keys(flatFormResponse))
   let data = await tangyModules.hook("csv_flatFormReponse", {groupId, flatFormResponse, formResponse});
+  if (sanitized) {
+    // A hook runs after the loop above and can copy an identifier back in under another key (the
+    // class module's `sr_<field>`), so the rule is re-applied to whatever the hooks added.
+    identifiers.dropIdentifierColumnsAddedByHooks(data.flatFormResponse, ownColumns, identifierNames)
+  }
   return data.flatFormResponse;
 };
 
@@ -523,16 +593,12 @@ function saveFormInfo(flatResponse, db) {
         foundNewHeaders = true
       }
     })
-    if (flatResponse.type === 'attendance' || flatResponse.type === 'behavior' || flatResponse.type === 'scores') {
-      let listName = ""
-      if (flatResponse.type === 'attendance') {
-        listName = 'attendanceList'
-      } else if (flatResponse.type === 'behavior') {
-        listName = 'studentBehaviorList'
-      } else if (flatResponse.type === 'scores') {
-        listName = 'scoreList'
-      }
-      // log.info(`Saving ${listName} headers to ${formDoc._id}: ${JSON.stringify(flatResponse[listName])}`)
+    const teachListNameForHeaders = teachFlatten.getTeachListName(flatResponse.type)
+    // Legacy nested-list teach docs only: per-student docs (Option 2) carry no list — their sr_
+    // columns are already registered by the general Object.keys(flatResponse) loop above. Guard so
+    // an exploded child doc (type attendance/behavior/scores, no list) doesn't crash here.
+    if (teachListNameForHeaders && Array.isArray(flatResponse[teachListNameForHeaders])) {
+      const listName = teachListNameForHeaders
       flatResponse[listName].forEach(record => {
         Object.keys(record).forEach(key => {
           // console.log("key: " + key + " record[key]: " + record[key])
@@ -587,7 +653,7 @@ function saveFlatFormResponse(doc, db) {
 
 
 
-async function attachUserProfile(doc, reportingDb, sourceDb) {
+async function attachUserProfile(doc, reportingDb, sourceDb, sanitized = false) {
     try {
       let userProfileId = doc.tangerineModifiedByUserId
       if (!userProfileId) {
@@ -608,7 +674,7 @@ async function attachUserProfile(doc, reportingDb, sourceDb) {
           // If it is not (yet) in the reporting db, then try to get it from the sourceDb.
           try {
             let userProfileDocOriginal = await sourceDb.get(userProfileId)
-            userProfileDoc = await generateFlatResponse(userProfileDocOriginal, false, sourceDb.name);
+            userProfileDoc = await generateFlatResponse(userProfileDocOriginal, sanitized, sourceDb.name);
           } catch (e) {
             // console.log("Error: sourceDb:  " + sourceDb.name + " unable to fetch userProfileId: " + userProfileId + " Error: " + JSON.stringify(e) + " e: " + e.message)
           }
@@ -640,6 +706,13 @@ async function attachUserProfile(doc, reportingDb, sourceDb) {
         delete docWithProfile['user-profile.item1_firstOpenTime']
         delete docWithProfile['user-profile.item1.location']
 
+        if (sanitized) {
+          // A sanitized profile row can predate a name joining the pii list, so the rule is applied
+          // again to every joined column; with unreadable definitions none of them is kept.
+          const names = await identifiers.identifierNamesOrNull(sourceDb.name, log)
+          identifiers.dropIdentifierColumnsAddedByHooks(docWithProfile, new Set(Object.keys(doc)), names)
+        }
+
         return docWithProfile
       } else {
         // No user profile for editor
@@ -652,3 +725,81 @@ async function attachUserProfile(doc, reportingDb, sourceDb) {
       return doc
     }
 }
+
+/**
+ * Explode a flattened teach register into per-student export rows (see reporting-teach-flatten.js).
+ * Descriptive fields come from the current student-registration doc, skipped when `sanitized`.
+ * Child `_id` is `${registerId}-${studentId}`, so re-runs are idempotent.
+ */
+async function explodeTeachRegister(flatDoc, listName, sourceDb, groupId, sanitized) {
+  const list = Array.isArray(flatDoc[listName]) ? flatDoc[listName] : [];
+  let descriptiveFields = [];
+  if (!sanitized) {
+    try {
+      const appConfig = JSON.parse(await fs.readFile(`/tangerine/client/content/groups/${groupId}/app-config.json`, "utf8"));
+      const allow = (appConfig.teachProperties && appConfig.teachProperties.studentRegistrationFields) || [];
+      descriptiveFields = Array.isArray(allow) ? allow.filter(f => f && f !== 'id' && f !== 'classId') : [];
+    } catch (e) { /* no app-config / no allowlist -> no descriptive fields */ }
+  }
+  // Register-level context copied onto every child row (minus the list itself and couch internals).
+  const registerContext = {};
+  Object.keys(flatDoc).forEach(k => {
+    if (k === listName || k === '_id' || k === '_rev') { return; }
+    registerContext[k] = flatDoc[k];
+  });
+  // Resolve (and cache) the CURRENT student-registration doc's input values by student id.
+  const studentCache = {};
+  const resolveStudent = async (studentId) => {
+    if (sanitized || !studentId) { return null; }
+    if (Object.prototype.hasOwnProperty.call(studentCache, studentId)) { return studentCache[studentId]; }
+    let values = null;
+    try { values = teachFlatten.extractStudentValues(await sourceDb.get(studentId)); }
+    catch (e) { values = null; /* student doc not present -> snapshot fallback */ }
+    studentCache[studentId] = values;
+    return values;
+  };
+
+  // A sanitized row must not carry the name the register item holds (buildStudentRow copies every
+  // item field). Unreadable definitions keep only the register context and the two keys.
+  const identifierNames = sanitized ? await identifiers.identifierNamesOrNull(groupId, log) : [];
+  const keepWhenUnknown = new Set([...Object.keys(registerContext), 'sr_student_id', 'sr_classId']);
+  const children = [];
+  for (const item of teachFlatten.rowItems(list)) {
+    const studentId = item && item.id;
+    const studentValues = await resolveStudent(studentId);
+    const row = teachFlatten.buildStudentRow(item, studentValues, registerContext, descriptiveFields);
+    if (sanitized) { identifiers.dropIdentifierColumnsFromRow(row, identifierNames, keepWhenUnknown); }
+    row._id = teachFlatten.rowId(flatDoc._id, studentId);
+    children.push(row);
+  }
+  return children;
+}
+
+/**
+ * Delete a teach register's existing reporting children (and any legacy register-level doc) before
+ * re-inserting the current set, so a student removed from the register doesn't leave an orphan row.
+ * Range [registerId, registerId￿] covers `registerId` itself and every `registerId-<studentId>`.
+ */
+async function deleteReportingChildren(db, registerId) {
+  let res;
+  try {
+    res = await db.allDocs({ startkey: `${registerId}`, endkey: `${registerId}￿` });
+  } catch (e) {
+    // Only a missing reporting database is "nothing to clean up". Anything else would leave a removed
+    // student's row in the export with no trace, so it is thrown to the hook's caller.
+    if (isNotFound(e)) { return; }
+    throw e;
+  }
+  const toDelete = (res.rows || []).map(r => ({ _id: r.id, _rev: r.value.rev, _deleted: true }));
+  if (!toDelete.length) { return; }
+  // bulkDocs reports a row it could not delete as `{ error }` in its answer, not as a throw.
+  const failed = (await db.bulkDocs(toDelete) || []).filter(r => r && r.error);
+  if (failed.length) {
+    throw new Error(`deleteReportingChildren(${registerId}): ${failed.length} row(s) not deleted: ${failed.map(r => `${r.id} (${r.error})`).join(', ')}`);
+  }
+}
+
+// Exported for the spec; the module loader reads only `name` and `hooks`.
+module.exports.generateFlatResponse = generateFlatResponse
+module.exports.explodeTeachRegister = explodeTeachRegister
+module.exports.deleteReportingChildren = deleteReportingChildren

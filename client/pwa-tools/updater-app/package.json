@@ -16,7 +16,7 @@
     "bower": "^1.8.2",
     "polymer": "^0.5.0",
     "polymer-cli": "^1.5.7",
-    "uuid": "^3.1.0",
+    "uuid": "^11.1.1",
     "workbox-cli": "^2.1.2"
   }
 }

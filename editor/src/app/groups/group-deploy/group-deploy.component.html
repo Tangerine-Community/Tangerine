@@ -1,4 +1,4 @@
-<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs"></app-breadcrumb>
+<app-breadcrumb [title]="title" [breadcrumbs]="breadcrumbs" [help]="'release'"></app-breadcrumb>
 <mat-card [hidden]="!syncProtocol2Enabled || !ready" *appHasAllPermissions="let i;group:groupId; permissions:['can_access_devices']" class="is-link mat-elevation-z3" routerLink="devices">
   <mat-card-header>
       <div mat-card-avatar>
@@ -8,6 +8,18 @@
           <a>{{'Devices'|translate}}</a>
       </mat-card-title>
       <mat-card-subtitle>{{"Manage devices using this group's app"|translate}}</mat-card-subtitle>
+  </mat-card-header>
+</mat-card>
+
+<mat-card [hidden]="!ready" *appHasAllPermissions="let i;group:groupId; permissions:['can_access_devices']" class="is-link mat-elevation-z3" routerLink="improved-devices">
+  <mat-card-header>
+      <div mat-card-avatar>
+        <i class="material-icons tangy-foreground-secondary group-avatar">tablet_android</i>
+      </div>
+      <mat-card-title>
+          <a>{{'Improved Devices'|translate}}</a>
+      </mat-card-title>
+      <mat-card-subtitle>{{'View improved-sync devices, their versions, and confirm two-way users.'|translate}}</mat-card-subtitle>
   </mat-card-header>
 </mat-card>
 

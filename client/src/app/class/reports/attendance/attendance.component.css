@@ -156,19 +156,19 @@ td.progress-bar {
 }
 
 .concerning {
-  background-color: #de9c75 !important;
+  background-color: #F25A5A !important;
 }
 .poor {
-  background-color: #e5d095 !important;
+  background-color: #D48011 !important;
 }
 .mediocre {
-  background-color: #DC921F !important;
+  background-color: #F5E089 !important;
 }
 .good {
-  background-color: #c9dc88 !important;
+  background-color: #BDEE2B !important;
 }
 .great {
-  background-color: #87db90 !important;
+  background-color: #4DCB97 !important;
 }
 .table-description {
   margin-left: 3%;

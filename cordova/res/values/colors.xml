@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive-icon background (referenced by <icon background="@color/background"> in config.xml). -->
+    <color name="background">#FFCD96</color>
+    <!-- cordova-android 13 (Android 12+ splash API) updates this node during
+         `prepare` (updateProjectSplashScreenBackgroundColor). This <resource-file>
+         REPLACES the whole colors.xml, so the node MUST be present here or prepare
+         crashes with "Cannot set properties of null (setting 'text')". Value is the
+         cordova default white; override via the AndroidWindowSplashScreenBackground
+         preference if a branded splash is wanted. -->
+    <color name="cdv_splashscreen_background">#FFFFFF</color>
+</resources>

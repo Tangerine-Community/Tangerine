@@ -5,6 +5,7 @@ import { Query } from '../../classes/query.class';
 
 
 @Component({
+  standalone: false,
   selector: 'app-query',
   templateUrl: './query.component.html',
   styleUrls: ['./query.component.css']

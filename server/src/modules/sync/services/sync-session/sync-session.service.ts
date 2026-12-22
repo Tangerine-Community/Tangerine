@@ -1,4 +1,6 @@
-import { Injectable, HttpService } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
 import { SyncSession } from '../../classes/sync-session.class';
 import { TangerineConfigService } from '../../../../shared/services/tangerine-config/tangerine-config.service';
 import {v4 as UUID} from 'uuid'
@@ -6,6 +8,9 @@ import { GroupService } from '../../../../shared/services/group/group.service';
 import { ClientUserService } from '../../../../shared/services/client-user/client-user.service';
 import { DbService } from '../../../../shared/services/db/db.service';
 const log = require('tangy-log').log
+// The `/db` credential mint is the choke point for the legacy transport, so it stamps the device.
+// See `security/sync-transport-readiness.js` — readiness compares this stamp against the proxy's.
+const { markDbSyncSeen } = require('../../../../security/sync-transport-readiness.js')
 
 interface HttpError {
   ok: boolean 
@@ -36,12 +41,26 @@ export class SyncSessionService {
         "type": "user",
         "password": syncPassword 
       }
-      await this.http.post(`${config.couchdbEndpoint}/_users`, syncUserDoc).toPromise()
+      await firstValueFrom(this.http.post(`${config.couchdbEndpoint}/_users`, syncUserDoc))
       log.info(`Created sync session for user ${deviceId} in group ${groupId}`)
+      this.stampDbSession(groupId, deviceId)
       return `${config.protocol}://${syncUsername}:${syncPassword}@${config.hostName}/db/${groupId}`
     } catch(e) {
       throw e
     }
+  }
+
+  /**
+   * Handing out a `/db` session URL is the only way onto the old transport, so record the use here
+   * (readiness needs the most recent transport). Best-effort, never awaited into the response.
+   */
+  private stampDbSession (groupId:string, deviceId:string) {
+    if (!deviceId) { return }
+    const devicesDb = this.dbService.instantiate(`${groupId}-devices`)
+    markDbSyncSeen({
+      getDevice: () => devicesDb.get(deviceId).catch(() => null),
+      putDevice: (doc) => devicesDb.put(doc)
+    }).catch(() => {})
   }
 
   async expireSyncSessions() {

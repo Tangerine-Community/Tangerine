@@ -1,6 +1,7 @@
 site_name: Tangerine Documentation
 repo_url: https://github.com/Tangerine-Community/Tangerine
 site_author: Tangerine Community
+copyright: "© 2026 Tangerine Central, LLC. All rights reserved. Tangerine® is a registered trademark of Research Triangle Institute, used under exclusive license."
 edit_uri: blob/main/docs/
 theme:
   name: material
@@ -15,6 +16,29 @@ plugins:
   - awesome-pages
   - minify:
       minify_html: true
+  - redirects:
+      redirect_maps:
+        coach-authoring.md: coach/authoring.md
+        help/groups.md: editor/getting-started-editor/create-new-group.md
+        help/forms.md: editor/getting-started-editor/create-new-form.md
+        help/form-editor.md: editor/getting-started-editor/add-sections.md
+        help/release.md: data-collector/deployment.md
+        help/online-survey.md: data-collector/deployment.md
+        help/download-csv.md: editor/getting-started-editor/downloading-your-data.md
+        help/users.md: editor/getting-started-editor/user-management.md
+        help/location-lists.md: editor/getting-started-editor/location-lists.md
+        help/password-policy.md: editor/advanced-form-programming/password-policy.md
+        help/modules.md: editor/getting-started-editor/modules.md
+        help/improved-devices.md: editor/getting-started-editor/improved-devices.md
+        help/sync.md: editor/getting-started-editor/sync-configuration.md
+        help/xlsform.md: editor/getting-started-editor/xlsform-interoperability.md
+        help/form-library.md: editor/getting-started-editor/shared-forms.md
+        help/roster.md: editor/getting-started-editor/roster.md
+        help/csv-export.md: system-administrator/modules.md#csv-export
+        help/mysql-export.md: system-administrator/modules.md#mysql-export
+        help/integration.md: system-administrator/modules.md#integration
+        help/app-settings.md: editor/getting-started-editor/app-settings.md#app-settings
+        help/data-exports.md: editor/getting-started-editor/app-settings.md#data-exports
 markdown_extensions:
   - admonition
   - codehilite:

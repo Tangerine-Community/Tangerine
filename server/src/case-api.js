@@ -2,6 +2,7 @@ const DB = require('./db.js')
 const log = require('tangy-log').log
 const path = require('path')
 const fs = require('fs')
+const { isSafeCallerDocId, containedPath } = require('./util/safe-names.js')
 
 const {
   Case: Case,
@@ -36,17 +37,22 @@ getCaseDefinition = async (req, res) => {
         let caseDefinition =  _getCaseDefinition(groupId, caseDefinitionId)
         return res.send(caseDefinition)
   } catch (err) {
-    log.error(`Error reading case definition file from ${caseType}`)
-    return res.status(500).send(err)
+    log.error(`Error reading case definition ${caseDefinitionId}: ${err}`)
+    return res.status(err.status || 500).send(err.status ? { error: err.message } : err)
   }
 }
 
 _getCaseDefinition = (groupId, caseDefinitionId) => {
   let caseDefinition = {};
 
+  // Express decodes route parameters, so a `..%2F` id arrived here as a real path and read JSON from
+  // outside the group (audit run-1 #15). Refuse it before the filesystem sees it.
+  if (!isSafeCallerDocId(caseDefinitionId)) {
+    throw Object.assign(new Error('invalid_case_definition_id'), { status: 400 })
+  }
   const groupDir = `/tangerine/client/content/groups/${groupId}`
   const fileName = caseDefinitionId.endsWith('.json') ? caseDefinitionId : `${caseDefinitionId}.json`
-  const filePath = path.join(groupDir, fileName)
+  const filePath = containedPath(groupDir, fileName)
   if (fs.existsSync(filePath)) {
       const caseDefinitionContent = fs.readFileSync(filePath, "utf8")
       caseDefinition = JSON.parse(caseDefinitionContent)
@@ -82,7 +88,7 @@ createCase = async (req, res) => {
     res.send(caseDoc._id);
   } catch (err) {
     log.error(`Error creating case: ${err}`)
-    res.status(500).send(err)
+    res.status(err.status || 500).send(err.status ? { error: err.message } : err)
   }
 }
 

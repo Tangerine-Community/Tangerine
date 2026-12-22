@@ -1,102 +1,108 @@
-<mat-toolbar class="classDashboard">
-  <span dir="rtl" class="class-dashboard-button-spacer-left">
-    <button mat-stroked-button color="primary"  [matMenuTriggerFor]="reportsMenu" class="mat-button">{{'Select Report'|translate}}</button>
-  </span>
-<mat-menu #reportsMenu="matMenu">
-  <ng-template matMenuContent>
-    <button mat-menu-item *ngFor="let item of formList" routerLink="/reports/grouping/{{item.id}}/{{item.classId}}/{{item.curriculumId}}">{{item.title}}</button>
-    <!--<button mat-menu-item *ngFor="let item of formList" (click)="displayReport(item)">{{item.title}}</button>-->
-  </ng-template>
-</mat-menu>
-</mat-toolbar>
-
-  <mat-card class="tangy-card-content-container" *ngIf="ready">
-    <div id="overview">
-      <h2 title="{{'Student Grouping'|translate}}">{{'Student Grouping'|translate}}: {{classGroupReport?.subtestName}}</h2>
-      <div class="flexbox-horizontal-container">
-        <div>
-          <p>
-            {{'Students Assessed'|translate}}:
-            {{tNumber(classGroupReport?.studentsAssessed)}}
-            / 
-            {{tNumber(classGroupReport?.classSize)}}
-          </p>
-          <p *ngIf="classGroupReport?.studentsToWatch.length > 0">{{'Students to watch'|translate}}:
-            <span *ngFor="let student of classGroupReport?.studentsToWatch">
-              {{student}} &nbsp;
-            </span>
-          </p>
-        </div>
-        <div *ngIf="classGroupReport?.studentsAssessed > 0">
-          <p *ngIf="classGroupReport?.max">
-            {{'Average Correct'|translate}}: 
-              {{tNumber(classGroupReport?.aveCorrect)}}
-              /
-              {{tNumber(classGroupReport?.max)}}
-              ({{tNumber(classGroupReport?.aveCorrectPerc)}}%)
-          </p>
-          <p *ngIf="!classGroupReport?.max">
-            {{'Average Correct'|translate}}: 
-            {{tNumber(classGroupReport?.aveCorrect)}}
-            / 
-            {{tNumber(classGroupReport?.attempted)}}
-            ({{tNumber(classGroupReport?.aveCorrectPerc)}}%)
-          </p>
-        </div>
-      </div>
+<div class="rp-body">
+  <mat-card class="tangy-card-content-container rp-card" *ngIf="ready">
+    <!-- Page header — mirrors the main-page subheader (page label + small date). -->
+    <div class="rc-subheader">
+      <span class="rc-sub-page">{{'Student Grouping'|translate}}</span>
+      <span class="rc-sub-spacer"></span>
+      <span class="rc-sub-date"><i class="material-icons">calendar_today</i>{{ today }}</span>
     </div>
 
-    <div>
-      <h2 title="{{'Student Grouping'|translate}}" *ngIf="classGroupReport?.studentsAssessed > 0">{{'Student Grouping'|translate}}</h2>
-      <div id="feedback-info" *ngIf="classGroupReport?.studentsAssessed > 0">
-        <p>{{'Click on a percentile to view related feedback.'|translate}}</p>
-        <p>&nbsp;</p>
+    <!-- Controls: colour filter + "show feedback cards" toggle. -->
+    <div class="rc-controls">
+      <!-- Colour filter — tap a band to show only that band's row per subtask.
+           Tap again (or "All") to clear. -->
+      <div class="rc-legend" *ngIf="report?.bandLegend">
+        <button class="rc-legend-chip rc-legend-chip--all" [class.rc-legend-chip--active]="selectedBand === null"
+          (click)="selectedBand = null">{{'All'|translate}}</button>
+        <button *ngFor="let b of report.bandLegend" class="rc-legend-chip rc-legend-chip--dot"
+          [class.rc-legend-chip--active]="selectedBand === b.percentile"
+          (click)="toggleBandFilter(b.percentile)" [title]="b.status" [attr.aria-label]="b.status">
+          <span class="rc-legend-dot" [ngClass]="'rc-bar--' + b.colorClass"></span>
+        </button>
       </div>
+
+      <label class="rc-toggle">
+        <input type="checkbox" [(ngModel)]="showFeedbackCards">
+        <span>{{'Show feedback cards'|translate}}</span>
+      </label>
     </div>
-   <div id="reportContainer">
-     <div id="stats">
-        <table cdk-table [dataSource]="dataSource" class="mat-elevation-z8" *ngIf="classGroupReport?.studentsAssessed > 0">
-          <!-- Student Column -->
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef title="{{'Student'|translate}}"> {{'Student'|translate}} </th>
-            <td mat-cell *matCellDef="let element" (click)="getFeedbackForPercentile(element.percentile, classGroupReport.curriculumId, classGroupReport.itemId, element.name, element.id)"> {{element["name"]}} </td>
-          </ng-container>
 
-          <!-- calculatedScore Column -->
-          <ng-container matColumnDef="calculatedScore">
-            <th mat-header-cell *matHeaderCellDef title="{{'Score'|translate}}"> {{'Score'|translate}} </th>
-            <td mat-cell *matCellDef="let element" (click)="getFeedbackForPercentile(element.percentile, classGroupReport.curriculumId, classGroupReport.itemId, element.name, element.id)">
-              <span *ngIf="element.score !== undefined">
-                {{element.customScore?element.customScore:tNumber(element.score)}}
-                /
-                {{tNumber(element.maxValueAnswer)}}
-              </span>
-            </td>
-          </ng-container>
+    <!-- One section per subject: subject header, overview, then its subtasks. -->
+    <div *ngFor="let subject of report?.subjects" class="rc-subjectblock">
+      <div class="rc-subjectblock__head">{{subject.label}}</div>
 
-          <!-- Percentile Column -->
-          <ng-container matColumnDef="score">
-            <th mat-header-cell *matHeaderCellDef title="{{'Percentile'|translate}}"> {{'Percentile'|translate}} </th>
-            <td mat-cell *matCellDef="let element" (click)="getFeedbackForPercentile(element.percentile, classGroupReport.curriculumId, classGroupReport.itemId, element.name,element.id)">
-              <span *ngIf="element.scorePercentageCorrect > -1">{{tNumber(element.scorePercentageCorrect)}} % </span>
-            </td>
-          </ng-container>
+      <!-- Subject overview cards -->
+      <div class="rc-overview" *ngIf="subject.overview">
+        <div class="rc-ocard">
+          <div class="rc-ocard__num">{{tNumber(subject.overview.studentsAssessed)}}/{{tNumber(subject.overview.classSize)}}</div>
+          <div class="rc-ocard__label">{{'Students Assessed'|translate}}</div>
+        </div>
 
-          <!-- Status Column -->
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef title="{{'Status'|translate}}"> {{'Status'|translate}} </th>
-            <td mat-cell *matCellDef="let element" (click)="getFeedbackForPercentile(element.percentile, classGroupReport.curriculumId, classGroupReport.itemId, element.name, element.id)">
-              <span *ngIf="element.status">{{element.status}}</span>
-            </td>
-          </ng-container>
+        <div class="rc-ocard">
+          <div class="rc-ocard__num" *ngIf="subject.overview.average !== null">{{tNumber(subject.overview.average)}}%</div>
+          <div class="rc-ocard__num" *ngIf="subject.overview.average === null">—</div>
+          <div class="rc-ocard__label">{{'Class Average'|translate}}</div>
+        </div>
 
-          <tr mat-header-row *matHeaderRowDef="columnsToDisplay"></tr>
-          <tr mat-row *matRowDef="let element; columns: columnsToDisplay;" [ngClass]="element.colorClass"></tr>
-        </table>
+        <div class="rc-ocard rc-ocard--wide" *ngIf="subject.overview.studentsToWatch?.length">
+          <div class="rc-ocard__label">{{'Students to watch'|translate}}</div>
+          <div class="rc-ocard__watch">
+            <span class="rc-watch-chip" *ngFor="let s of subject.overview.studentsToWatch">{{s}}</span>
+          </div>
+        </div>
+
+        <div class="rc-ocard rc-ocard--wide" *ngIf="subject.overview.hardestSubtasks?.length">
+          <div class="rc-ocard__label">{{'Needs the most attention'|translate}}</div>
+          <div class="rc-ocard__hardest">
+            <div class="rc-hard" *ngFor="let h of subject.overview.hardestSubtasks">
+              <div class="rc-hard__name" [title]="h.itemName">{{h.itemName}}</div>
+              <div class="rc-hard__avg">{{tNumber(h.average)}}%</div>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <!-- One block per subtask: header + students banded by percentile in rows.
+           While filtering, subtasks with no students in the selected band are
+           hidden entirely (header included), unless the feedback-cards toggle is on. -->
+      <ng-container *ngFor="let sub of subject.subtasks">
+      <div class="rc-subject" *ngIf="subtaskVisible(sub)">
+        <div class="rc-subject__head">
+          <span class="rc-subject__name">{{sub.itemName}}</span>
+          <span class="rc-subject__avg" *ngIf="sub.average !== null" [ngClass]="'rc-avg--' + sub.averageColorClass">
+            {{'Average'|translate}} {{tNumber(sub.average)}}% · {{tNumber(sub.studentsAssessed)}}/{{tNumber(sub.classSize)}}
+          </span>
+          <span class="rc-subject__avg rc-avg--none" *ngIf="sub.average === null">{{'No results yet'|translate}}</span>
+        </div>
+
+        <!-- Each band = one coloured row of same-band student cards. Tapping a card
+             opens that band's feedback; empty bands only render a placeholder card
+             when the "Show feedback cards" toggle is on. -->
+        <div *ngFor="let band of sub.bands" class="rc-band"
+          [class.rc-band--hidden]="selectedBand !== null && band.percentile !== selectedBand">
+          <div class="rc-band__row" *ngIf="band.students.length || showFeedbackCards">
+            <ng-container *ngIf="band.students.length">
+              <button *ngFor="let st of band.students" class="rc-scard" [ngClass]="'rc-scard--' + band.colorClass"
+                (click)="openFeedback(subject.curriculumId, sub.itemId, band.percentile, st.name, st.id)">
+                <div class="rc-scard__bar" [ngClass]="'rc-bar--' + band.colorClass"></div>
+                <div class="rc-scard__name" [title]="st.name">{{st.name}}</div>
+                <div class="rc-scard__score">{{tNumber(st.display)}}</div>
+                <div class="rc-scard__status">{{band.status}}</div>
+              </button>
+            </ng-container>
+
+            <button *ngIf="!band.students.length && showFeedbackCards" class="rc-scard rc-scard--empty"
+              [ngClass]="'rc-scard--' + band.colorClass"
+              (click)="openFeedback(subject.curriculumId, sub.itemId, band.percentile, '', '')">
+              <div class="rc-scard__bar" [ngClass]="'rc-bar--' + band.colorClass"></div>
+              <div class="rc-scard__name rc-scard__name--empty">{{band.status}}</div>
+              <div class="rc-scard__score">—</div>
+              <div class="rc-scard__status">{{'View feedback'|translate}}</div>
+            </button>
+          </div>
+        </div>
       </div>
-</mat-card>
-
-<div #container class = "hideme"> </div>
-
-
+      </ng-container>
+    </div>
+  </mat-card>
+</div>

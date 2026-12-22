@@ -1,1 +1,89 @@
+.drag-list {
+  display: block;
+  margin: 0 8px 24px;
+}
 
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  min-height: 48px;
+  box-sizing: border-box;
+  transition: background-color 0.12s ease;
+}
+
+.form-row:hover {
+  background-color: #eef2f9;
+}
+
+.form-index {
+  flex: 0 0 auto;
+  width: 32px;
+  color: #777;
+}
+
+.form-title {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.form-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* "Being edited by <user>" chip on a form currently locked by another author. */
+.form-editing-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #8a4212;
+  background: #fff4ec;
+  border: 1px solid #f3c9a3;
+  border-radius: 12px;
+}
+.form-editing-chip .material-icons {
+  font-size: 15px;
+  color: #F26F10;
+}
+
+/* Persistent banner while forms.json is locked by another author (or my own other tab).
+   Warns that add / reorder / archive won't be saved. Mirrors the group-header warning tone. */
+.group-lock-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #8a4212;
+  background: #fff4ec;
+  border: 1px solid #f3c9a3;
+  border-left: 4px solid #F26F10;
+  border-radius: 6px;
+}
+.group-lock-banner .material-icons {
+  font-size: 20px;
+  color: #F26F10;
+}
+
+.cdk-drag-preview .form-row {
+  box-shadow: 0 5px 5px -3px rgb(0 0 0 / 20%), 0 8px 10px 1px rgb(0 0 0 / 14%);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}

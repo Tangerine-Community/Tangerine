@@ -1,4 +1,6 @@
-import {HttpService, Injectable} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
 const PouchDB = require('pouchdb')
 const dbDefaults = require('../../../../db-defaults')
 const replicationStream = require('pouchdb-replication-stream');
@@ -13,13 +15,13 @@ export class BulkSyncService {
   
   async dump(groupId:string, deviceId:string, syncUsername:string, syncPassword:string) {
     console.log("Dumping database at route /api/generateDbDump.")
-    const response = await this.httpService.get(`/api/generateDbDump/${groupId}/${deviceId}/${syncUsername}/${syncPassword}`).toPromise();
+    const response = await firstValueFrom(this.httpService.get(`/api/generateDbDump/${groupId}/${deviceId}/${syncUsername}/${syncPassword}`));
     return response.data;
   }
   
   async getDbDump(groupId:string, locationIdentifier:string) {
     console.log("Dumping database at route /api/getDbDump.")
-    const response = await this.httpService.get(`/api/getDbDump/${groupId}/${locationIdentifier}/`).toPromise();
+    const response = await firstValueFrom(this.httpService.get(`/api/getDbDump/${groupId}/${locationIdentifier}/`));
     return response.data;
   }
   

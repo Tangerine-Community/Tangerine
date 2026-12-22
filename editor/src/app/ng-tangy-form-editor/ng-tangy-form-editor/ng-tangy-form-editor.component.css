@@ -1,3 +1,53 @@
 .form-editor-settings-icon {
   margin-left: 10px;
 }
+
+/* Shown when another author holds the first-opener lock on this form. */
+.form-locked-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 15px 0;
+  padding: 12px 16px;
+  background: #fff4ec;
+  border: 1px solid #f3c9a3;
+  border-left: 4px solid #F26F10;
+  border-radius: 4px;
+  color: #8a4212;
+  font-size: 14px;
+}
+.form-locked-banner .material-icons {
+  font-size: 20px;
+  color: #F26F10;
+}
+
+/* The stronger "your changes were not saved" message, shown only after a save attempt. */
+.form-locked-banner--blocked {
+  background: #fdecea;
+  border-color: #f5c6c0;
+  border-left-color: #c0392b;
+  color: #8a2018;
+}
+.form-locked-banner--blocked .material-icons {
+  color: #c0392b;
+}
+
+/* forms.json-level settings strip, above the drag-and-drop editor. */
+.form-header-settings {
+  margin: 15px 15px 0 15px;
+  padding: 10px 14px;
+  border: 1px solid #ECECEC;
+  border-left: 4px solid #F26F10;
+  border-radius: 6px;
+  background: #FFF;
+}
+.form-header-settings__hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #6D6E71;
+  max-width: 70ch;
+}
+
+/* Print Content's "Only form elements" box: on screen only, never on the printout. */
+.print-only-form-elements { margin: 15px 15px 0; }
+@media print { .print-only-form-elements { display: none !important; } }

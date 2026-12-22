@@ -1,58 +1,200 @@
-input[type=number] {
-  width: auto;
-  /*border-bottom: 2px solid blue;*/
+/* ── cm-* design system (matching case-management landing) ──────────────── */
+:host {
+  --cm-blue: #1E4F96;
+  --cm-blue-tint: #B5D4F4;
+  --cm-orange: #F26F10;
+  --cm-orange-tint: #FCEFE4;
+  --cm-gray: #6D6E71;
+  --cm-gray-light: #A7A9AC;
+  --cm-surface: #FFFFFF;
+  --cm-bg: #F1EFE8;
+  --cm-border: #E8E8E8;
+  --cm-ink: #050505;
+
+  display: block;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-.right-align {
+
+.cm-home {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.cm-panel { padding: 0 16px; }
+
+.cm-section-label {
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--cm-gray);
+  margin: 12px 4px;
+}
+
+.cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cm-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  text-decoration: none;
+  color: inherit;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+
+.cm-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--cm-orange-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.cm-card__icon .material-icons {
+  color: var(--cm-orange);
+  font-size: 24px;
+}
+.cm-card__icon--student {
+  background: var(--cm-blue-tint);
+}
+.cm-card__icon--student .material-icons {
+  color: var(--cm-blue);
+}
+
+.cm-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.cm-card__title {
+  font-size: 15px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--cm-ink);
+}
+
+.cm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  color: var(--cm-gray-light);
+  text-align: center;
+}
+.cm-empty .material-icons { font-size: 40px; }
+
+/* ── Hint bar ─────────────────────────────────────────────────────────────── */
+.ch-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px 8px;
+  font-size: 12px;
+  color: var(--cm-gray);
+}
+.ch-hint .material-icons {
+  font-size: 16px;
+}
+
+/* ── Subject selector bar ──────────────────────────────────────────────────── */
+.ch-subject-bar {
+  margin: 8px 0;
+}
+.ch-subject-field {
+  width: 100%;
+  max-width: 300px;
+}
+
+/* ── Unit tabs (plain underline design, matches custom Teach app) ──────────── */
+.sc-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--cm-border);
+  margin-top: 8px;
+}
+.sc-tabs::-webkit-scrollbar { display: none; }
+.sc-tab {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cm-gray);
+  white-space: nowrap;
+}
+.sc-tab--active { color: var(--cm-blue); border-bottom-color: var(--cm-orange); }
+
+/* ── Scores table ──────────────────────────────────────────────────────────── */
+.sc-table-host { margin: 12px 0 16px; }
+.sc-table { width: 100%; border-collapse: collapse; }
+.sc-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--cm-gray);
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--cm-border);
+}
+.sc-th-score { text-align: right; width: 110px; }
+.sc-td-student {
+  padding: 8px 6px;
+  border-bottom: 1px solid #F0F0F0;
+  cursor: pointer;
+}
+.sc-student-info { display: flex; align-items: center; gap: 10px; }
+.sc-student-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--cm-orange-tint);
+  color: var(--cm-orange);
+  flex: 0 0 auto;
+}
+.sc-student-avatar .material-icons { font-size: 18px; }
+.sc-student-name { font-size: 15px; font-weight: 500; color: var(--cm-ink); }
+.sc-td-score {
+  padding: 8px 6px;
+  border-bottom: 1px solid #F0F0F0;
   text-align: right;
 }
-.mat-card {
-  padding: 5px 0px;
-}
-
-.left-padding {
-  padding-left: 5px;
-}
-.header {
-  padding-left: 1em;
-}
-.mat-form-field-appearance-fill .mat-form-field-flex {
-  background-color: rgba(0,0,0,.04);
-}
-
-.selectedClassLabel {
-  font-size: larger;
-  font-weight: bold;
-  padding-bottom: 5px;
-  padding-left: 5px;
-  padding-right: 5px;
+.sc-input {
+  width: 90px;
+  padding: 8px 10px;
+  border: 1px solid var(--cm-blue-tint);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 15px;
   text-align: center;
+  color: var(--cm-ink);
+  box-sizing: border-box;
 }
-
-.selectedClassLabel p {
-  text-align: center;
-}
-
-.tableHintLabel {
-  padding-top: 5px;
-  padding-left: 5px;
-  padding-right: 5px;
-  text-align: center;
-}
-
-.controls-wrapper {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-column-gap: 10px;
-}
-.controls-one {
-  grid-column: 1 / 2;
-  grid-row: 1;
-}
-.controls-two {
-  grid-column: 2 / 2;
-  grid-row: 1;
-}
-
-.controls-two mat-icon {
-  transform: scale(1.5);
+.sc-input:focus {
+  outline: none;
+  border-color: var(--cm-blue);
+  box-shadow: 0 0 0 2px rgba(30, 79, 150, .15);
 }

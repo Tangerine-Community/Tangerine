@@ -8,11 +8,9 @@ import { NgxPermissionsGuard } from 'ngx-permissions';
 import { ManageSitewidePermissionsComponent } from './_components/manage-sitewide-permissions/manage-sitewide-permissions.component';
 import { EditUserComponent } from './_components/edit-user/edit-user.component';
 import { UpdatePersonalProfileComponent } from './_components/update-personal-profile/update-personal-profile.component';
+// No self-registration route: the old `register-user` was removed (the server requires `can_create_users`, so it only 401'd).
+// Do not revive it; self-registration needs its own component and a rate-limited availability check.
 const routes: Routes = [{
-  path: 'register-user',
-  component: UserResgistrationComponent
-},
-{
   path: 'login',
   component: LoginComponent
 },

@@ -13,8 +13,12 @@
         <span>
           <mat-error *ngIf="userExists" style="font-size:75%;"> {{'Username Unavailable'|translate}}</mat-error>
           <mat-error *ngIf="(userExists!==null&&!userExists)&&(username.dirty || username.touched)" style="font-size:75%;color: green"> {{'Username Available'|translate}}</mat-error>
-          <mat-error *ngIf="(username.invalid||username.errors) && (username.dirty || username.touched)">
+          <mat-error *ngIf="usernameCheckFailed" style="font-size:75%;"> {{'Could not check the username. Please try again.'|translate}}</mat-error>
+          <mat-error *ngIf="username.errors?.required && (username.dirty || username.touched)">
             {{'This Field is Required'|translate}}
+          </mat-error>
+          <mat-error *ngIf="username.errors?.usernameRule && (username.dirty || username.touched)">
+            {{usernameProblem}}
           </mat-error>
         </span>
       </mat-form-field>
@@ -40,7 +44,7 @@
       <br>
       <br>
       <mat-form-field class="tangy-full-width">
-        <input name="email" [(ngModel)]="user.email" #email="ngModel" name="email" pattern="^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$"
+        <input name="email" [(ngModel)]="user.email" #email="ngModel" name="email" pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}"
           matInput placeholder="{{'Email'|translate}}" required>
         <mat-error *ngIf="(email.invalid||email.errors) && (email.dirty || email.touched)">
           {{'Please enter a valid email address'|translate}}
@@ -51,6 +55,9 @@
       <mat-form-field class="tangy-full-width">
         <input name="password" [(ngModel)]="user.password" #password="ngModel" type="password" matInput placeholder="{{'Password'|translate}}"
           required>
+        <mat-error *ngIf="password.errors?.passwordPolicy">
+          {{'Password is not strong enough.'|translate}} {{passwordRecipe}}
+        </mat-error>
       </mat-form-field>
       <br>
       <br>
@@ -63,7 +70,7 @@
       </mat-form-field>
       <br>
       <br>
-      <button [disabled]="registrationForm.invalid||userExists" mat-raised-button color="warn" (click)="createUser();registrationForm.reset()">{{'REGISTER'|translate}}</button>
+      <button [disabled]="registrationForm.invalid||userExists||usernameCheckFailed||user.password!==user.confirmPassword" mat-raised-button color="warn" (click)="createUser();registrationForm.reset()">{{'REGISTER'|translate}}</button>
     </form>
   </mat-card-content>
 </mat-card>

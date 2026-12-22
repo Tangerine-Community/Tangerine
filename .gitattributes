@@ -1,0 +1,33 @@
+# Force LF for shebang/executable scripts so they work inside the Linux container
+# even when the repo is checked out on Windows (CRLF would break "#!/usr/bin/env node").
+*.sh text eol=lf
+server/src/scripts/** text eol=lf
+client/pwa-tools/**/*.sh text eol=lf
+*.bash text eol=lf
+
+# Source files are LF in the repository, on every platform.
+#
+# ⚠️ Extensions are listed EXPLICITLY rather than using `*`. A blanket `* text=auto` lets git decide
+# per file what counts as text, and anything it guesses wrong about — a font, an image, a keystore —
+# is corrupted by the line-ending rewrite. An allow-list can only ever touch what is named here.
+#
+# Why this exists: the repository held a mix, so a file that had been rewritten by any tool showed up
+# as a whole-file diff. `device-credential-issue.js` presented a 949-line change over a real 50-line
+# one, which is exactly how a real edit goes unreviewed.
+*.js   text eol=lf
+*.ts   text eol=lf
+*.mjs  text eol=lf
+*.cjs  text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.css  text eol=lf
+*.scss text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.xml  text eol=lf
+*.svg  text eol=lf
+*.txt  text eol=lf
+*.sql  text eol=lf
+*.py   text eol=lf
+*.coffee text eol=lf

@@ -5,6 +5,7 @@ import { CaseDefinitionsService } from '../../services/case-definitions.service'
 import { EventForm } from '../../classes/event-form.class';
 
 @Component({
+  standalone: false,
   selector: 'app-new-case',
   templateUrl: './new-case.component.html',
   styleUrls: ['./new-case.component.css']

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const axios = require('axios')
+const { writeFormsList } = require('../forms/forms-list.js')
 const util = require('util')
 const writeFile = util.promisify(require('fs').writeFile)
 const readFile = util.promisify(require('fs').readFile)
@@ -157,7 +158,7 @@ async function importV2Assessment(dbUrlWithCredentials, assessmentId, targetGrou
       src: `./assets/form_${assessment._id}/form.html`,
       title: assessment.name
     })
-    await writeFile(`/tangerine/client/content/groups/${targetGroupId}/forms.json`, JSON.stringify(forms), 'utf8')
+    writeFormsList(`/tangerine/client/content/groups/${targetGroupId}/forms.json`, forms)
   }
 }
 importV2Assessment(process.argv[2], process.argv[3], process.argv[4])

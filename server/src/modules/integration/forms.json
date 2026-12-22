@@ -1,0 +1,21 @@
+[
+  {
+    "title": "Integration Digest",
+    "src": "./assets/integration-digest/form.html",
+    "id": "integration-digest",
+    "listed": false,
+    "archived": true,
+    "customSyncSettings": {
+      "enabled": false,
+      "push": false,
+      "pull": false,
+      "excludeIncomplete": false
+    },
+    "couchdbSyncSettings": {
+      "enabled": true,
+      "push": false,
+      "pull": true,
+      "filterByLocation": true
+    }
+  }
+]

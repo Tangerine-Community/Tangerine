@@ -9,6 +9,7 @@ const LOCKBOX_DATABASE_NAME = 'tangerine-lock-boxes';
 const VARIABLES_DATABASE_NAME = 'tangerine-variables';
 declare const cordova: any;
 @Component({
+  standalone: false,
   selector: 'app-restore-backup',
   templateUrl: './restore-backup.component.html',
   styleUrls: ['./restore-backup.component.css']

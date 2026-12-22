@@ -21,7 +21,9 @@ import {
 } from './_components/redirect-to-default-route/redirect-to-default-route.component';
 import { TangySvgLogoComponent } from './_components/tangy-svg-logo/tangy-svg-logo.component';
 import { TruncateValuePipe } from './_pipes/truncate-value.pipe';
+import { LocalDatePipe } from './_pipes/local-date.pipe';
 import { UnsanitizeHtmlPipe } from './_pipes/unsanitize-html.pipe';
+import { CleanTitleHtmlPipe } from './_pipes/clean-title-html.pipe';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { LoginGuard } from './_guards/login-guard.service';
 import { CreateProfileGuardService } from './_guards/create-profile-guard.service';
@@ -69,14 +71,17 @@ import { TangyDateAdapterService } from './_services/tangy-date-adapter.service'
   ],
   declarations: [
     UnsanitizeHtmlPipe,
+    CleanTitleHtmlPipe,
     TangySvgLogoComponent,
     TruncateValuePipe,
+    LocalDatePipe,
     ProcessMonitorDialogComponent,
     RedirectToDefaultRouteComponent],
 
   exports: [RedirectToDefaultRouteComponent,
     UnsanitizeHtmlPipe,
+    CleanTitleHtmlPipe,
     TangySvgLogoComponent,
-    TruncateValuePipe, TranslateModule]
+    TruncateValuePipe, LocalDatePipe, TranslateModule]
 })
 export class SharedModule { }

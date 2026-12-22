@@ -9,6 +9,7 @@ import {ProcessMonitorService} from "../../shared/_services/process-monitor.serv
 const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true), milliseconds))
 
 @Component({
+  standalone: false,
   selector: 'app-new-group',
   templateUrl: './new-group.component.html',
   styleUrls: ['./new-group.component.css']
@@ -37,20 +38,20 @@ export class NewGroupComponent implements OnInit {
   }
 
   async createGroup() {
-    let process = this.processMonitorService.start('createNewGroup', 'Creating new group...')
+    let process = this.processMonitorService.start('createNewGroup', _TRANSLATE('Creating new group...'))
     try {
       const result: any = await this.groupsService.createGroup(this.groupName, this.contentSet);
       if (result && result._id) {
         this.processMonitorService.stop(process.id)
         await sleep(500)
-        process = this.processMonitorService.start('newGroupCreated', 'New Group created; forwarding you shortly...')
+        process = this.processMonitorService.start('newGroupCreated', _TRANSLATE('New Group created; forwarding you shortly...'))
         await sleep(2000)
         this.processMonitorService.stop(process.id)
         this.window.nativeWindow.location = `${this.window.nativeWindow.location.origin}/app/${result._id}/index.html#/groups/${result._id}`
         this.groupName = '';
       } else {
         this.processMonitorService.stop(process.id)
-        process = this.processMonitorService.start('waitForNewGroup', 'Error creating group...')
+        process = this.processMonitorService.start('waitForNewGroup', _TRANSLATE('Error creating group...'))
         await sleep(3000)
         this.processMonitorService.stop(process.id)
       }

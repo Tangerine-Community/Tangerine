@@ -10,6 +10,7 @@ import pymysql
 import time
 import timeit
 import logging
+import re
 
 from datetime import datetime
 from cloudant.client import CouchDB
@@ -17,6 +18,13 @@ from sqlalchemy import create_engine
 from sqlalchemy import DDL
 from cloudant.result import Result, ResultByKey
 from itertools import islice
+
+# run-5 #15: a form id becomes a TABLE NAME, which a query parameter cannot carry. Same rule as
+# mysql-js/sql-ident.js; anything else is skipped, never concatenated into SQL.
+SAFE_TABLE_NAME = re.compile(r'[0-9A-Za-z$_\u0080-￿]{1,64}')  # use fullmatch: `$` admits a trailing newline
+# The converter's own tables: a response's form id must never write into (or replace) one of them.
+RESERVED_TABLES = {'case_instances', 'participant', 'caseevent', 'eventform'}
+
 
 def log(message):
     print(message)
@@ -53,16 +61,12 @@ def convert_case(resp_dict):
 
         df = pd.DataFrame([caseData])
         df.rename(columns={'_id': 'CaseID'}, inplace=True)
-        # Try 3 things to insert data...
-        #     1) Insert the data as a new or updated row. If that fails...
-        #     2) There may be a schema update so try pulling out all the data from the database, appending what we're inserting, and then overwrite the table. If that fails...
-        #     3) Then the database doesn't exist! Just insert it.
+        # Try in order: insert as new/updated row; else merge with existing table and overwrite; else create it.
         try:
             #delete the case if it already exists in table so we can add the new one
-            qry = "SELECT * FROM " + mysqlDatabaseName + ".case_instances where CaseID='" + caseId+"'"
-            cursor.execute(qry)
+            cursor.execute("SELECT * FROM `" + mysqlDatabaseName + "`.case_instances WHERE CaseID=%s", (caseId,))
             if cursor.rowcount >= 1:
-                cursor.execute("Delete from " + mysqlDatabaseName + ".case_instances where CaseID='" + caseId+"'")
+                cursor.execute("DELETE FROM `" + mysqlDatabaseName + "`.case_instances WHERE CaseID=%s", (caseId,))
                 mysql_connection.commit()
             # this will fail if there is a new column
             mysql_connection.commit()
@@ -129,17 +133,13 @@ def convert_participant(resp_dict):
        
         df = pd.DataFrame([participantData])
         # RJ: Do we need a df.rename() like we do on other types of data?
-        # Try 3 things to insert data...
-        #     1) Insert the data as a new or updated row. If that fails...
-        #     2) There may be a schema update so try pulling out all the data from the database, appending what we're inserting, and then overwrite the table. If that fails...
-        #     3) Then the database doesn't exist! Just insert it.
+        # Try in order: insert as new/updated row; else merge with existing table and overwrite; else create it.
         try:
             #delete the Participant if it already exists in table so we can add the new one
-            qry = "SELECT * FROM " + mysqlDatabaseName + ".participant where ParticipantID='" + participantId + "' AND CaseID='" + caseId + "'"
-            cursor.execute(qry)
+            cursor.execute("SELECT * FROM `" + mysqlDatabaseName + "`.participant WHERE ParticipantID=%s AND CaseID=%s", (participantId, caseId))
             if cursor.rowcount >= 1:
                 log("Deleting participant in order to update it: " +  participantId + " dbRev: " + dbRev + " caseId: " + caseId)
-                cursor.execute("Delete from " + mysqlDatabaseName + ".participant where ParticipantID='" + participantId + "' AND CaseID='" + caseId + "'")
+                cursor.execute("DELETE FROM `" + mysqlDatabaseName + "`.participant WHERE ParticipantID=%s AND CaseID=%s", (participantId, caseId))
                 mysql_connection.commit()
             # this will fail if there is a new column
             mysql_connection.commit()
@@ -175,16 +175,12 @@ def convert_case_event(resp_dict):
         del resp_dict["type"]
         df = pd.DataFrame([resp_dict])
         df.rename(columns={'_id': 'CaseEventID', '_rev': 'dbRevision'}, inplace=True)
-        # Try 3 things to insert data...
-        #     1) Insert the data as a new or updated row. If that fails...
-        #     2) There may be a schema update so try pulling out all the data from the database, appending what we're inserting, and then overwrite the table. If that fails...
-        #     3) Then the database doesn't exist! Just insert it.
+        # Try in order: insert as new/updated row; else merge with existing table and overwrite; else create it.
         try:
             #delete the CaseEvent if it already exists in table so we can add the new one
-            qry = "SELECT * FROM " + mysqlDatabaseName + ".caseevent where CaseEventID='" + caseEventId+"'"
-            cursor.execute(qry)
+            cursor.execute("SELECT * FROM `" + mysqlDatabaseName + "`.caseevent WHERE CaseEventID=%s", (caseEventId,))
             if cursor.rowcount >= 1:
-                cursor.execute("Delete from " + mysqlDatabaseName + ".caseevent where CaseEventID='" + caseEventId+"'")
+                cursor.execute("DELETE FROM `" + mysqlDatabaseName + "`.caseevent WHERE CaseEventID=%s", (caseEventId,))
                 mysql_connection.commit()
             # this will fail if there is a new column
             mysql_connection.commit()
@@ -215,16 +211,12 @@ def convert_event_form(resp_dict):
         resp_dict.update(data)
     df = pd.DataFrame([resp_dict])
     df.rename(columns={'_id': 'EventFormID', '_rev': 'dbRevision'}, inplace=True)
-    # Try 3 things to insert data...
-    #     1) Insert the data as a new or updated row. If that fails...
-    #     2) There may be a schema update so try pulling out all the data from the database, appending what we're inserting, and then overwrite the table. If that fails...
-    #     3) Then the database doesn't exist! Just insert it.
+    # Try in order: insert as new/updated row; else merge with existing table and overwrite; else create it.
     try:
         #delete the EventForm if it already exists in table so we can add the new one
-        qry = "SELECT * FROM " + mysqlDatabaseName + ".eventform where EventFormID='" + eventFormId+"'"
-        cursor.execute(qry)
+        cursor.execute("SELECT * FROM `" + mysqlDatabaseName + "`.eventform WHERE EventFormID=%s", (eventFormId,))
         if cursor.rowcount >= 1:
-            cursor.execute("Delete from " + mysqlDatabaseName + ".eventform where EventFormID='" + eventFormId+"'")
+            cursor.execute("DELETE FROM `" + mysqlDatabaseName + "`.eventform WHERE EventFormID=%s", (eventFormId,))
             mysql_connection.commit()
         # this will fail if there is a new column
         mysql_connection.commit()
@@ -266,6 +258,10 @@ def convert_response(resp_dict):
             formID = formID.replace('-', '_')
         else:
             return
+        # Before the try below: its bare except falls through to to_sql(if_exists='replace').
+        if not SAFE_TABLE_NAME.fullmatch(formID) or formID.lower() in RESERVED_TABLES:
+            log('Skipping response ' + str(id) + ': form id is not a safe table name: ' + repr(formID))
+            return
 
         #need to delete ID element from response as it's form ID which is useless but it causes confusion with _ID
         #del response["id"]
@@ -293,16 +289,12 @@ def convert_response(resp_dict):
 
         df = pd.DataFrame([response])  # wrapping your dictionary in to list, this works for only 1 record
         df.rename(columns={'_id': 'ID', '_rev': 'dbRevision'}, inplace=True)
-        # Try 3 things to insert data...
-        #     1) Insert the data as a new or updated row. If that fails...
-        #     2) There may be a schema update so try pulling out all the data from the database, appending what we're inserting, and then overwrite the table. If that fails...
-        #     3) Then the database doesn't exist! Just insert it.
+        # Try in order: insert as new/updated row; else merge with existing table and overwrite; else create it.
         try:
             #delete the ID for the given form table if it already exists in table so we can add the new one
-            qry = "SELECT * FROM " + mysqlDatabaseName + "." + formID + " where ID='" + id+"'"
-            cursor.execute(qry)
+            cursor.execute("SELECT * FROM `" + mysqlDatabaseName + "`.`" + formID + "` WHERE ID=%s", (id,))
             if cursor.rowcount >= 1:
-                cursor.execute("Delete from " + mysqlDatabaseName + "." + formID+" where ID='" + id+"'")
+                cursor.execute("DELETE FROM `" + mysqlDatabaseName + "`.`" + formID + "` WHERE ID=%s", (id,))
                 mysql_connection.commit()
 
             # this will fail if there is a new column
@@ -311,7 +303,7 @@ def convert_response(resp_dict):
             mysql_connection.commit()
         except:
             try: 
-                data = pd.read_sql('SELECT * FROM ' + mysqlDatabaseName + '.'+formID, engine)
+                data = pd.read_sql('SELECT * FROM `' + mysqlDatabaseName + '`.`' + formID + '`', engine)
                 df2 = pd.concat([data, df], sort=False)
                 mysql_connection.commit()
                 df2.to_sql(name=formID, con=engine, if_exists='replace', index=False)
@@ -321,34 +313,6 @@ def convert_response(resp_dict):
                 df.to_sql(name=formID, con=engine, if_exists='replace', index=False)
                 mysql_connection.commit()
  
-
-def delete_record(document):
-    doc_dict = json.loads(document.json())
-    type = doc_dict.get('type')
-    # for deleted documents, the type element is no longer available
-    if (type.lower() == "case"):
-        # handle case type
-        cursor.execute("Delete from " + mysqlDatabaseName + ".case where CaseID='" + id + "'")
-        mysql_connection.commit()
-    elif (type.lower() == "participant"):
-        # pass
-        cursor.execute("Delete from " + mysqlDatabaseName + ".participant where ParticipantID='" + id + "'")
-        mysql_connection.commit()
-    elif (type.lower() == "event-form"):
-        # pass
-        cursor.execute("Delete from " + mysqlDatabaseName + ".eventform where EventFormID='" + id + "'")
-        mysql_connection.commit()
-    elif (type.lower() == "case-event"):
-        cursor.execute("Delete from " + mysqlDatabaseName + ".caseevent where CaseEventID='" + id + "'")
-        mysql_connection.commit()
-    elif (type.lower() == "response"):
-        response = doc_dict.get('data')
-        formID = response.get('formId').replace('-', '_')
-        cursor.execute("Delete from " + mysqlDatabaseName + "." + formID + " where ID='" + id + "'")
-        mysql_connection.commit()
-    else:
-        log("Unexpected document type")
-
 
 def main_job():
     global lastSequence
@@ -383,7 +347,6 @@ def main_job():
               if change.get('deleted'):
                   # Remove the ID from the table, but we don't know which table.
                   # @TODO
-                  #delete_record(tangerine_database, id)
                   continue
               version = cng[0].get('rev')
               doc = change.get('doc')

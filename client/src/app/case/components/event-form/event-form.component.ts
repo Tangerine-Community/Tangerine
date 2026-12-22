@@ -14,6 +14,7 @@ import { _TRANSLATE } from 'src/app/shared/translation-marker';
 const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true), milliseconds))
 
 @Component({
+  standalone: false,
   selector: 'app-event-form',
   templateUrl: './event-form.component.html',
   styleUrls: ['./event-form.component.css'],

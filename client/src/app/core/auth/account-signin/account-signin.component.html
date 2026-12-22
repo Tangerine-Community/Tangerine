@@ -1,0 +1,73 @@
+<div id="header">
+  <div id="header-inner">
+    <img id="logo" src='./logo.png'/>
+  </div>
+</div>
+<div class="login-app-content container">
+  <div class="group content-inner">
+
+    <!-- Step 1 — normal sign-in -->
+    <ng-container *ngIf="!mustChange">
+      <h2 class="signin-title">{{'Sign in with your account'|translate}}</h2>
+      <p class="hint" *ngIf="forced">{{'Your administrator asked you to set a new password. Sign in with your current password to continue.'|translate}}</p>
+      <p class="hint" *ngIf="!forced">{{'Use the username and password you set up on your other device.'|translate}}</p>
+      <form role="form" #signinForm='ngForm' novalidate>
+        <mat-form-field>
+          <input matInput type="text" required [(ngModel)]="username" id="signin-username" name="username" autocapitalize="none" autocorrect="off" [readonly]="forced" [class.locked-username]="forced">
+          <mat-label>
+            <i class="material-icons app-input-icon">face</i>
+            <span>{{'Username'|translate}}</span>
+          </mat-label>
+        </mat-form-field>
+        <mat-form-field>
+          <input matInput [type]="hidePassword ? 'password' : 'text'" required [(ngModel)]="password" id="signin-password" name="password">
+          <mat-label>
+            <i class="material-icons app-input-icon">lock_open</i>
+            <span>{{'Password'|translate}}</span>
+          </mat-label>
+          <mat-icon class="material-icons" matSuffix (click)="hidePassword = !hidePassword">{{hidePassword ? 'visibility_off' : 'visibility'}}</mat-icon>
+        </mat-form-field>
+
+        <button (click)="signIn()" [disabled]="!canSubmit" mat-raised-button color="accent" name="action" class="auth-primary">
+          {{ busy ? ('Signing in…'|translate) : ('SIGN IN'|translate) }}
+        </button>
+        <button (click)="cancel()" [disabled]="busy" mat-raised-button color="accent" class="auth-secondary">{{'CANCEL'|translate}}</button>
+      </form>
+    </ng-container>
+
+    <!-- Step 2 — D67a force-change: admin set a temporary password; set your own before continuing -->
+    <ng-container *ngIf="mustChange">
+      <h2 class="signin-title" *ngIf="!weakPassword">{{'Set a new password'|translate}}</h2>
+      <p class="hint" *ngIf="!weakPassword">{{'Your account has a temporary password. Choose a new password to finish signing in.'|translate}}</p>
+      <h2 class="signin-title" *ngIf="weakPassword">{{'Choose a new password'|translate}}</h2>
+      <p class="hint" *ngIf="weakPassword">{{'Your password does not meet this group\'s password rule. Choose a new one to continue.'|translate}}</p>
+      <form role="form" #changeForm='ngForm' novalidate>
+        <mat-form-field>
+          <input matInput [type]="hideNewPassword ? 'password' : 'text'" required [(ngModel)]="newPassword" id="new-password" name="newPassword">
+          <mat-label>
+            <i class="material-icons app-input-icon">lock</i>
+            <span>{{'New Password'|translate}}</span>
+          </mat-label>
+          <mat-icon class="material-icons" matSuffix (click)="hideNewPassword = !hideNewPassword">{{hideNewPassword ? 'visibility_off' : 'visibility'}}</mat-icon>
+        </mat-form-field>
+        <mat-form-field>
+          <input matInput [type]="hideNewPassword ? 'password' : 'text'" required [(ngModel)]="confirmPassword" id="confirm-password" name="confirmPassword">
+          <mat-label>
+            <i class="material-icons app-input-icon">lock</i>
+            <span>{{'Confirm New Password'|translate}}</span>
+          </mat-label>
+        </mat-form-field>
+        <p class="hint">{{ (passwordRecipe|translate) || ('Choose a password that meets your group\'s password policy.'|translate) }}</p>
+
+        <button (click)="submitNewPassword()" [disabled]="!canSubmitNewPassword" mat-raised-button color="accent" name="action" class="auth-primary">
+          {{ busy ? ('Saving…'|translate) : ('SET PASSWORD & SIGN IN'|translate) }}
+        </button>
+        <button (click)="cancel()" [disabled]="busy" mat-raised-button color="accent" class="auth-secondary">{{'CANCEL'|translate}}</button>
+      </form>
+    </ng-container>
+
+    <span id="err">
+      <small>{{errorMessage}}</small>
+    </span>
+  </div>
+</div>

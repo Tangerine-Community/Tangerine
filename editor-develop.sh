@@ -97,8 +97,8 @@ require_valid_user = true
      -e COUCHDB_USER=$T_COUCHDB_USER_ADMIN_NAME \
      -e COUCHDB_PASSWORD=$T_COUCHDB_USER_ADMIN_PASS \
      -p 5984:5984 \
-     -v $(pwd)/data/couchdb/data:/opt/couchdb/data \
-     -v $(pwd)/data/couchdb/local.d:/opt/couchdb/etc/local.d \
+     -v \"$(pwd)/data/couchdb/data:/opt/couchdb/data\" \
+     -v \"$(pwd)/data/couchdb/local.d:/opt/couchdb/etc/local.d\" \
      --name $T_COUCHDB_CONTAINER_NAME \
      couchdb
   COUCHDB_OPTIONS="
@@ -124,13 +124,12 @@ CMD="docker run -it --name $T_CONTAINER_NAME \
   --env \"T_USER1=$T_USER1\" \
   --env \"T_USER1_PASSWORD=$T_USER1_PASSWORD\" \
   --env \"T_HOST_NAME=$T_HOST_NAME\" \
-  --env \"T_REPLICATE=$T_REPLICATE\" \
   --env \"T_PAID_ALLOWANCE=$T_PAID_ALLOWANCE\" \
   --env \"T_PAID_MODE=$T_PAID_MODE\" \
   --env \"T_CSV_BATCH_SIZE=$T_CSV_BATCH_SIZE\" \
   --env \"T_HIDE_PROFILE=$T_HIDE_PROFILE\" \
   --env \"T_MODULES=$T_MODULES\" \
-  --env \"T_LANG_DIRECTION=$T_LANG_DIRECTION\" \
+  --env \"T_TRUST_PROXY=$T_TRUST_PROXY\" \
   --env \"T_LEGACY=$T_LEGACY\" \
   --env \"T_SYNC_SERVER=$T_SYNC_SERVER\" \
   --env \"T_REGISTRATION_REQUIRES_SERVER_USER=$T_REGISTRATION_REQUIRES_SERVER_USER\" \
@@ -146,16 +145,16 @@ CMD="docker run -it --name $T_CONTAINER_NAME \
   -p 9227:9227 \
   -p 9226:9226 \
   -p 9225:9225 \
-  --volume $(pwd)/data/db:/tangerine/db/ \
-  --volume $(pwd)/data/groups:/tangerine/groups/ \
-  --volume $(pwd)/data/client/releases:/tangerine/client/releases/ \
-  --volume $(pwd)/data/client/content/groups:/tangerine/client/content/groups \
-  --volume $(pwd)/data/client/content/assets:/tangerine/client/content/assets \
-  --volume $(pwd)/server/index.js:/tangerine/server/index.js \
-  --volume $(pwd)/server/package.json:/tangerine/server/package.json \
-  --volume $(pwd)/server/src:/tangerine/server/src \
-  --volume $(pwd)/server/reporting:/tangerine/server/reporting \
-  --volume $(pwd)/editor/src:/tangerine/editor/src \
+  --volume \"$(pwd)/data/db:/tangerine/db/\" \
+  --volume \"$(pwd)/data/groups:/tangerine/groups/\" \
+  --volume \"$(pwd)/data/client/releases:/tangerine/client/releases/\" \
+  --volume \"$(pwd)/data/client/content/groups:/tangerine/client/content/groups\" \
+  --volume \"$(pwd)/data/client/content/assets:/tangerine/client/content/assets\" \
+  --volume \"$(pwd)/server/index.js:/tangerine/server/index.js\" \
+  --volume \"$(pwd)/server/package.json:/tangerine/server/package.json\" \
+  --volume \"$(pwd)/server/src:/tangerine/server/src\" \
+  --volume \"$(pwd)/server/reporting:/tangerine/server/reporting\" \
+  --volume \"$(pwd)/editor/src:/tangerine/editor/src\" \
  tangerine/tangerine:local
  "
 

@@ -1,59 +1,144 @@
-<mat-card>
-  <div class="selectedClassLabel">{{'Attendance'|translate}}<br/>{{getClassTitle(selectedClass)}}
-    <ng-container *ngIf="!ignoreCurriculumsForTracking">: {{curriculum?.label}} </ng-container>: {{reportLocaltime}}
-  </div>
-  <div id="period-dropdown" class="selectedClassLabel">
-    <ng-container *ngIf="periodsLength > 0">
-      <mat-form-field>
-        <mat-label>{{'Period'|translate}}</mat-label>
-        <mat-select [(value)]="selectedPeriod" (selectionChange)="onPeriodChange($event)">
-          <mat-option *ngFor="let period of periods" [value]="period">{{period}}</mat-option>
-        </mat-select>
+<app-class-header [activeView]="'attendance'"
+                  (periodChanged)="onPeriodChange({value: $event})"
+                  (dateChanged)="onDateChange($event)"
+                  (wizardStateChanged)="wizardActive = $event"
+                  (classChanged)="onSelectionChanged()"
+                  (curriculumChanged)="onSelectionChanged()">
+</app-class-header>
+
+<div class="cm-home" *ngIf="!wizardActive">
+  <section class="cm-panel">
+
+    <!-- A day that may not be opened at all (fixed date, past, no register). -->
+    <div class="cm-empty" *ngIf="dateRefusedMessage">
+      <i class="material-icons">event_busy</i>
+      <span>{{dateRefusedMessage|translate}}</span>
+    </div>
+
+    <div class="ch-hint" *ngIf="!dateRefusedMessage">
+      <i class="material-icons">info_outline</i>
+      <span *ngIf="!readOnlyDate">{{'Tap on the icon to toggle attendance status'|translate}}</span>
+      <span *ngIf="readOnlyDate">{{'This register is from an earlier date and cannot be changed.'|translate}}</span>
+    </div>
+
+    <!-- Student attendance cards -->
+    <div class="cm-list">
+      <div class="cm-card ch-attendance-card" *ngFor="let element of filteredAttendanceList">
+
+        <span class="cm-card__icon cm-card__icon--student"
+              (click)="selectStudentName(element)">
+          <i class="material-icons">person</i>
+        </span>
+
+        <span class="cm-card__body" (click)="selectStudentName(element)">
+          <span class="cm-card__title">{{element["student_name"]}} {{element["student_surname"]}}</span>
+          
+          <!-- 30-day History Bar -->
+          <div class="ch-history-container" *ngIf="studentHistoryMap[element.id] as hist">
+            <div class="ch-history-bar">
+              <div class="ch-history-dot" *ngFor="let status of hist.statusList"
+                   [ngClass]="{
+                     'ch-dot--present': status === 'present',
+                     'ch-dot--absent': status === 'absent',
+                     'ch-dot--left-early': status === 'left_early',
+                     'ch-dot--grey': status === 'grey'
+                   }">
+              </div>
+            </div>
+            <!-- Overall circle indicator -->
+            <span class="ch-overall-circle"
+                  [ngClass]="{
+                    'ch-circle--great': hist.overallPercentage >= attendancePrimaryThreshold,
+                    'ch-circle--good': hist.overallPercentage < attendancePrimaryThreshold && hist.overallPercentage >= attendanceSecondaryThreshold,
+                    'ch-circle--mediocre': hist.overallPercentage < attendanceSecondaryThreshold
+                  }">
+              {{hist.overallPercentage}}%
+            </span>
+          </div>
+        </span>
+
+        <!-- Back after missed sessions with no return reason yet: ask it here -->
+        <button *ngIf="canAddReason(element)" type="button" class="ch-add-reason"
+                (click)="addReason(element)">{{'Add reason'|translate}}</button>
+
+        <!-- Status options from the attendance form (codes 1/2/3 or present/absent/left_early) -->
+        <span class="ch-attendance-toggle ch-status-options" *ngIf="statusConfig">
+          <button *ngFor="let o of statusConfig.options"
+                  class="ch-status-chip ch-status-option"
+                  [class.ch-status-option--on]="statusOfRow(element, statusConfig) === o.value"
+                  [class.ch-status-chip--present]="statusRole(o.value) === 'present'"
+                  [class.ch-status-chip--absent]="statusRole(o.value) === 'absent' || !statusRole(o.value)"
+                  [class.ch-status-chip--left-early]="statusRole(o.value) === 'left_early'"
+                  [disabled]="readOnlyDate"
+                  [attr.aria-pressed]="statusOfRow(element, statusConfig) === o.value"
+                  (click)="selectStatus(element, o.value)">
+            <img *ngIf="o.image" [src]="o.image" alt="" class="ch-status-option__img">
+            <span>{{(o.label || o.value)|translate}}</span>
+          </button>
+        </span>
+
+        <!-- No status input on the attendance form: Present / Absent toggle -->
+        <span class="ch-attendance-toggle" *ngIf="!statusConfig">
+          <button *ngIf="element['absent']" class="ch-status-chip ch-status-chip--absent"
+                  [disabled]="readOnlyDate"
+                  (click)="toggleAttendance('absent', element)">
+            <i class="material-icons">close</i>
+            <span>{{'Absent'|translate}}</span>
+          </button>
+          <button *ngIf="!element['absent']" class="ch-status-chip ch-status-chip--present"
+                  [disabled]="readOnlyDate"
+                  (click)="toggleAttendance('present', element)">
+            <i class="material-icons">check</i>
+            <span>{{'Present'|translate}}</span>
+          </button>
+        </span>
+      </div>
+
+      <div class="cm-empty" *ngIf="filteredAttendanceList?.length === 0">
+        <i class="material-icons">people_outline</i>
+        <span>{{'No Students currently registered.'|translate}}</span>
+      </div>
+    </div>
+
+  </section>
+</div>
+
+<!-- Styled Confirm Dialog Overlay for Attendance -->
+<div class="ch-dialog-overlay" *ngIf="showConfirmDialog">
+  <div class="ch-dialog">
+    <h3 class="ch-dialog-title">{{'Begin Attendance Record?'|translate}}</h3>
+    <p class="ch-dialog-subtitle">{{'Would you like to start the class attendance record for today?'|translate}}</p>
+    
+    <!-- Editable Date Picker if config permits -->
+    <div class="ch-dialog-date-section" *ngIf="editableAttendanceDate">
+      <mat-form-field appearance="outline" class="ch-dialog-field">
+        <mat-label>{{'Select Date'|translate}}</mat-label>
+        <input matInput [matDatepicker]="confirmPicker" [(ngModel)]="confirmReportDate" (dateChange)="onConfirmDateChange($event)">
+        <mat-datepicker-toggle matSuffix [for]="confirmPicker"></mat-datepicker-toggle>
+        <mat-datepicker #confirmPicker></mat-datepicker>
       </mat-form-field>
-    </ng-container>
+    </div>
+    <div class="ch-dialog-date-display" *ngIf="!editableAttendanceDate">
+      <i class="material-icons">calendar_today</i>
+      <span>{{reportLocaltime}}</span>
+    </div>
+    
+    <div class="ch-dialog-actions">
+      <button mat-button (click)="cancelAttendanceRecord()">{{'Cancel'|translate}}</button>
+      <button mat-raised-button color="primary" (click)="confirmAttendanceRecord()">{{'Begin'|translate}}</button>
+    </div>
   </div>
-  <div class="tableHintLabel">
-    <mat-label>{{'Tap on the green checkmark to mark a student as absent'|translate}}</mat-label>
+</div>
+
+<!-- Follow-up questions of the tapped status (the attendance form's own inputs) -->
+<div class="ch-dialog-overlay" *ngIf="followUp" (click)="$event.target === $event.currentTarget && cancelFollowUp()">
+  <div class="ch-dialog" role="dialog" aria-modal="true">
+    <h3 class="ch-dialog-title">{{followUp.title|translate}}</h3>
+    <div #followUpBody class="ch-follow-up-body"></div>
+    <p class="ch-follow-up-missing" *ngIf="followUp.missing.length">{{'Please answer the required questions.'|translate}}</p>
+    <div class="ch-dialog-actions">
+      <button mat-button (click)="cancelFollowUp()">{{'Cancel'|translate}}</button>
+      <button mat-raised-button color="primary" (click)="saveFollowUp()">{{'Save'|translate}}</button>
+    </div>
   </div>
-  <div>
-    <table class="dashboard-table">
-      <tr>
-        <th>{{'Student'|translate}}</th>
-        <th>{{'Attendance'|translate}}</th>
-      </tr>
-      <tr *ngFor="let element of attendanceList">
-        <td (click)="$event ? selectStudentName(element) : null" class="student-name"> {{element["student_name"]}} {{element["student_surname"]}} </td>
-        <td style="padding-right: 1em;">
-          <mat-chip-list class="absent">
-            <ng-container *ngIf="!showLateAttendanceOption; then absentOnly; else withLate"></ng-container>
-            <ng-template #absentOnly>
-                <ng-container *ngIf="element['absent']; then absent; else present"></ng-container>
-            </ng-template>
-            <ng-template #withLate>
-                <ng-container *ngIf="element['absent']; then absent; else second"></ng-container>
-                <ng-template #second>
-                  <ng-container *ngIf="element['late']; then late; else present"></ng-container>
-                </ng-template>
-            </ng-template>
-            <ng-template #absent>
-              <mat-chip color="red" selected class="red" (click)="toggleAttendance('absent', element)">
-                <mat-icon>close</mat-icon>
-              </mat-chip>
-            </ng-template>
-            <ng-template #late>
-              <mat-chip color="orange" class="orange" (click)="toggleAttendance('late', element)">
-                <mat-icon>remove</mat-icon>
-              </mat-chip>
-            </ng-template>
-            <ng-template #present>
-              <mat-chip color="primary" class="green" (click)="toggleAttendance('present', element)">
-                <mat-icon>check</mat-icon>
-              </mat-chip>
-            </ng-template>
-          </mat-chip-list>
-        </td>
-    </table>
-    <span><p class="mat-h3"
-             *ngIf="attendanceList?.length === 0">{{'No Students currently registered.'|translate}}</p></span>
-  </div>
-</mat-card>
+</div>

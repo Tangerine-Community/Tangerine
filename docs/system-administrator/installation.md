@@ -59,7 +59,7 @@ cd tangerine
 See releases tab on github for versions. Checkout the correct versions that you need. 
 
 ```
-   git checkout v3.31.1-rc-17 
+   git checkout <version>
 ```
 Create config.sh and change all required settings. 
 ```
@@ -72,8 +72,13 @@ vi config.sh
 ```
 Start the platform. 
 ```
-   sudo ./start.sh v3.31.1-rc-17
+   sudo ./start.sh <version>
 ```
+
+Replace `<version>` with the release tag you checked out, for example `v3.50.3`.
+
+!!! warning "Secure the server before you use it"
+    Change every default password and read [Security configuration](./security-configuration.md) for the other settings that protect your data.
 
 # Config.sh options
 
@@ -81,7 +86,7 @@ Start the platform.
 
 **T_HOST_NAME='DOMAIN'**
 
-This makes the site available under this URL. In the AWS Route 53 configuration of Amazons (or in your DNS provider), we  point an A record DNS entry to the server's current IP. Tangerine requires a fully qualified domain name to function properly. This is due to a forced HTTS connection for updates and app sync. 
+This makes the site available under this URL. In the AWS Route 53 configuration of Amazons (or in your DNS provider), we  point an A record DNS entry to the server's current IP. Tangerine requires a fully qualified domain name to function properly. This is due to a forced HTTPS connection for updates and app sync. 
 
 ### Protocol
 We always use a secure connection to ensure that data is encrypted during transmission. For local development we can stick with the http protocol on localhost, but for production environments this must be updated to 
@@ -114,10 +119,11 @@ The upload token used in the default sync method is the authentication token tha
 If you update this token after a site has been started, you must also update it in each app-config.json file for each pool that already exists on the server. The app-config configuration is 'uploadToken'
 
 ### Default Modules
-Enable desired modules. By default, we only have csv, Insert 'class' for Teach or 'mysql-js' for a MySQL module. Case modules must include both case and sync-protocol-2
+System modules are listed in `T_MODULES`. By default only `csv` is enabled. Group modules are turned on in the editor. See [Modules](./modules.md) for every module and how to set it up.
 
+The Case module is temporarily not maintained and will be upgraded.
 
-**T_MODULES="['csv' ]"**
+**T_MODULES="['csv']"**
 
 ### Container names
 Tangerine allows you to name your containers with custom names. We use the default names 
@@ -168,7 +174,7 @@ Tangerine allows you to keep a historical list and links of APK files with build
 Every time you update a form; Tangerine uses git to store this change in the file system. The first setting tells Tangerine to commit form changes automatically, and the second option indicates how often a commit is made (in milliseconds). When you create a release, we also create a git tag in the form repository. Note that we don't show this on the interface but you can use the command line to find older versions of the forms.
 
 **T_AUTO_COMMIT="true"**
-**T_AUTO_COMMIT_FREQUENCY="6000000"**
+**T_AUTO_COMMIT_FREQUENCY="60000"**
 
 **All other settings remain unchanged on a generic site setup**
 
@@ -191,11 +197,9 @@ Synchronization Protocol 1 Only: In client synchronization, it will result in an
 This setting only works with new groups that are being created.
 **T_CENTRALLY_MANAGED_USER_PROFILE="false"**
 
-Add replication entries in this array to boot the server into format of '{"from":"localDbName", "to":"remoteDbUrl", "continuous": true}'
-**T_REPLICATE="[]"**
+To fill in categories in Class, uncomment and edit this line. It is off by default.
+**#T_CATEGORIES="['one','two','three','four']"**
 
-To fill in categories in Teach:
-T_CATEGORIES="['one','two','three','four']"
 Whether or not to use legacy parts of the system marked for obsolescence. At the moment, this is important for older customers loading on an older route.
 **T_LEGACY="false"**
 
@@ -203,7 +207,8 @@ Override the Tangerine docker image version to use. Note that you should also ch
 **T_TAG=""**
 
 Apply Android tablet orientation. The options for T_ORIENTATION are in https://developer.mozilla.org/en-US/docs/Web/Manifest/orientation
-**T_ORIENTATION="anybody"**
+**T_ORIENTATION="any"**
+
 **T_CUSTOM_LOGIN_MARKUP=''** – we can include some mark up to show branding or some message to the user when they go to login to the site.
 
 The value that will be used for the issuer parameter when signing JWT.
@@ -212,10 +217,11 @@ The value that will be used for the issuer parameter when signing JWT.
 The validity period of a signed JWT token: Determines how long before a token is considered invalid. Expressed in seconds or in a string that describes a time interval as defined in https://github.com/zeit/ms
 **T_JWT_EXPIRES_IN="1h"**
 
-Password Policy
-**T_PASSWORD_POLICY="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#\$%\^&\*])(?=.{ 8,})"**
-T_PASSWORD_RECIPE="The password must contain at least 1 lowercase alphabetic character, at least 1 uppercase alphabetic character,
-at least 1 numeric character, at least one special character, and must be eight characters or more"
+Password Policy. The default is a regular expression. It needs a lowercase letter, an uppercase letter, a number, a special character and at least eight characters. `T_PASSWORD_RECIPE` is the message users see when a password fails. See [Security configuration](./security-configuration.md).
+
+**T_PASSWORD_POLICY="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[~!@#$%^&\*()\-_=+<>,.;:|[\]{}])(?=.{8,})"**
+
+**T_PASSWORD_RECIPE="Password must contain at least 1 lowercase alphabetical character, at least 1 uppercase alphabetical character, at least 1 numeric character, at least one special character ( ~ ! @ # $ % ^ & \* ( ) - _ = + < > , . ; : | [ ] { } ), and must be eight characters or longer"**
 
 Array of sources that can make requests to this server. Useful if you have an external browser-based application on a different origin that needs to make calls to this server. See the Express CORs options source settings for possible values. https://expressjs.com/en/resources/middleware/cors.html#configuration-options
 Example of use. Note that forward slashes are required before double quotes, otherwise bash filters them out and it won't be a valid JSON. T_CORS_ALLOWED_ORIGINS='[\"http://localhost:8080\"]'
@@ -268,7 +274,7 @@ What we have to do:
 
 For detailed NGINX setup to to [Configuring Nginx as SSL proxy server for Tangerine](./tangerine-nginx-ssl.md) 
 
-# Tangeirne upgrades
+# Tangerine upgrades
 
 For specific upgrade instructions follow each release documentation. Generic instructions are available here: [Server Upgrade Instructions](./upgrade-instructions.md) 
 
@@ -282,7 +288,7 @@ Take a moment to explore the info command inside your tangerine container. Some 
 
 **release-apk** and **release-pwa** – releases a group’s apk or pwa version
 
-**import-archives** – imports all archives from the archive folder. Files exported from a tablet can be placed in this folder to be imported into a particular group. 
+**import-archives** – imports all archives from the archive folder. Files exported from a tablet can be placed in this folder to be imported into a particular group. See [Import the files on the server](../data-collector/backups.md#import-the-files-on-the-server).
 
 Other scripts used for maintenance testing and update are available from the info command.
 
@@ -290,9 +296,17 @@ Other scripts used for maintenance testing and update are available from the inf
 
 What needs to be backed up?
 - The database folder
-- the groups folder - The digitized/rendered tools.
+- the groups folder - The digitized/rendered tools (`data/groups`).
 - Config.sh file
-- 
+
+The `data/groups` folder also holds three secret files. They are hidden files (their names start with a dot):
+
+- `.secrets-key` - encrypts the outbound API keys the server stores. Without it those keys cannot be read.
+- `.session-jwt-secret` - signs editor and admin login sessions.
+- `.device-jwt-secret` - signs device credentials. Losing it forces every device to register again.
+
+Back them up with the rest of `data/groups`, and keep that backup private. These files exist when the matching `T_` setting is empty (see [Security configuration](./security-configuration.md)).
+
 No need to backup the containers (Why?)
 - Physical copies
 - Setup an automated backup job to copy all file changes in the above data folders.

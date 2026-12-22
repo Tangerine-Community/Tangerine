@@ -1,0 +1,261 @@
+/* Improved SP1 (S3c) — self-registration wizard. Mirrors the login/registration auth styling. */
+
+#header {
+  padding-top: 15px;
+  background: var(--primary-color);
+}
+
+#header-inner {
+  max-width: 500px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+#logo {
+  padding: 15px;
+  max-height: 100px;
+}
+
+.wizard-content {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 15px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+h2 {
+  margin: 10px 0 5px 0;
+}
+
+h3 {
+  margin: 25px 0 5px 0;
+}
+
+.hint {
+  font-size: 0.85em;
+  opacity: 0.75;
+  margin: 2px 0 12px 0;
+}
+
+/* Stepper */
+.stepper {
+  display: flex;
+  justify-content: space-between;
+  margin: 5px 0 20px 0;
+}
+
+.stepper-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  opacity: 0.45;
+}
+
+.stepper-step.active,
+.stepper-step.done {
+  opacity: 1;
+}
+
+.stepper-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  font-size: 0.8em;
+  font-weight: bold;
+}
+
+.stepper-step.active .stepper-dot {
+  background: var(--accent-color, #f26f10);
+  color: #fff;
+}
+
+.stepper-step.done .stepper-dot {
+  background: #4caf50;
+  color: #fff;
+}
+
+.stepper-label {
+  font-size: 0.68em;
+  margin-top: 4px;
+  text-align: center;
+}
+
+/* Access code */
+.entry-code-input {
+  font-family: monospace;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+/* Code + scan on one line: the input takes the room, the scan button stays compact. */
+.code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.code-row.disabled {
+  opacity: 0.45;
+}
+
+.code-row .code-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.scan-button {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0 8px;
+  line-height: 32px;
+  font-size: 0.8em;
+  white-space: nowrap;
+  color: var(--accent-color, #f26f10);
+}
+
+.scan-button .material-icons {
+  font-size: 18px;
+  vertical-align: middle;
+  margin-right: 2px;
+}
+
+.qr-slot {
+  margin: 10px 0;
+}
+
+.no-code-toggle {
+  display: block;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.hint.under-toggle {
+  margin: 0 0 12px 46px;
+}
+
+.precheck-feedback {
+  min-height: 22px;
+  font-size: 0.85em;
+  margin: 4px 0;
+}
+
+.precheck-feedback .ok { color: #2e7d32; }
+.precheck-feedback .err { color: #c62828; }
+.precheck-feedback .warn { color: #b26a00; }
+.precheck-feedback .checking { opacity: 0.7; }
+/* A correction, not a refusal: Dark Gray body copy (brand guide), not the error red. */
+.precheck-feedback .note { color: #6D6E71; }
+
+/* Location step */
+.scope-entry {
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.remove-entry {
+  font-size: 0.8em;
+}
+
+.add-another {
+  margin-bottom: 10px;
+}
+
+.anchor-slot {
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+/* Review */
+.review-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 15px;
+}
+
+.review-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+
+.review-table td:first-child {
+  font-weight: bold;
+  width: 40%;
+}
+
+/* Finish */
+.finish {
+  text-align: center;
+  padding-top: 20px;
+}
+
+.finish-icon {
+  font-size: 64px;
+}
+
+.ok-icon { color: #4caf50; }
+.pending-icon { color: #b26a00; }
+.err-icon { color: #c62828; }
+
+/* Buttons */
+.wizard-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.wizard-buttons button {
+  flex: 1;
+}
+
+/* S3d — claim mode (personal QR / claim-by-field): read-only adopted scope. */
+.claim-as strong { color: #1E4F96; }
+.claim-scope {
+  margin: 8px 0 16px;
+}
+.claim-scope-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  background: #f2f6fc;
+  border-left: 3px solid #1E4F96;
+  border-radius: 4px;
+}
+.claim-scope-row .material-icons {
+  color: #1E4F96;
+  font-size: 20px;
+}
+
+/* S3d — once-only QR already used: deliberate additional-device confirmation. */
+.second-device-offer {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  background: #fff8ef;
+  border-left: 3px solid #F26F10;
+  border-radius: 4px;
+}
+.second-device-offer .warn {
+  color: #a24d00;
+  margin: 0 0 6px;
+  font-weight: 500;
+}
+.second-device-offer strong { color: #1E4F96; }
+
+/* Sign-in link for people who already have an account. */
+.have-account { margin-top: 12px; }
+.have-account a { color: #CC5500; font-weight: 500; cursor: pointer; text-decoration: underline; }

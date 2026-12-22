@@ -3,8 +3,10 @@ import { Component, OnInit } from '@angular/core';
 import { UserService } from '../../_services/user.service';
 import { TangyErrorHandler } from 'src/app/shared/_services/tangy-error-handler.service';
 import { _TRANSLATE } from 'src/app/shared/_services/translation-marker';
+import { AppDialogService } from 'src/app/shared/_services/app-dialog.service';
 
 @Component({
+  standalone: false,
   selector: 'app-manage-users',
   templateUrl: './manage-users.component.html',
   styleUrls: ['./manage-users.component.css']
@@ -17,7 +19,8 @@ export class ManageUsersComponent implements OnInit {
   constructor(
     private userService: UserService,
     private menuService: MenuService,
-    private errorHandler: TangyErrorHandler
+    private errorHandler: TangyErrorHandler,
+    private appDialog: AppDialogService
   ) { }
 
   async ngOnInit() {
@@ -37,7 +40,7 @@ export class ManageUsersComponent implements OnInit {
   }
   async deleteUser(username) {
     try {
-      const confirmDelete = confirm(`${_TRANSLATE('Delete User named')} "${username}"?`);
+      const confirmDelete = await this.appDialog.confirm(`${_TRANSLATE('Delete User named')} "${username}"?`);
       if (confirmDelete) {
         if (await this.userService.deleteUser(username)) {
           this.errorHandler.handleError(_TRANSLATE('User Deleted Successfully'));
@@ -53,7 +56,7 @@ export class ManageUsersComponent implements OnInit {
 
   async restoreUser(username) {
     try {
-      const confirmRestore = confirm(`${_TRANSLATE('Restore User named')} "${username}"?`);
+      const confirmRestore = await this.appDialog.confirm(`${_TRANSLATE('Restore User named')} "${username}"?`);
       if (confirmRestore) {
         if (await this.userService.restoreUser(username)) {
           this.errorHandler.handleError(_TRANSLATE('User Restored Successfully'));

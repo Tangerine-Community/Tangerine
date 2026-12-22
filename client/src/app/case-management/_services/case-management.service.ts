@@ -1,4 +1,6 @@
 import { FormInfo } from 'src/app/tangy-forms/classes/form-info.class';
+import { unlistedFormIds } from 'src/app/tangy-forms/form-listing';
+import { recordSyncState } from './record-sync-state';
 
 
 import { Injectable } from '@angular/core';
@@ -96,6 +98,107 @@ export class CaseManagementService {
     return <Array<FormInfo>>await this.http.get('./assets/forms.json')
       .toPromise()
   }
+
+  // Records for the dedicated submitted/pending screen: completed + in-progress responses
+  // with their lowest-level location resolved to a label. Returns one flat list; the
+  // component handles range filtering, status segmenting and optional grouping by location.
+  async getFormRecords() {
+    const userDb = await this.userService.getUserDatabase();
+    const res = await this.appConfigService.getLocationList();
+    const locationList = (res && (res as any).locations) ? (res as any).locations : null;
+    // Flatten the location tree to an id->label map ONCE, rather than walking the
+    // whole tree (findById) per record — that recursive lookup is the main CPU cost
+    // when a tablet has many responses.
+    const locationLabelById = buildLocationLabelMap(locationList, {});
+    const formList = await this.getFormList();
+    const titleById = {};
+    formList.forEach(form => titleById[form.id] = form.title);
+    const unlisted = unlistedFormIds(formList);
+
+    const resolveLocation = (doc) => {
+      let inputs = [];
+      (doc.items || []).forEach(item => inputs = [...inputs, ...(item.inputs || [])]);
+      const loc = inputs.find(input => input && input.tagName === 'TANGY-LOCATION');
+      if (loc && Array.isArray(loc.value) && loc.value.length) {
+        const id = loc.value[loc.value.length - 1].value;
+        return { id, label: locationLabelById[id] || id };
+      }
+      return { id: '', label: '' };
+    };
+
+    const completedRows = (await userDb.query('tangy-form/responsesCompleted', { include_docs: true })).rows;
+    const pendingRows = (await userDb.query('tangy-form/responsesUnLockedAndNotUploaded', { include_docs: true })).rows;
+
+    const records = [];
+    completedRows
+      .map(row => row.doc)
+      .filter(doc => doc && doc.complete === true && doc.form && doc.form.id !== 'user-profile' && !unlisted.has(doc.form.id))
+      .forEach(doc => {
+        const modifiedOn = doc.tangerineModifiedOn || doc.lastModified || doc.startUnixtime || 0;
+        const sync = recordSyncState(doc);
+        const location = resolveLocation(doc);
+        records.push({
+          _id: doc._id,
+          title: titleById[doc.form.id] || (doc.form && doc.form.title) || doc.form.id,
+          status: sync.status,
+          pending: false,
+          date: modifiedOn || doc.uploadDatetime || 0,
+          syncedOn: sync.syncedOn,
+          locationId: location.id,
+          locationLabel: location.label,
+          progress: 100
+        });
+      });
+    pendingRows
+      .map(row => row.doc)
+      .filter(doc => doc && doc.complete === false && doc.form && doc.form.id !== 'user-profile' && !unlisted.has(doc.form.id))
+      .forEach(doc => {
+        const sync = recordSyncState(doc);
+        const location = resolveLocation(doc);
+        records.push({
+          _id: doc._id,
+          title: titleById[doc.form.id] || (doc.form && doc.form.title) || doc.form.id,
+          status: sync.status,
+          pending: true,
+          date: doc.tangerineModifiedOn || doc.lastModified || doc.startUnixtime || 0,
+          syncedOn: sync.syncedOn,
+          locationId: location.id,
+          locationLabel: location.label,
+          progress: this.computeProgress(doc)
+        });
+      });
+    return records.sort((a, b) => (b.date || 0) - (a.date || 0));
+  }
+
+  // Progress for an in-progress draft = position of the current (open) section among
+  // the visible, enabled sections (skip-logic disabled/hidden sections are excluded).
+  // Single-section forms have no meaningful section ratio, so fall back to filled inputs.
+  computeProgress(doc): number {
+    const sections = (doc.items || []).filter(item => item && !item.disabled && !item.hidden);
+    const total = sections.length;
+    if (total > 1) {
+      let index = sections.findIndex(item => item.open);
+      if (index < 0) {
+        index = doc.complete ? total - 1 : 0;
+      }
+      return Math.round(((index + 1) / total) * 100);
+    }
+    // Fallback: share of visible inputs that have a value.
+    let totalInputs = 0;
+    let filled = 0;
+    (doc.items || []).forEach(item => {
+      (item.inputs || []).forEach(input => {
+        if (!input || input.hidden) { return; }
+        totalInputs++;
+        const value = input.value;
+        const hasValue = Array.isArray(value)
+          ? value.length > 0
+          : (value !== undefined && value !== null && value !== '');
+        if (hasValue) { filled++; }
+      });
+    });
+    return totalInputs > 0 ? Math.round((filled / totalInputs) * 100) : 0;
+  }
   async getVisitsByYearMonthLocationId(locationId?: string, include_docs?: boolean) {
     const options = { key: locationId, include_docs };
     const userDb = await this.userService.getUserDatabase()
@@ -120,8 +223,9 @@ export class CaseManagementService {
     const appConfig = await this.appConfigService.getAppConfig();
     const columnsToShow = appConfig.columnsOnVisitsTab;
     const formList = await this.getFormList();
+    const unlisted = unlistedFormIds(formList);
 
-    const observations = result.map(async (observation) => {
+    const observations = result.filter(observation => !unlisted.has(observation.doc.form['id'])).map(async (observation) => {
       let columns = await this.getDataForColumns(observation.doc['items'], columnsToShow);
       columns = columns.filter(x => x !== undefined);
       const index = formList.findIndex(c => c.id === observation.doc.form['id']);
@@ -170,6 +274,23 @@ function countUnique(array, key) {
     count += item.key.toString().startsWith(key) ? 1 : 0;
   });
   return count;
+}
+
+// Walk the nested location tree once, collecting every node that has an id into a
+// flat { id: label } map for O(1) lookups.
+function buildLocationLabelMap(node, map) {
+  if (!node || typeof node !== 'object') {
+    return map;
+  }
+  if (node.id !== undefined && node.id !== null) {
+    map[node.id] = (node.label !== undefined && node.label !== null) ? node.label : node.id;
+  }
+  for (const p in node) {
+    if (node.hasOwnProperty(p) && typeof node[p] === 'object') {
+      buildLocationLabelMap(node[p], map);
+    }
+  }
+  return map;
 }
 
 function findById(object, property) {

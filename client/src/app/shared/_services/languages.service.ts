@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {VariableService} from "./variable.service";
+import { dateLocale } from '../date-locale';
 
 class LanguageInfo {
   label:string
@@ -51,7 +52,7 @@ export class LanguagesService {
 
   // Use this to get the current language locale for formatting dates and numbers
   async getCurrentLanguageLocale() {
-    return await this.variableService.get(LANGUAGE_LOCALE);
+    return dateLocale(await this.variableService.get(LANGUAGE_CODE));
   }
 
   async setLanguage(languageCode, userHasSetLanguage = false) {

@@ -1,5 +1,350 @@
 # What's new
 
+## v3.50.3
+
+__Server upgrade instructions (from v3.32.x: one path for v3.50.1, v3.50.2 and v3.50.3)__
+
+**⚠️ Starting the new server does not finish the upgrade. You must run steps by hand:**
+
+| When | Steps below |
+|---|---|
+| **Always, in this order** | 1 (check the log), 2, 3, 4, 5, 6, 8, 9 |
+| **Only if the log shows a failed upgrade script** | the command for that script in step 1, before step 2 |
+| **Only if it applies to your site** | 7 (replace report pages a group has edited), 10 (integration worker), 11 (users download their own older records) |
+
+No v3.50.x release has shipped on its own, so a site upgrades from v3.32.x straight to v3.50.3. These steps cover all three versions; the v3.50.2 section below has no separate list.
+
+**Before you start: back up the data folder.** The upgrade scripts run by themselves at the first server start, so there is no pause to back up afterwards. Check free space first (`du -sh data`, `df -h`), then, with the server stopped:
+
+```
+cp -r data ../data-backup-$(date "+%F-%T")
+```
+
+Then deploy the server ([Server Upgrade Instructions](https://docs.tangerinecentral.org/system-administrator/upgrade-instructions)). **The site does not answer until the upgrade scripts finish.** Each script gets at most 15 minutes, then it is stopped, logged as failed, and the next one runs. Do not restart the server while they run.
+
+1. **Check the log. If an upgrade script failed, run it by hand.**
+
+   ```
+   docker logs tangerine 2>&1 | grep '\[upgrade\]'
+   ```
+
+   - The last line reads like `[upgrade] 6 ran, 0 detected as already run`, with no `FAILED`: nothing to run here, go to step 2.
+   - The last line ends with `FAILED: <script>, ...`: run **only the scripts it names**, one at a time, in the order of this table. Run by hand they have no time limit, and all are safe to run again.
+
+   | Failed script | Run |
+   |---|---|
+   | `v3.50.1.js` | `docker exec -it tangerine node /tangerine/server/src/upgrade/v3.50.1.js` |
+   | `v3.50.2.js` | `docker exec -it tangerine node /tangerine/server/src/upgrade/v3.50.2.js` |
+   | `v3.50.3.js` | `docker exec -it tangerine node /tangerine/server/src/upgrade/v3.50.3.js` |
+   | `v3.50.3-rc5.js` | `docker exec -it tangerine node /tangerine/server/src/upgrade/v3.50.3-rc5.js` |
+   | `v3.50.3-rc5guard.js` | `docker exec -it tangerine node /tangerine/server/src/upgrade/v3.50.3-rc5guard.js` |
+   | `v3.50.3-rc5picker.js` | `docker exec -it tangerine node /tangerine/server/src/upgrade/v3.50.3-rc5picker.js` |
+
+   `timed out after 15 min` in the log is normal on a site with many groups: with 180 groups, `v3.50.1.js` took 32 minutes by hand, `v3.50.3.js` 16 and `v3.50.3-rc5.js` 18. For any other failure, read the script's output just above its `FAIL` line in `docker logs tangerine` and fix the cause first. An error that names one group (`<group>: ...`) is about that group only; the script still does the others.
+
+   A run by hand is not recorded, so the script runs once more at the next server start. Until `v3.50.3.js` has run, older CSV exports cannot be downloaded.
+
+2. **Push the new views to every group:**
+
+   ```
+   docker exec -it tangerine push-all-groups-views
+   ```
+
+   ⚠️ It walks `/tangerine/client/content/groups`, not the databases, so a group with no content directory is skipped silently.
+
+3. **Build the views before anyone registers or syncs:**
+
+   ```
+   docker exec -it tangerine index-all-groups-views
+   ```
+
+4. **Re-install the roster guard** on every group:
+
+   ```
+   docker exec -it tangerine node /tangerine/server/src/scripts/install-roster-guard.js --write
+   ```
+
+5. **Copy the roster archive flag onto `archived`** (dry run, then write):
+
+   ```
+   docker exec -it tangerine node /tangerine/server/src/scripts/copy-archive-to-archived.js
+   docker exec -it tangerine node /tangerine/server/src/scripts/copy-archive-to-archived.js --write
+   ```
+
+6. **Unlist the platform forms** on existing groups (dry run, then write):
+
+   ```
+   docker exec -it tangerine node /tangerine/server/src/scripts/normalize-special-forms.js
+   docker exec -it tangerine node /tangerine/server/src/scripts/normalize-special-forms.js --write
+   ```
+
+7. **Copy the report card pages into every group.** Upgrade `v3.50.3-rc5picker` runs by itself at start: it adds `client/report-picker.js` to every group and replaces `client/reports/form.html` (tablet report) and `editor/index.html` (Data Dashboard) only where a group still has an unedited earlier default. It logs `Kept edited <group>/<file>; run with --force to replace it.` for every group copy that was changed. To put the new pages into every group, edited copies included, run:
+
+   ```
+   docker exec -w /tangerine/server tangerine node src/upgrade/v3.50.3-rc5picker.js --force
+   ```
+
+   ⚠️ `--force` overwrites a group's own changes to those two pages; copy them aside first. Without `--force` it does the same as the automatic step and is safe to re-run. Tablets get the new report only after the release in step 9.
+
+8. **Give every group a password rule.** Lists the groups with no rule in their `app-config.json` and saves the server rule (`T_PASSWORD_POLICY`) there, so tablets show and check the same rule as the server (dry run, then write):
+
+   ```
+   docker exec -it tangerine node /tangerine/server/src/scripts/set-group-password-policy.js
+   docker exec -it tangerine node /tangerine/server/src/scripts/set-group-password-policy.js --write
+   ```
+
+   Groups with their own rule, with an empty rule (any password) or on "No password" are counted, not changed. To give a group a milder rule, set it in **Configure → Password Policy for Device Accounts** before `--write`. Tablets get the rule with the release in step 9.
+
+9. **Release the client PWA** to every group, on both channels, with a NEW uuid each time. Do it straight after the steps above, before tablets sync: in improved-sync groups an older client cannot renew its device credential.
+
+   ```
+   release-pwa <groupId> /tangerine/groups/<groupId>/client qa   <new-uuid> <tag>
+   release-pwa <groupId> /tangerine/groups/<groupId>/client prod <new-uuid> <tag>
+   ```
+
+   **Tell Android (APK) users to close the app fully and open it again after each update.** On APKs built from v3.32.x, the first over-the-air update shows at once, but a later one does not show until the app is closed from the recent-apps list (or the tablet is restarted) and opened again. No data is lost.
+
+10. **Sites running the integration worker:** re-run `server/src/modules/integration/container/start-container.sh` on the host.
+
+11. **Once every device has upgraded and synced at least once, stamp `createdBy` on records uploaded over the legacy path** (dry run, then write; safe to re-run):
+
+    ```
+    docker exec -it tangerine sh -c 'cd /tangerine/server && for g in $(ls /tangerine/groups); do node src/scripts/sp1-backfill-created-by.js $g; done'
+    docker exec -it tangerine sh -c 'cd /tangerine/server && for g in $(ls /tangerine/groups); do node src/scripts/sp1-backfill-created-by.js $g --write; done'
+    ```
+
+    Only needed if a group uses two-way (improved) sync and its users should download their own records collected before this upgrade (upload + own records): without the stamp those records never come down to a new, rebuilt or re-onboarded tablet. Skip it otherwise. The upgrade does not run it (it can take a long time on a big site); run it by hand. Devices on the legacy upload, including users not yet confirmed in an improved group, upload without `createdBy`. A trusted user's records are stamped at sync, at most 500 per sync, so a user with more is missing records on the first download after being trusted. The script stamps a record only from its own `userProfileId`, and never one that belongs to another user.
+
+__New__
+
+- **Report cards (default group):** functional change. The tablet report and the editor's Data Dashboard pick the year, month and form from cards instead of drop-down lists: the last three years (it was five), the current year and month already picked, future months greyed out, every listed form shown (not archived forms, About, User profile or the report itself) and the first one picked. On a wide screen (editor, tablet in landscape) everything fits in two rows: the years beside January–June, the chosen form beside July–December, and tapping it opens the form list over the report; on a phone it folds the same way. Existing groups get the new pages from upgrade `v3.50.3-rc5picker` (see step 7 of the upgrade instructions).
+- **Automatic sync, spread out:** functional change. The app syncs right after login, then about every 15 minutes (15–29, at random) instead of every 30; a busy server makes it wait 10–20 minutes, a locked account 2 hours; a tablet whose user is not yet trusted and has nothing to send makes no server call; two syncs never run at once.
+- **One refused form record no longer stops sync:** functional change. If the server refuses a form record, the tablet sets it aside and sends all the others, on two-way and upload-only sync; the Sync page shows "Records refused by the server: N". A set-aside record never blocks the others: it is sent again at the next 2 syncs (3 tries in all), then waits until it is edited or the user logs in again, which gives it 3 more tries. On two-way sync the upload as a whole is tried up to 6 times in one sync. An outage, a server error, a bad token or an author the server does not admit stops the upload until the next sync. Tablets on older app versions still stop at a refused record until they update. A scope change first sends every record it can, then removes all records from the tablet, set-aside records included.
+- **Teach: a learner leaves a class:** the student record has an **Actions** button: the teacher picks a reason, the last day in class and an optional note, and can **Undo**. The reasons come from `teachProperties.studentLeaveReasons` (default: Transferred). A leave is a placement-log row out of the class: the learner leaves rosters at once, and a register dated on or before the last day still lists them. A custom app opens the record straight to editing or to the leave dialog with `T.teach.openStudentRecord(classId, studentId, 'edit' | 'transfer')`. Functional change.
+- Exports (Teach registers): CSV and MySQL rows carry the register's own values, such as the submit time, GPS and a closed day (`submitted_at`, `gps_lat`, `gps_lng`, `gps_accuracy`, `closed`, `closed_reason`), on every learner row. A register with no learners, such as a closed day, now exports one row of its own, with an empty `sr_student_id`. Functional change: count learner-sessions by rows with an `sr_student_id`.
+- **App settings and Data exports pages** (editor, Configure): with **can_access_releases**, a group's managers change the tablet language, upload of unlocked forms, going home after submit, kiosk mode and its exit taps (3, 5, 7 or 10), hiding the profile, and a plain-text login message; with Teach on, also term dates, leave reasons and the report colour thresholds. Only these keys are written, each with fixed allowed values, and a value saved before this page existed is kept as it is. Data exports, which needs **can_access_download_csv**, edits the group's list of identifying fields removed from sanitized CSV and MySQL exports; a group with no list sees the suggested one, which applies once saved, and a group created from a content set gets it by default.
+- **Export the device list:** the Devices page has an **Export CSV** button. The file holds one row per user per device: device id, user and username, app, Android, browser and WebView versions, last sync and last access, trust state, whether the device is locked, whether the user came from a roster import, the sync direction, the locations in the user's sync scope and the "upload records collected at this location" setting of each, whether the user uploads their own records, how many records they hold, how many roster assignments and participants are assigned to them (active ones only — archived and closed assignments are left out), and whether a personal registration code was issued, used or revoked, with the date it was used. The columns are a fixed list: registration codes, sync credentials and anything else held on the source records are never written to the file. Users with no device yet have their own section on the page, loaded when it is expanded, at most 50 at a time. Needs the same permission as the Devices page itself.
+- **Last sync is per user:** the Devices page shows a **Last sync** column for each user on a device, and the CSV and MySQL exports carry the same figure. The server stamps it when that user's tablet finishes a replication, so two teachers sharing one tablet each get their own, and a sync that failed is not counted. An empty synchronisation still counts: the tablet asked and the server answered. A user reads "never" until their next sync after this release, and tablets still on the old `/db` transport are not stamped. When the stamp cannot be written -- the database is down, or the write is refused -- the next sync writes it instead of waiting out the hour the stamp is throttled to. The Coach digest counts the same figure per school: how many teachers synced in the last two weeks, how many have not synced for two weeks, and how many never have.
+- **Sync Setup registration is one choice:** **Open (no PII collected)** lets anyone register with no code, untrusted and upload-only; **Closed (PII collected)** needs a code and sets what a trusted user downloads (Upload only, Two-way own records, Two-way by location). In Closed, one card holds the Generic QR (untrusted until approved) and Personal QR codes (trusted at once); both can be used together, and **Check who has a QR code** opens the list below. The server refuses two-way or codes on an Open group, and personal codes do not work there. On the tablet an Open group has no code step, a Closed group has only the code step, and every screen offers **I already have an account — sign in**.
+- **Modules page:** one card per module, styled like Sync Setup, with a plain-language description, what it needs, where it shows up, a status chip (System · On / System · Off / Enabled / Disabled / Site default) and a **?** link to its section of the administrator guide. CSV export and MySQL export are system modules: they follow `T_MODULES` in config.sh and carry no Enable buttons. Integration is enabled per group once its worker is set up (`T_INTEGRATION_CONTAINER=true`, default `false`). **Enable for all groups** also turns the module on in groups created later; **Disable for all groups** turns it off everywhere. A group that has a module off gets 404 from its routes.
+- **Editor languages:** the editor interface is now translatable and ships French, Spanish, Portuguese, Kiswahili and Modern Standard Arabic (right-to-left), machine translated as a first pass. It opens in the language last picked in that browser, else the browser's language, else English; the language button at the top right (EN), next to the user menu, switches it. Language files are `editor/src/assets/translation.<code>.json`, listed in `editor/src/assets/languages.json`.
+- Exports: CSV, MySQL and logstash write the response times a form records (`startTime`, `firstSelectionTime`, `selectionTime` per input, with `record-response-times` on the form), under the column names EF Touch answers already use. Inputs without them get no new columns.
+- Exports: a timed grid's `endTime` (when it stopped) is now a CSV, MySQL and logstash column beside its `startTime`, which was already exported.
+- Exports: CSV, MySQL and logstash write every figure a `tangy-digest` input saved -- the window the coach picked (`period`, `periodLabel`), the teacher and school it read, and one column per count in `digestCounts` -- beside the input's own value. Columns follow each export's own naming, and a new digest figure needs no change here. The wording a form author wrote (label, hint, `show`) is not exported.
+- Online surveys: a respondent's photo, video and audio answers are uploaded as media files (client-uploads) before the response is saved, and the answers are saved only after every file is accepted; a file too large to keep is reported and skipped; per-file caps photo 10 MB, audio 45 MB, video 260 MB; Safari MP4 recordings are kept as .mp4/.m4a.
+- **XLSForm module** (Author page): export a group's listed forms as XLSForm workbooks (`.xlsx`) and import workbooks as new unlisted forms, with a review of title, consent, elements, grids and language mode (a workbook with no title starts from the file name). Exported labels are plain text (bold and italic as Markdown, turned back into HTML on import), and skips on a timed grid's progress and a screen's wrong-in-a-row threshold carry over (on import, a timed grid reads its own count again; a date-and-time question becomes a date and a time question, a question matrix becomes radio buttons, a repeat becomes an input group, and a ranking question becomes a Ranking input; on export an input group becomes a repeat and a Ranking input a ranking question; a choice file sent as a sheet of the workbook becomes a new location list). Needs `can_import_export_forms` (import also `can_manage_forms`); sites that add `xlsform` to `T_MODULES` after the upgrade run `node server/src/upgrade/v3.50.3.js` by hand to grant it to Admin roles.
+- **Roster module:** import schools, students, teachers, classes and assignments from files (in the background, with a preview), including coaches and teachers at several schools and a Sync choice per user. Imported teachers are trusted by default; re-importing a class replaces its teachers; archive and restore set both archive flags. Period close locks teachers and also archives the classes it closes, so a tablet that knows only the archive flags stops showing them; reopen unlocks the teachers and un-archives only the classes that close archived, leaving an earlier archive alone; a New Year import archives last year's classes; a "Replace" class import moves a child out of the classes the file does not give them and lists every move on the preview before Apply. The teacher preview warns when a locked or blocked teacher in the file will be unlocked on all devices. A class import works with a Grade, Group, Subject curriculum list or a Grade, then Subject one (leave the group column empty). A schools import needs the group's own location levels (400 `NO_LOCATION_LEVELS` without them). An applied import answers as soon as its rows are written and updates record access in the background; a new import waits until then (409 `ACCESS_UPDATING`, progress at `GET /roster/access-update`). Needs only `can_import_roster`. Served at `/api/v1/:groupId/roster`.
+- **Form Library module** (Author page): browse the Tangerine Central library, preview a form (questions, and every script flagged for review), open its attached PDF, and copy it into the group, up to 350 MB with its media (`T_FORM_SHARING_MAX_COPY_BYTES`). A form with a newer version in the library than the copy in the group is marked **New version**. A copy arrives unlisted; nothing reaches tablets until an administrator lists it and releases. The site administrator sets the library in config.sh (`T_FORM_SHARING_LIBRARY_URL`, `T_FORM_SHARING_LIBRARY_SIGNING_KEY`; empty uses `https://library.tangerinecentral.org` and its built-in key); a group manager enters the key from the group's library account (**Enter key** / **Replace key**). A copy waits while someone else has the group open in the editor. Rate limits: `T_RATE_LIMIT_FORM_SHARING_READ_MAX` (300) and `T_RATE_LIMIT_FORM_SHARING_WRITE_MAX` (10) per 15 minutes, per user.
+- **Integration module:** pipelines fold records into digests that sync to coach tablets. The digest card shows the figures, including how many of each teacher's children are flagged as stuck, with an optional window picker and a 14-day "Due for testing" window; the `tangy-digest-usage` input asks whether the teacher uses Tangerine:Teach. English, Swahili, French and Spanish. The worker runs in its own container (`start-container.sh`).
+- **Coach Reports:** one row per teacher and one dot per visit, flagged teachers first; the teacher record shows one row per topic with its status and a "Try a different approach" nudge.
+- Modules can put a card on the Author page (`"slot": "author"`, `"icon"`), and their screens show that page in the breadcrumb and side menu. The upgrade gives each existing group's Admin role the module permissions, as a new group's Admin gets.
+- Sync (improved mode): a tablet never changes a roster-owned record, such as a class from the roster import. A tablet that already holds its own copy of one drops that copy at the next sync and keeps the server's, so a class closed by a period close leaves the teacher's Home.
+- Sync (improved mode): a teacher who loses a record (a child moved, the teacher taken off a class, a class closed) gets the tablet rebuilt on the next sync, after a clean upload.
+- Each tablet signs in with its own JWT device credential. Registration QR codes can be personal or group-wide. A username taken on one tablet cannot be registered on another; when two tablets pick the same name offline, the second is offered a new one (e.g. `name_47`). The editor's Improved Devices and user Sync Scope screens ask "Are you sure?" before every user action.
+- Editor: Print Content prints the form like a paper copy, with each question's settings, skip logic, validation and hooks written out as text; an "Only form elements" button shows just the questions.
+- App start screen: the Tangerine fruit spins while the app loads, slows to a stop, then shows the tangerine® wordmark and "Actionable insights, anywhere." before opening the app. On the APK, Android's own splash before it now shows the same fruit on white instead of the bare launcher icon (needs the new APK installed).
+- Inside a form, the header shows the form's location; apps can set it with `T.SetHeaderText(text)`.
+- Teach results show the percentage the form saved. Attendance never opens a future date; a group with a fixed attendance date can view past registers read-only.
+- Coach: the feedback page opens a topic discussed on the last visit as a follow-up; Home, teacher record and Reports count completed visits only.
+- Teach: a grade with more than one stream lists one choice per stream in the class picker ("Daraja 2-A", "Daraja 2-B"), and picking one shows only that stream's classes; a grade with one stream, or classes without a stream, look as before. Custom apps get `T.teach.listGradeStreams()`; `listGrades()` is unchanged. Functional change.
+- Teach attendance: the statuses come from a `status` input on the group's attendance form (codes 1/2/3 or present/absent/left_early), with follow-up questions tied to a status, and a reason for absence asked when a learner returns (show-if on `missed_sessions`), saved on the return day and on each missed day; core Teach and custom Teach apps use the same rule (`T.teach.attendanceRules`). Code 3 is Left early: saved with `absent: false`, it does not count as present in the 30-day strip or the class attendance report. A learner back from missed sessions with no return reason yet gets an **Add reason** link on their card that asks only that question. Functional change: there is no Late any more; `teachProperties.showLateAttendanceOption` is removed and no `late` field is saved.
+- Teach (core and generic): Add Class asks for the grade, then lists only that grade's subjects; the class curriculum list is Grade, then Group, then Subject. The shared-attendance option is now "Use daily attendance for all selected subjects (once a day)"; left unchecked, attendance is taken for each subject. New groups get attendance, behaviour and scores on by default, plus sample Math and Language forms. `server/src/scripts/curriculum-list-to-groups.js` converts an old flat list (backup first). See the Teach docs. Functional change.
+- Teach behaviour: the score on a child's card is the behaviour form's own percentage, normalised to 100, whatever scoring the form uses (it was the raw score divided by a fixed 36). The sample Behavior form's custom scoring now returns 0 to 100; a group whose behaviour form returns a raw total must change its custom scoring the same way. Functional change.
+- **Recording length and background audio** (audio recording, video capture): a form builder picks a max length of 5, 15, 30 or 60 minutes, and the length sets the quality, so a file never grows past its size (audio up to 7.2 MB, video up to ~172 MB). Background audio starts when the section holding the question first opens and runs until submit, or until a later section starts its own background recording; a resumed form adds a new part (`<name>_<responseId>_p2.weba`). CSV exports link every part (`<name>_p2`, `<name>_p3` columns), and audio links open the `.weba` file. See Input types in the editor docs.
+- **Ranking question** (`tangy-rank`, under Lists): the respondent taps options in order of preference and each shows its rank number; optional **At least** / **At most**. CSV has one column per option holding its rank. See Input types in the editor docs.
+- **Repeatable groups:** in the editor a group shows as start and end bands with its questions as ordinary cards between them, so they can be edited, inserted and dragged in or out; **Initial count** and **Max count** are on the group's edit card. On the tablet each copy is titled "Label N", a count shows "N of M", removing a copy renumbers the rest and asks first when it has answers, and the last copy cannot be removed. Form markup is unchanged. Fix: opening and saving a group in the editor no longer drops its `initial-count` and `max-count`.
+- **Photo and video capture:** photo capture has a **Photo size** (Small, the default; Medium; High); video capture's camera switch is **Use front-facing camera to film the person holding the tablet**, off by default, and video saves on the PWA and online survey too.
+
+__Changes__
+
+- **Form Sync (functional change, improved sync):** a form set to Download always comes down by the user's locations. The server ignores `filterByLocation: false` in `forms.json`, which used to send every record of the form in the group to everyone who downloads by location. Own records, records collected at a "Collected here" location and assigned records come down as before. Sync Setup, a user's Sync scope and Form Sync now say that a form must be set to Download, or none of its records come down, not even the user's own.
+- **Passwords (functional change):** "No password" can no longer be chosen for a group; a group already on it keeps signing in without passwords. A group with no password rule of its own follows the server rule (`T_PASSWORD_POLICY`): a user whose password is weaker is asked for a new one at the next sign-in. See step 8 of the upgrade instructions.
+- **Default content set:** new groups start with Example EGRA and Example EGMA forms, a sample location list of District 1 and District 2 with two schools each, and an About page with the Tangerine Central trademark paragraph. `content-sets/content-sets.json` is now tracked and lists only the default set, so the New Group picker offers only Default (functional change). The form list starts with User Profile, then the two examples, with Reporting Dashboard and About archived; the old Example Form is gone; these three platform forms cannot be deleted in the editor.
+- `dat-output` answers 404 for a group that has the module off (functional change).
+- Sync page, Files: a file the server refuses stays listed after later files upload. The pending count shows an error mark; tap it to see each refused file and the server's reason. The sync no longer ends on "Upload complete" when a file was refused.
+- Sanitized CSV export: each row now carries the collector's user-profile columns (school, assigned schools, location, profile id), as the full export does; profile inputs marked `identifier` or listed in `reporting-config.json` `pii` are still left out (functional change: the sanitized export carried no profile columns). Reprocess a group to update rows already written.
+- Online surveys: an RTL survey now renders right to left (functional change: `languageDirection` was not applied to the page). A background recording shows a blinking **Recording** badge below the header on the tablet and in surveys.
+- Online surveys: a failed submit now opens a modal over the form with **Form could not be submitted** and a large **Retry upload** button (it was a browser alert); **Uploading...** shows as a banner at the top.
+- Online surveys: the survey's own messages follow the language picker (Uploading..., Form could not be submitted, Retry upload, a file too large, and the Thank you page), and the photo, video and audio buttons and the Recording badge relabel when the language changes; the failed-submit modal uses the app's accent button and an inline icon. English, French and Spanish (GT) strings added.
+- Media uploads (editor media library and tablets) take only the allow-listed image, document, audio, video and font types listed under Security; any other type is refused (functional change: `.svg`, `.html`, `.csv` and other files used to be accepted).
+- Tablet: a photo answer is always saved as a media file in client-uploads, like video and audio, never as base64 inside the response (functional change: groups made before the `mediaFileStorageLocation` setting were saving photos into the database). Responses already saved keep their base64 photos.
+- Forms: one listing rule everywhere: `listed: false` forms and their records are hidden, `archived` forms cannot be started but their records stay listed. Platform forms are always unlisted.
+- Editor: removed the old Print Form Backup screen; Print Content replaces it.
+- Editor: confirmations and notices open as in-app popups instead of browser `confirm`/`alert` boxes, and their text is translated (functional UI change).
+- Upgrade scripts run by themselves at server start, so the first start after an upgrade is slower. A script that fails or runs longer than 15 minutes (`T_UPGRADE_TIMEOUT_MINUTES`) is stopped and logged with FAIL, the next one runs, and the failed one is retried at the next start.
+- The server keeps its SSH deploy key when CouchDB looks empty, and `start.sh` stops if CouchDB cannot see its data folder.
+- The largest media upload is a setting, `T_UPLOAD_MAX_BYTES` (default 1 GB).
+- `centrallyManagedUserProfile` is deprecated in favour of improved sync (Upload + own records). Functional change: a legacy-sync tablet no longer downloads the user profile from the server, and importing a profile by short code at registration is retired. Turn the setting off and move the group to improved sync.
+- The Sync Setup save route moved from `/nest/group/update` (removed) to `/nest/group/sync/<groupId>`.
+- `config.defaults.sh` now lists, with their defaults, the server limits (body and upload sizes, claim attempts, XLSForm rate and workbook limits, online survey media limits, upgrade script time limit, secrets key, roster paging, CouchDB shards), and `start.sh` passes them and `T_LOCK_POLICY` to the container. Removed settings nothing read: `T_COUCHDB_SYNC_4_ALL`, `T_REPLICATE`, `T_LANG_DIRECTION`, `T_SYNC_USERNAME`, `T_SYNC_PASSWORD`.
+- The MySQL container's host port is a setting, `T_MYSQL_PORT_MAPPING` (default `-p 3306:3306`), so MySQL can start on a host where 3306 is taken. Tangerine always reaches MySQL on 3306 inside Docker; `T_MYSQL_PORT` is no longer passed to the container.
+
+__Security__
+
+No v3.50.x release shipped on its own, so this list (v3.50.1 to v3.50.3) is the change from v3.32.x. Fixes made during v3.50 to features new in v3.50 are folded into the feature.
+
+*Sync and devices*
+
+- Trust is read only from the server trust store: no screen, sync or upload reads it from the user profile. A device cannot get a credential for a profile already on record without proving it (their code, their device's refresh token, or an admin admission).
+- A device cannot write a trust state (`syncTrustState`) onto any record it syncs; the roster guard refuses it. The profile carries location only.
+- One trust rule for every sync door: a locked or blocked user gets 423 `user_locked`/`user_blocked` with the wipe signal, and no record or an unknown state counts as `unconfirmed`.
+- In an improved-sync group an upload must carry the tablet's own device credential: every author must be that user, a new record's creator must be that user, and a stored record's creator can be neither added nor changed. Functional change: a tablet without a credential (a legacy app version) can no longer upload to an improved group; legacy groups are unchanged.
+- In an improved-sync group a media upload (photo, audio, video) must also carry the user's own device credential, on an unlocked tablet, for a user not locked or blocked (a closed group: trusted users only). The tablet now sends the credential with every record and media upload in improved groups. Release the client before deploying the server, or tablets on the old app stop uploading to improved groups.
+- Registering with an entry code (or the site upload token) no longer replaces the temporary password an admin or a roster import set on someone's central account; only a proven registration (personal code, admission, or the device's own renewal) may (functional: a registrant who ignores a temp password signs in with it instead).
+- Device registration refuses server-owned ids such as `roster-import-service-account` as a user, so no device can become the identity every imported record belongs to.
+- Group media uploads, from the editor media library and from tablets, take only common image, document, audio, video and font types (jpg, png, gif, webp, pdf, doc, docx, txt, xls, xlsx, mp3, m4a, aac, wav, ogg, oga, opus, amr, weba, mp4, m4v, mov, webm, 3gp, woff, woff2, ttf, otf); anything else is refused, and a file of another type already in the media folder is served sandboxed. `.svg` can no longer be uploaded (finding 125). Functional change: a tablet file of another type (e.g. `.csv`, `.html`) is refused with "File type not allowed" and stays queued on the tablet.
+- The tablet's case schedule escapes a case's label and other values inside its row templates (finding 126).
+- Approving a user on the Devices screen can carry the location scope the administrator approved; it is checked against the group location list and written before the trust, and a refused scope leaves the user unapproved (ADR-125 D1).
+- The Devices screen's Confirm opens an in-app popup listing the locations the user chose at registration, and approving sends exactly that scope; when it downloads, the popup warns that the user will get all records at those locations and every level below. Approving freezes the scope shown: a later edit of the user's own profile does not change it (ADR-125 D1).
+- Devices replicate through a filtering proxy (`/api/:groupId/sync/db`), the editor through `/api/:groupId/couch/:db`; the pull selector is enforced on the server.
+- `_design/roster-guard` runs on every write to a group database and refuses a device that attributes a record to another user or changes its `createdBy`, deletes another user's record, creates, changes or deletes another user's profile, writes a server-owned id (`module-registry`, `roster-active`, `roster-template:*`, ...), or changes a roster-owned record (also through a forged revision history). Every new group gets it, whatever modules are on; existing groups need it re-installed (upgrade step 4).
+- Trust comes from the server's trust record; when it cannot be read, an improved sync session is refused (503). A device is trusted only through a personal registration code; a group entry code admits a user but does not trust them. A closed group takes uploads only from trusted users and syncs records only to trusted users. Claim-by-field admits only a profile an administrator has minted a code for.
+- A registration code is read only from the server's own trust record, never from a `registrationToken` field on the user-profile; the roster-guard refuses a device that sets one on any record.
+- The roster-guard refuses a device that adds or changes `sisId`, `rosterTeacher`, `rosterStudentCore`, `rosterClass` or `rosterServiceAccount` on any record. Relaying an unchanged value or dropping the field is still allowed.
+- Editor writes that go through the server with its own database credential (Data section saves and archive, `PUT`/`POST /api/:groupId/:docId`) are held to the roster-guard's rules: no change to who created a record (`createdBy`), no server-owned records, no change to roster-owned records, no roster selectors or registration tokens, and `/api/:groupId/:docId` cannot delete. A refusal is 403 with the reason. Functional change.
+- Releases: a group's APK or online survey is built with a server-owned webpack config that refuses any webpack loader (functional change: the group's own `build` script and webpack config are no longer used). The release also refuses a client file holding an inline webpack loader request (a string such as `'!!./x.js!./y.js'`) or a `node_modules` folder inside `client/`, installs the group's packages without running their install scripts, and builds without the server's environment (no admin database credentials). Before, a user who could edit a group's client files could run their own code on the server at release time.
+- Releases: the group build also refuses any client file that uses `import.meta`, which would put the server's build path into the released app (functional change: a group file using `import.meta` now fails the release).
+- Per-user lock and block, on every group. A locked user cannot sync, upload or sign in on the tablet, online or offline: the tablet replaces their local password and keeps their account and records; once unlocked they connect and tap "Already have an account? Sign in on this device". A blocked user is logged out and their account and records are removed from the tablet, unsynced ones included (if media is still waiting to upload, their password is scrambled instead). Neither gets a final upload. A lock or block made while the user is registering a device wins.
+- Registration, credential refresh, sign-in and improved sync answer 503 ("try again") when the database cannot be read or written, instead of treating the user as new, trusted or saved. A one-time code is spent only once the registration is saved.
+- Tablets ask for the password once a day: the first time the app is opened or brought back on a new day, never while a form is open. Functional change, all groups.
+- A local account belongs to the group app that made it. Tablet search no longer runs a synced record id as code when a form has no search template.
+
+*Uploads and the group document route*
+
+- The media link route (CSV exports link to it) serves a file only when the input name and record id stay inside the group's uploads folder (an input name is device data); the CSV caps a recording at 100 part columns.
+- The upload token reaches only groups listed on the site, is checked in one place and compared in constant time. It can no longer read documents: `/api/<group>/<doc>` needs a session of a group member. Functional change: a group with no entry in `groups` can no longer upload or register through it, and an app that pulls its centrally managed profile on the upload token gets 401.
+- Legacy upload (`/api/<group>/upload`, `/upload/<group>`) and online surveys accept only form responses (`TangyFormResponse` with a form id), never design documents, server-owned or roster-owned documents; refused uploads get 403 `refused_document`. An upload that unpacks past 1 GB (`T_UPLOAD_INFLATED_LIMIT_BYTES`) is refused; media uploads over the size limit, with more than 2 files or more than 10 fields get 413. Functional change: any other document type sent to these routes is refused.
+- Upload token: an upload can no longer change a stored record's form id (403 `refused_document`). In a legacy-sync group it can no longer delete a stored record that has no `createdBy` (403 `unstamped_record_delete`) or add one to it (403 `created_by_changed`); re-uploading it unchanged still works.
+- The group document route (`/api/<group>/<doc>`) refuses `_`-prefixed ids, and ids with a `/`, a `..` or a character outside letters, digits and `_ . : + -`. A new user profile that names another group is refused.
+- Removed `/api/<group>/responsesByUserProfileId`, `/responsesByUserProfileShortCode` and `/userProfileByShortCode` in favour of Upload + own records (improved sync). Functional change: old APKs that import a profile by short code stop working; install the new APK and turn on Upload + own records.
+- Unused routes are switched off: `/sync-custom/push`, `/bulk-sync/start`, `/bulk-sync/getDbDump`. `POST /nest/group/delete` is removed.
+
+*Editor and server*
+
+- Reading a group's form responses (the Responses list, by form, a single value from a CSV link, one document) needs `can_access_data` in that group; the dashboard's by-month read needs `can_access_data` or `can_access_dashboard`. All of them are served from one place (`/group-responses/*`, `/group-dashboard/*`); the old membership-only `/api/:groupId/responses*` routes and `GET /api/:groupId/:docId` are removed, and old CSV value links and existing group dashboards redirect to the new routes (functional: a missing media value answers 404, and the Responses list shows form responses only).
+- A form's alternative template (tablet and editor Data > Uploads) now shows the response's answers as text: markup typed into an answer is escaped before the template sees it, as in search results. A template that relied on an answer being inserted as HTML now shows it as text (functional).
+- The editor's groups listing shows who is editing, only in the groups you belong to (super admin: all groups).
+- One group-membership rule (super admin, or the group is in the session's memberships or its group permissions) is used by every group gate, the editor's groups listing and the CSV dataset detail. Functional change: a CSV dataset's detail now opens for a member of its group whatever group their session is set to (it needed the session set to that group).
+- Rate limiting (table below), a password policy, `helmet` (the editor, login and API refuse framing; sites in `T_CORS_ALLOWED_ORIGINS` can still show a released app under `/releases/` in an iframe), and an httpOnly JWT cookie for the editor. The session JWT secret persists across restarts (`T_SESSION_JWT_SECRET`, else generated once at `/tangerine/groups/.session-jwt-secret`); set it explicitly when running more than one server process.
+- Group-scoped routes are bound to the caller's membership of that group. Group details and the group list carry only id, name, creation date and sync mode; sync settings, the sync entry code, release history and roles each need their own permission, and saving Sync Setup changes only sync settings.
+- A link on another website can no longer use a signed-in admin's session to call the editor API (functional change: such a link answers 403). Device delete and reset accept only POST, and response archive only PATCH; the unused response delete route is removed.
+- A request carrying only the editor session cookie must show it comes from this site: an allowed `Origin`, or `Sec-Fetch-Site` of `same-origin` or `none`; a sibling subdomain (`same-site`) is refused too. A browser too old to send either (e.g. Safari before 16.4) can still open and read pages (GET/HEAD) but not save. Every editor route now answers only its real verb (reads GET; saves POST/PUT/DELETE): CSV template create is POST and delete is DELETE, unreleasing an online survey is POST (functional: a GET to a save route answers 404).
+- Editor pages send a Content-Security-Policy that blocks inline scripts and handlers (tablets are unaffected). Text written by other users or tablets shows as text everywhere it was rendered as markup: editor lists and dialogs, CSV links, case-management screens, search results, the Data Dashboard and the on-device report (its pie-chart tooltips included; a field name containing a quote no longer stops the whole report, and functional change: a field takes its own label, never that of a field whose name contains it). The print screens show a form without running its logic, hooks or scripts.
+- A user editor can change only accounts with no site-wide permission they lack, never the superuser. `/users/isAdminUser/<username>` answers only for the caller, a user editor, or groups the caller manages. Adding a user to a group refuses a role the group does not define; a holder of `can_manage_group_users` is a delegated group admin and may grant any defined role, themselves included. Only users who may edit a group's forms register presence there.
+- Publishing routes (APK, PWA, online survey, CSV data sets) never pass user values through a shell. Publishing a survey needs `can_access_releases`. An APK release is refused when the server runs over http (except localhost); set `T_PROTOCOL=https`. Functional change: a form id other than letters, digits, `-` and `_` cannot be released as a survey.
+- Online surveys: submissions are checked against the survey's upload key (re-release a survey app whose `app-config.json` still has the `UPLOAD_KEY` placeholder); a survey login cannot act as an editor session; a survey saves only a new response to its published form and no longer stores `accessUserIds` or `createdBy`. Functional change: a survey that requires sign-in must be submitted within 1 hour of signing in (`T_JWT_EXPIRES_IN`, default `1h`).
+- Downloading a CSV export needs `can_access_download_csv` in the owning group; an all-groups export needs the site administrator (the upgrade gives it to every group's Admin and Member roles). CSV exports write an answer starting with `= + - @` as text, array and object cells and the header row included, the OneRoster and registration-codes files too; roster imports refuse a cell starting with `=` (`FORMULA_CELL`), and read back the apostrophe an export adds. CSV templates refuse CouchDB's own ids.
+- The editor's database tools stay inside the group's own databases; the MySQL export modules quote table names. Files under `client-uploads` are sandboxed whatever the letter case of the path. The online-survey sign-in and module gates no longer create a CouchDB database named in the request.
+
+*Modules*
+
+- Legacy `mysql` module: the converter binds every document value as a query parameter and writes a form only when its id is a safe table name, so a synced document can no longer change the SQL it runs (functional: a form whose id has other characters is skipped and logged).
+- Form Library: a library's title keeps only `<t-lang>` and simple formatting and its description is stored as text; a copied form whose attribute values carry markup is refused; the print-out lists code in `tangy-location` content and `tangy-template` markup. Outbound requests (Form Library, integrations) refuse private and loopback addresses, whether written in the URL or resolved from a hostname. The module page loads only a plain group and module id.
+
+__Rate limits and lockouts__
+
+Optional; read at boot, so a change needs `./start.sh`. Set them in `config.sh`.
+
+| Variable | Default | What it limits |
+|---|---|---|
+| `T_RATE_LIMIT_WINDOW_MS` | 15 min | The window for the login and password-reset limits |
+| `T_RATE_LIMIT_MAX` | 20 | Login attempts per window, per IP |
+| `T_RATE_LIMIT_RESET_MAX` | 10 | Password-reset attempts per window, per IP |
+| `T_RATE_LIMIT_REGISTRATION_WINDOW_MS` | 5 min | The window for the registration doors only |
+| `T_RATE_LIMIT_REGISTRATION_MAX` | 5000 | Registration-door attempts per registration window, per IP |
+| `T_RATE_LIMIT_ROSTER_WRITE_MAX` | 90 | Roster imports per window, per user |
+| `T_RATE_LIMIT_ROSTER_READ_MAX` | 900 | Roster reads per window, per user |
+| `T_CLAIM_ATTEMPT_MAX` | 3 | Failed code claims before that user's door closes |
+| `T_CLAIM_ATTEMPT_WINDOW_MS` | 5 min | How long that user's door stays closed |
+| `T_RATE_LIMIT_DISABLED` | unset | `true` turns rate limiting off. For a load test, never a live site |
+
+The registration limit is per IP and high on purpose: the wizard checks the code on every keystroke, and a training room shares one address. The claim lockout is per user profile; raise `T_CLAIM_ATTEMPT_MAX` where staff numbers are often mistyped.
+
+__Performance__
+
+- Upgrade: `push-all-groups-views` writes only views whose code changed and builds the index of each one it writes; `align-lockfiles` runs npm once per distinct `package.json` and copies the lock file to the others (functional change).
+- Registration code, claim field and record-count lookups use indexes (8.8x and 60x faster on a 7,577-document group).
+- The sync proxy relays only ids and revisions in the changes feed (5,631 to 266 bytes per row).
+- The `createdBy` backfill at sync start reads only unstamped records (3,702 ms to 9 ms).
+- A sync session asks for a smaller first page, so poor connections make progress.
+- A device's first sync is seeded from a server manifest (`GET /api/:groupId/sync/manifest`) instead of scanning the whole group.
+
+__Fixes__
+
+- **Reporting:** a group created while the server runs now gets its reporting data and CSV rows without a server restart. Before, its records reached the reporting database only after the next restart.
+- **Editor, new group:** opening a group right after creating it (or after being added to it) no longer hangs on "App starting...". The editor renews the session's group access first, and closes that message even when a read fails.
+- **Teach behaviour form:** new groups get the English behaviour form (Never / Occasionally / Sometimes / Frequently) instead of the Spanish one. Same questions, values and scoring.
+- Exports, grids (scoring change): CSV and MySQL count a grid item marked incorrect with a row marker as incorrect in `tangy-untimed-grid` too (before, only `tangy-timed` read the row mark), and both grids count correct items only up to the last item attempted. Before, an untimed grid counted every item after the last attempted one as correct, and a timed row marked and then cleared still counted as incorrect. Re-exporting an old response gives the corrected figures.
+- Editor, saving a form (functional change): a `form.html` containing an HTML comment (`<!-- -->`) is refused with `html_comment_not_allowed` and the editor shows "not saved", because the form parser drops a comment and everything after it. Teach and attendance `student-registration` forms still carry comments and must have them removed before they can be saved.
+- PWA release of a custom app (functional change): a group with `client/index.js` is now built on a PWA release, as on an APK release, so the PWA ships this release's `custom-scripts.js`; a build failure stops the release and the previous one stays. Core groups are unchanged.
+- Exports (functional change): every readable date column (CSV `startDatetime`/`endDatetime`, logstash, dat-output, MySQL `startDatetime`/`uploadDatetime`) is now written in one format, ISO 8601 in UTC (`2026-11-26T15:04:05.000Z`), by one shared function. The CSV used a local 12-hour time with no AM/PM, so 3 pm read as 3 am, and a row with no start time showed the time of the export; it now shows an empty cell. Logstash `startDatetime` was always empty and is now filled. The millisecond columns (`startUnixtime`, `endUnixtime`, `lastSaveUnixtime`) are unchanged.
+- Editor, Text Editor: a long save message (such as "Your changes were not saved...") now sits on its own line under the top bar. It used to squeeze the heading and push the Save texts button off the screen.
+- Teach attendance: opening a register no longer saves it. An old register no longer gains learners who enrolled later (they were added as present), and saving a register no longer drops the row of a learner who has since left the class.
+- Audio and video recordings are saved every 5 seconds while they record (tablet and PWA), so a crash, a killed app or leaving the screen loses at most the last 5 seconds; pieces left by a crash are joined into the file on the next sync. Before, a recording stayed in memory until Stop, and about 5% of recordings were reported lost. Audio is now Opus `.weba` only.
+- Consent (tangy-form 4.52.1): tapping No now ends and submits the form like Submit, so an online survey saves the refused-consent response. Functional change on the tablet: after-submit actions now also run after No.
+- Online survey releases: a group with custom code (`client/index.js`) is built before its `custom-scripts.js` is copied, so the survey ships the new build, not the previous one. A group without `index.js` ships the `custom-scripts.js` it has.
+- PWA releases: one release per group at a time, with the same stale-lock check (20 minutes) as the APK, and each group builds in its own folder, so two groups releasing together no longer swap files. A busy group now shows "Another PWA release for this group is already in progress" instead of "Release took too long".
+- Editor: on the location list Levels tab, levels are picked from a list beside their metadata, and the CSV column mapping screen maps each level in its own card.
+- Chrome's password manager now fills in a saved password at login, not only saves it: the password field is marked as the current password and the username (also when picked from the dropdown) is passed to Chrome as the username. Teachers may need to save their password once more.
+- Editor: a failed save, delete, archive, copy, form-sync toggle, password policy, location-list import or user role change now shows an error instead of a success message; the form editor shows a banner while its changes are not saved.
+- Tablet: sync shows a failure (and retries) when downloaded records fail to save, media uploads fail or the pending-media count cannot be read, instead of Sync Successful; the record download point no longer moves past records that did not save; a rebuild never runs while unsent media cannot be checked. A failed form autosave, profile save, class switch, student archive or behaviour score now shows an error and stays on the screen; autosave no longer stops for good after one failure.
+- Tablet: a download that keeps failing stops after 5 attempts instead of retrying until the user cancels; records that failed to save are skipped so the rest still arrive, and are fetched again at the next sync.
+- Server: a database error no longer reads as "username free", "no account", "no code" or "user exists"; uploads, account renames, opt-outs and reporting clean-up answer an error (500/503) instead of ok when the save fails.
+- Releases: a failed PWA or APK release keeps the previous release and is reported as failed; a failed online-survey release leaves no release and no link and is reported as failed, so it is released again (the editor's APK screen stops with the failed step instead of showing Download).
+- Editor: publishing an online survey whose release fails now shows an error and leaves the survey unpublished. It used to say "Survey Published Successfully" and list the survey as published with a link to nothing. A failed un-publish is reported the same way.
+- Editor: when the server cannot check whether a username is free, Add New User now says "Could not check the username. Please try again." and keeps REGISTER disabled until a check succeeds. It used to say "Username Unavailable".
+- Sign-in: when the server cannot read its users or groups database, login, session extend and the group permission check answer 503 instead of "Invalid Credentials" or a session with no permissions, and the editor keeps the user signed in (showing "Could Not Contact Server.") instead of logging them out.
+- Importing a location list from JSON keeps non-English characters.
+- Saving a location node works for a group with no `locations` folder yet.
+- Print Stimuli prints untimed grids.
+- Request Spreadsheets lists the group's forms, and the device Password Policy screen shows and saves the policy, at any editor address.
+- Publishing or unpublishing a survey, recording a release and editing a role retry on a concurrent save and report a failure instead of false success.
+- Report and Data Dashboard maps show OpenStreetMap tiles again.
+- Existing groups get the ECharts Data Dashboard and on-device report at upgrade; their Plotly report rendered blank. The group's editor Data Dashboard page is always replaced (functional change: an old roster-only page is replaced too); its on-device report form only where it still uses Plotly.
+- Editor user forms accept modern email addresses; Add New User applies the username rule and password policy as you type.
+- Tablet, improved sync: the first sync after a user is confirmed no longer clears the records on the tablet. With no sync scope saved before, the app took it for a changed scope and rebuilt its database, so finished and unfinished records disappeared from the tablet (they were on the server). Now the tablet keeps its records, saves the scope and downloads from the start. A real change of the user's scope still rebuilds.
+- Tablet, closed group: the code step after sign-in also accepts the group's entry code, not only a personal code. A user from before the update who had never synced was stuck: every upload was refused and the administrator could not see them. With the group's code they now appear on Improved Devices as Not confirmed; their records upload after you press Confirm.
+- Closed group: Improved Devices, Sync scope, Sync Setup and the tablet's code step now say that nothing uploads or downloads until the user is confirmed. They said "upload only", which is true only in an open group.
+- Improved Devices: the Records column counts the records the user created. It left out records uploaded after the user was confirmed.
+- Sync scope page: the Revoke question says that uploads and downloads both stop and the records stay on the tablet. It named only downloads.
+- A class or Teach report with an unknown curriculum opens instead of crashing.
+- The summary and response tabs and the Open/Close All Items buttons of a completed form are translated.
+
+## v3.50.2
+
+__New__
+
+- Roster import (OneRoster CSV), per-subject teaching, class placement, and period close.
+- Personal registration codes with QR: a device is trusted by a personal code only. A group entry code admits a user to a group but no longer confers trust.
+- Active/archived record status, mapped onto the existing `doc.archive` flag.
+
+__Server upgrade instructions__
+
+Follow the v3.50.3 list above; it covers v3.50.1 and v3.50.2 too. The v3.50.1 and v3.50.2 upgrade scripts run by themselves at server start, before v3.50.3's.
+
+## v3.32.2
+
+__General Updates__
+
+- Tangy Audio Recording with Visualization and min-duration setting in edit input
+- Tangy Audio Recording NLP: Input to send an audio recording to a natrual language processing (NLP) API endpoint
+- Enable setting of tangy-radio-block bg color with --tangy-radio-block-label-bg [tangy-form v4.49.4](https://github.com/Tangerine-Community/tangy-form/releases/tag/v4.49.4)
+- Fixes for tangy-prompt-box
+- Introduce `autoStopMode` config and UI for both TangyTimedWidget and TangyUntimedGridWidget, allowing selection between "first" and "consecutive" modes for auto-stop behavior.
+- Add the Myanmar language translations
+- [#3854](https://github.com/Tangerine-Community/Tangerine/issues/3854) - Apply the csv replacement and disabled field handling in csv generation
+- Lock file creation on release-apk.sh script to prevent simultaneous APKS.
+
+__Maintenance__
+
+- Load legacy debian apt repo to install archived packages
+- Workaround issue on ubuntu24 by rebuilding jdk8
+
+__Server upgrade instructions__
+
+See the [Server Upgrade Instructions](https://docs.tangerinecentral.org/system-administrator/upgrade-instructions).
+
+
 ## v3.32.1
 
 __General Updates__

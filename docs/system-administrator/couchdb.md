@@ -1,7 +1,7 @@
 # CouchDB
 
 ## Upgrade
-If there has been a security update to CouchDB 2.x, all you must do is rerun the start.sh command and the new image for CouchDB will be downloaded and run.
+Tangerine runs CouchDB from the pinned image `couchdb:3.3.3` (set in `start.sh`). The CouchDB version changes only when a Tangerine release changes that pin, so running `./start.sh <version>` for a newer release is how CouchDB is upgraded.
 
 ## Change password for admin user on CouchDB
 

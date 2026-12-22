@@ -18,7 +18,7 @@ Ensure the variables from the `MySQL` section are in your customized `config.sh`
 Ensure the `T_MYSQL_PASSWORD` variable is set to a sufficiently secure string. Failure to properly secure this password will __without a doubt__ result in ransomware bots hacking your database.
 
 ### Step 3
-Add the mysql module to `T_MODULES_ENABLED` in `config.sh`. 
+Add the mysql module to `T_MODULES` in `config.sh`. 
 
 For example:
 ```
@@ -93,12 +93,12 @@ If you need to reset the mysql database, do the following:
 
 ## Configuration
 
-- You may add configuration options to ./server/src/mysql-js/conf.d/config-file.js. 
-- If you are using the mysql container and are having errors with very large forms, the new settings in ./server/src/mysql-js/conf.d/config-file.js
+- You may add configuration options to ./server/src/modules/mysql-js/conf.d/config-file.cnf. 
+- If you are using the mysql container and are having errors with very large forms, the new settings in ./server/src/modules/mysql-js/conf.d/config-file.cnf
   should help. You will need to completely rebuild the mysql database. Stop the Tangerine and mysql containers. Delete (or -rename) the ./data/mysql directory.  
   Then restart Tangerine using the ./start.sh or develop.sh script.
 - Important: If you already have a mysql instance running and don't want to rebuild the mysql database, delete the `innodb-page-size=64K`
-  line from ./server/src/mysql-js/conf.d/config-file.js; otherwise, your mysql instance will not start.
+  line from ./server/src/modules/mysql-js/conf.d/config-file.cnf; otherwise, your mysql instance will not start.
 - If making changes to the `innodb-page-size` option, you must delete the ./data/mysql directory.
 
 ## Troubleshooting

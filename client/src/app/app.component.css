@@ -20,6 +20,83 @@ mat-toolbar.mat-tangy-custom-toolbar {
   background: var(--primary-color-dark) !important;
 }
 
+.tangy-app-greeting {
+  color: var(--primary-text-color-overlay);
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+}
+
+/* Bottom navigation (RTI / Tangerine brand) */
+.tangy-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  background: #FFFFFF;
+  border-top: 1px solid #E8E8E8;
+  box-shadow: 0 -1px 4px rgba(0, 0, 0, .06);
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.tangy-bottom-nav__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 0;
+  text-decoration: none;
+  color: #6D6E71;
+  transition: color .15s ease;
+}
+button.tangy-bottom-nav__item {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.tangy-bottom-nav__item .material-icons {
+  font-size: 24px;
+}
+.tangy-bottom-nav__icon-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.tangy-bottom-nav__badge {
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #F26F10;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.tangy-bottom-nav__item span {
+  font-size: 11px;
+  font-weight: 500;
+}
+.tangy-bottom-nav__item--active {
+  color: #1E4F96;
+}
+.tangerine-app-content.has-bottom-nav {
+  padding-bottom: 64px;
+}
+
 #update-in-progress-inner {
   margin: 100px 50px 0px;
 }
@@ -39,4 +116,78 @@ mat-toolbar.mat-tangy-custom-toolbar {
 
 #update-in-progress img {
   width: 40%;
+}
+
+/* Update prompt overlay — shown for every available update (snoozeable 30 min). */
+#update-prompt {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 99999;
+  background: rgba(0, 0, 0, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+#update-prompt-inner {
+  background: #FFF;
+  border-radius: 8px;
+  max-width: 420px;
+  width: 100%;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .3);
+}
+#update-prompt-inner img {
+  width: 90px;
+  margin-bottom: 8px;
+}
+#update-prompt-inner h2 {
+  margin: 8px 0;
+  color: #1E4F96;
+}
+#update-prompt-inner p {
+  color: #6D6E71;
+  margin-bottom: 20px;
+}
+.update-prompt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Top-bar "update available" indicator (non-mandatory). */
+.tangy-update-available {
+  color: #fff;
+}
+.tangy-update-available .material-icons {
+  animation: tangy-update-pulse 1.8s ease-in-out infinite;
+}
+@keyframes tangy-update-pulse {
+  0%   { opacity: 1;   transform: scale(1); }
+  50%  { opacity: .55; transform: scale(1.18); }
+  100% { opacity: 1;   transform: scale(1); }
+}
+
+.tangy-offline-indicator {
+  color: #fff;
+}
+.tangy-offline-indicator .material-icons {
+  color: #ffd54f;
+}
+
+.tangy-auto-sync-running {
+  color: #fff;
+}
+.tangy-spin {
+  animation: tangy-spin 1.2s linear infinite;
+}
+@keyframes tangy-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
 }

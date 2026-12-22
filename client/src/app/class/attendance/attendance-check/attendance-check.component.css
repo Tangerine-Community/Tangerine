@@ -1,29 +1,307 @@
-mat-chip-list.absent {
+/* ── cm-* design system (matching case-management landing) ──────────────── */
+:host {
+  --cm-blue: #1E4F96;
+  --cm-blue-tint: #B5D4F4;
+  --cm-orange: #F26F10;
+  --cm-orange-tint: #FCEFE4;
+  --cm-gray: #6D6E71;
+  --cm-gray-light: #A7A9AC;
+  --cm-surface: #FFFFFF;
+  --cm-bg: #F1EFE8;
+  --cm-border: #E8E8E8;
+  --cm-ink: #050505;
+
   display: block;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-::ng-deep .mat-chip-list-wrapper {
+.cm-home {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.cm-panel { padding: 0 16px; }
+
+.cm-section-label {
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--cm-gray);
+  margin: 12px 4px;
+}
+
+.cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cm-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--cm-border);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  text-decoration: none;
+  color: inherit;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+
+.cm-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--cm-orange-tint);
+  display: flex;
+  align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
+  cursor: pointer;
 }
-.mat-card {
-  padding: 5px 0px;
+.cm-card__icon .material-icons {
+  color: var(--cm-orange);
+  font-size: 24px;
 }
-
-.left-padding {
-  padding-left: 5px;
+.cm-card__icon--student {
+  background: var(--cm-blue-tint);
 }
-.selectedClassLabel {
-  font-size: larger;
-  font-weight: bold;
-  padding-bottom: 5px;
-  padding-left: 5px;
-  padding-right: 5px;
-  text-align: center;
+.cm-card__icon--student .material-icons {
+  color: var(--cm-blue);
 }
 
-.tableHintLabel {
-  padding-top: 5px;
-  padding-left: 5px;
-  padding-right: 5px;
+.cm-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.cm-card__title {
+  font-size: 15px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--cm-ink);
+}
+
+.cm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  color: var(--cm-gray-light);
   text-align: center;
 }
+.cm-empty .material-icons { font-size: 40px; }
+
+/* ── Hint bar ─────────────────────────────────────────────────────────────── */
+.ch-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px 8px;
+  font-size: 12px;
+  color: var(--cm-gray);
+}
+.ch-hint .material-icons {
+  font-size: 16px;
+}
+
+/* ── Status chips (attendance toggle) ──────────────────────────────────────── */
+.ch-attendance-toggle {
+  flex: 0 0 auto;
+}
+
+.ch-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  transition: transform .1s ease, box-shadow .15s ease;
+}
+.ch-status-chip:active {
+  transform: scale(.92);
+}
+.ch-status-chip .material-icons {
+  font-size: 18px;
+}
+
+.ch-status-chip--present {
+  background: #2E7D32;
+  box-shadow: 0 2px 6px rgba(46, 125, 50, .3);
+}
+.ch-status-chip--absent {
+  background: #D32F2F;
+  box-shadow: 0 2px 6px rgba(211, 47, 47, .3);
+}
+.ch-status-chip--left-early {
+  background: var(--cm-orange);
+  box-shadow: 0 2px 6px rgba(242, 111, 16, .3);
+}
+
+/* ── Attendance card highlight on hover ────────────────────────────────────── */
+.ch-attendance-card:hover {
+  border-color: var(--cm-blue-tint);
+  background: #F8FBFF;
+}
+
+/* ── 30-day history bar & overall circle ────────────────────────────────────── */
+.ch-history-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  width: 100%;
+}
+.ch-history-bar {
+  display: flex;
+  gap: 2px;
+  flex: 1;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.ch-history-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ch-dot--present {
+  background: #2E7D32;
+}
+.ch-dot--absent {
+  background: #D32F2F;
+}
+.ch-dot--left-early {
+  background: var(--cm-orange);
+}
+.ch-dot--grey {
+  background: var(--cm-border);
+}
+
+.ch-overall-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #1B1B1B;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+.ch-circle--great {
+  background: #4DCB97;
+}
+.ch-circle--good {
+  background: #BDEE2B;
+}
+.ch-circle--mediocre {
+  background: #F5E089;
+}
+
+/* ── Styled Dialog Overlay ─────────────────────────────────────────────────── */
+.ch-dialog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.ch-dialog {
+  background: var(--cm-surface);
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
+  animation: chDialogFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.ch-dialog-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cm-navy);
+}
+.ch-dialog-subtitle {
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--cm-gray);
+}
+.ch-dialog-field {
+  width: 100%;
+}
+.ch-dialog-date-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cm-navy);
+  background: var(--cm-bg);
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+.ch-dialog-date-display .material-icons {
+  font-size: 18px;
+  color: var(--cm-blue);
+}
+.ch-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+@keyframes chDialogFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ch-clickable-date {
+  color: var(--cm-blue, #1565C0);
+  text-decoration: underline dotted;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.ch-clickable-date:hover {
+  opacity: 0.8;
+}
+/* ── Status options read from the attendance form ──────────────────────────── */
+.ch-status-options { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.ch-status-option:not(.ch-status-option--on) {
+  background: #fff;
+  color: #6D6E71;
+  box-shadow: inset 0 0 0 1px #A7A9AC;
+}
+.ch-status-option__img { width: 18px; height: 18px; }
+.ch-follow-up-body { max-height: 60vh; overflow-y: auto; margin: 8px 0; }
+.ch-follow-up-missing { color: #D32F2F; font-size: 13px; margin: 0 0 8px; }
+/* "Add reason": a text link beside the status options. Burnt Orange passes AA on white. */
+.ch-add-reason { background: none; border: none; padding: 6px 8px; margin-right: 4px; color: #CC5500; font: inherit; font-size: 13px; font-weight: 500; text-decoration: underline; cursor: pointer; white-space: nowrap; }

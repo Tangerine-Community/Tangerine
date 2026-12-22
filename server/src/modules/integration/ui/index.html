@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!--
+  The integration module's own editor screen. Served by `routes/module-ui.js` from
+  modules/integration/ui/ only -- never the module root, so the module's server code is unreachable.
+
+  It shows what this group receives, and authors the pipeline definitions that deliver it. Every
+  write goes through the dual-group check: `can_configure_integration` on THIS group and
+  `can_access_data` on the source group named in the definition. The screen is a convenience; the
+  control is in the handler, because authoring a pipeline is how a caller grants themselves another
+  group's data.
+
+  Plain HTML on purpose: no bundle, no build step, no framework for one fetch and one table.
+
+  ⛔ EVERYTHING THIS PAGE NEEDS LIVES IN <body>, and the logic is in app.js, not inline. The editor's
+  ModuleHostComponent renders a module page by injecting `doc.body.innerHTML` and re-injecting only
+  the <script> tags that have a `src`. A <head> <style> is dropped and an inline <script> never runs.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Integration</title>
+</head>
+<body>
+  <style>
+    .integration-screen {
+      --orange: #F26F10;
+      --dark-gray: #6D6E71;
+      --light-gray: #A7A9AC;
+      --navy: #002E5F;
+      font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--dark-gray);
+      display: block;
+      padding: 24px;
+    }
+    .integration-screen h1 { color: #000; font-size: 24px; margin: 0 0 4px; }
+    .integration-screen h2 { color: #000; font-size: 18px; margin: 32px 0 8px; }
+    .integration-screen .sub { color: var(--light-gray); font-size: 13px; margin-bottom: 24px; }
+    .integration-screen .card { border: 1px solid #e3e3e3; border-left: 4px solid var(--orange); border-radius: 3px; padding: 16px; margin-bottom: 16px; }
+    .integration-screen .card h3 { margin: 0 0 4px; font-size: 16px; color: #000; }
+    .integration-screen .muted { color: var(--light-gray); font-size: 12px; }
+    .integration-screen table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+    .integration-screen th, .integration-screen td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+    .integration-screen th { color: #000; font-weight: 500; width: 190px; }
+    .integration-screen code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--navy); }
+    .integration-screen pre { background: #fafafa; border: 1px solid #eee; padding: 12px; overflow: auto; font-size: 12px; color: #000; }
+    .integration-screen .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+    .integration-screen .on { background: #e8f5e9; color: #1b5e20; }
+    .integration-screen .off { background: #fbe9e7; color: #b71c1c; }
+    .integration-screen .warn { border-left-color: #FDB913; }
+    .integration-screen details summary { cursor: pointer; color: var(--orange); font-size: 13px; }
+    .integration-screen label { display: block; margin: 12px 0 4px; font-size: 13px; color: #000; }
+    .integration-screen input[type=text], .integration-screen input:not([type]), .integration-screen select {
+      font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 3px;
+      min-width: 180px; color: #000; background: #fff; }
+    .integration-screen input[readonly] { background: #f5f5f5; color: var(--dark-gray); }
+    .integration-screen .btn { font: inherit; font-size: 13px; padding: 7px 14px; border: 0; border-radius: 3px;
+      background: var(--orange); color: #fff; cursor: pointer; margin-right: 8px; }
+    .integration-screen .btn.small { font-size: 12px; padding: 4px 10px; }
+    .integration-screen .btn.danger { background: #fff; color: #b71c1c; border: 1px solid #e0b4b0; }
+    .integration-screen .pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .integration-screen .btn[disabled] { opacity: .4; cursor: default; }
+    .integration-screen .deadtable td { vertical-align: top; }
+    .integration-screen .btn.cancel { background: #fff; color: var(--dark-gray); border: 1px solid #ddd; }
+    .integration-screen .editor { border-left-color: var(--navy); }
+    .integration-screen .inputblock { border: 1px solid #eee; border-radius: 3px; padding: 12px; margin: 8px 0; }
+    .integration-screen .inputhead { display: flex; justify-content: space-between; align-items: center; }
+    .integration-screen .aggrow { padding: 6px 0; border-bottom: 1px dashed #eee; }
+    .integration-screen #saveerror { color: #b71c1c; }
+  </style>
+
+  <div class="integration-screen">
+    <h1>Integration</h1>
+    <integration-status></integration-status>
+  </div>
+
+  <script src="/editor-modules/shared/ui-helpers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

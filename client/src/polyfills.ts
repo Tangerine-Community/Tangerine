@@ -2,9 +2,6 @@
 // Fix for global undefined https://github.com/angular/angular-cli/issues/9920#issuecomment-393424161
 (window as any).global = window;
 
-// import Plotly from 'plotly.js-dist';
-// (window as any).Plotly = Plotly;
-
 import * as Redux from 'redux';
 (window as any).Redux = Redux;
 
@@ -19,7 +16,9 @@ import { unsafeHTML } from 'lit-html/directives/unsafe-html';
 import { v4 as UUID } from 'uuid';
 (window as any).uuid = UUID;
 
-import * as _ from 'underscore';
+// Default import, not `import * as`: esbuild interop makes the namespace object non-callable,
+// which breaks `_(list)` chaining on window._.
+import _ from 'underscore';
 (window as any)._ = _;
 
 //   <!-- Tangy Elements -->
@@ -35,6 +34,7 @@ import 'tangy-form/input/tangy-checkboxes.js'
 import 'tangy-form/input/tangy-checkboxes-dynamic.js'
 import 'tangy-form/input/tangy-radio-buttons.js'
 import 'tangy-form/input/tangy-select.js'
+import 'tangy-form/input/tangy-rank.js'
 import 'tangy-form/input/tangy-location.js'
 import 'tangy-form/input/tangy-gps.js'
 import 'tangy-form/input/tangy-acasi.js';
@@ -50,8 +50,8 @@ import 'tangy-form/input/tangy-radio-blocks.js';
 import 'tangy-form/input/tangy-video-capture.js';
 import 'tangy-form/input/tangy-prompt-box.js';
 import 'tangy-form/input/tangy-audio-recording.js';
+import 'tangy-form/input/tangy-audio-recording-nlp.js';
 import 'tangy-form/input/tangy-audio-playback.js';
-// import 'tangy-form/input/tangy-scan-image.js';
 
 
 import { Loc } from 'tangy-form/util/loc.js';
@@ -82,23 +82,12 @@ import '@webcomponents/webcomponentsjs/webcomponents-loader.js';
 // import '@polymer/paper-listbox/paper-listbox.js';
 // import '@polymer/paper-menu-button/paper-menu-button.js';
 
-import * as moment from 'moment'
+import moment from 'moment'
 (window as any).moment = moment
 
 /**
- * This file includes polyfills needed by Angular and is loaded before the app.
- * You can add your own extra polyfills to this file.
- *
- * This file is divided into 2 sections:
- *   1. Browser polyfills. These are applied before loading ZoneJS and are sorted by browsers.
- *   2. Application imports. Files imported after ZoneJS that should be loaded before your main
- *      file.
- *
- * The current setup is for so-called "evergreen" browsers; the last versions of browsers that
- * automatically update themselves. This includes Safari >= 10, Chrome >= 55 (including Opera),
- * Edge >= 13 on the desktop, and iOS 10 and Chrome on mobile.
- *
- * Learn more in https://angular.io/guide/browser-support
+ * Polyfills needed by Angular, loaded before the app: browser polyfills first (before ZoneJS),
+ * then application imports. Targets evergreen browsers (https://angular.io/guide/browser-support).
  */
 
 /***************************************************************************************************
@@ -109,40 +98,19 @@ import * as moment from 'moment'
 // import 'classlist.js';  // Run `npm install --save classlist.js`.
 
 /**
- * Web Animations `@angular/platform-browser/animations`
- * Only required if AnimationBuilder is used within the application and using IE/Edge or Safari.
- * Standard animation support in Angular DOES NOT require any polyfills (as of Angular 6.0).
+ * Web Animations polyfill: only needed for AnimationBuilder on IE/Edge or Safari.
  */
 // import 'web-animations-js';  // Run `npm install --save web-animations-js`.
 
 /**
- * By default, zone.js will patch all possible macroTask and DomEvents
- * user can disable parts of macroTask/DomEvents patch by setting following flags
- * because those flags need to be set before `zone.js` being loaded, and webpack
- * will put import in the top of bundle, so user need to create a separate file
- * in this directory (for example: zone-flags.ts), and put the following flags
- * into that file, and then add the following code before importing zone.js.
- * import './zone-flags.ts';
- *
- * The flags allowed in zone-flags.ts are listed here.
- *
- * The following flags will work for all browsers.
- *
- * (window as any).__Zone_disable_requestAnimationFrame = true; // disable patch requestAnimationFrame
- * (window as any).__Zone_disable_on_property = true; // disable patch onProperty such as onclick
- * (window as any).__zone_symbol__UNPATCHED_EVENTS = ['scroll', 'mousemove']; // disable patch specified eventNames
- *
- *  in IE/Edge developer tools, the addEventListener will also be wrapped by zone.js
- *  with the following flag, it will bypass `zone.js` patch for IE/Edge
- *
- *  (window as any).__Zone_enable_cross_context_check = true;
- *
+ * zone.js patches all macroTasks and DomEvents; disable parts with flags (e.g.
+ * `(window as any).__Zone_disable_on_property = true`) set in a separate zone-flags.ts imported before zone.js.
  */
 
 /***************************************************************************************************
  * Zone JS is required by default for Angular itself.
  */
-import 'zone.js/dist/zone';  // Included with Angular CLI.
+import 'zone.js';  // Included with Angular CLI.
 
 
 /***************************************************************************************************

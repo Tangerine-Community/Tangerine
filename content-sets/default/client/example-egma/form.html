@@ -1,0 +1,1605 @@
+
+      <tangy-form id="example-egma" title="Example EGMA" category="null"
+        
+        
+        
+        fullscreen-nav-align="top"
+        
+        
+        on-open=""
+        exit-clicks=""
+        cycle-sequences=""
+        on-change="if (typeof inputs.sub != 'undefined' && ( numberOfCorrectItems(inputs.sub) < 1) ) {
+              sectionDisable('item_sub2')         
+} else {
+                 sectionEnable('item_sub2') 
+ }         
+if (typeof inputs.add != 'undefined' && ( numberOfCorrectItems(inputs.add) < 1) ) { 
+             sectionDisable('item_add2')         
+} else { 
+                sectionEnable('item_add2')         
+}"
+        on-submit=""
+        on-resubmit=""
+      >
+        
+          <tangy-form-item id="section_2214f9e5f27606da6a37" 
+            title="Student Information"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open="window.makeid = () => {
+  var text = '';
+  var possible = 'ABCDEFGHIJKLMNPQRSTUVWXYZ0123456789';
+
+//change 5 to the desired length of the ID
+  for (var i = 0; i <= 5; i++)
+    text += possible.charAt(Math.floor(Math.random() * possible.length));
+  return text;
+}"
+            on-change="if (inputs.student_id.value == '') 
+    inputs.student_id.value = makeid()"
+            category="
+              null
+            "
+          >
+            <template>
+              
+      <tangy-input type="text" allowed-pattern="" inner-label="" name="student_id" required="" label="Student ID" class="" style=""></tangy-input>
+    
+      <tangy-radio-buttons name="grade" required="" label="Grade" class="" style="">
+        
+          <option value="1">1</option>
+        
+          <option value="2">2</option>
+        
+          <option value="3">3</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-select name="age" required="" label="Age" class="" style="">
+        
+          <option value="4">4</option>
+        
+          <option value="5">5</option>
+        
+          <option value="6">6</option>
+        
+          <option value="7">7</option>
+        
+          <option value="8">8</option>
+        
+          <option value="9">9</option>
+        
+          <option value="10">10</option>
+        
+          <option value="11">11</option>
+        
+          <option value="12">12</option>
+        
+      </tangy-select>
+    
+      <tangy-radio-buttons name="sex" required="" label="What is the child's sex?" class="" style="">
+        
+          <option value="1">female</option>
+        
+          <option value="0">male</option>
+        
+      </tangy-radio-buttons>
+    
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_consent" 
+            title="Student Consent"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+         
+ <tangy-consent prompt="Does the student consent?" name="consent" required="" question-number=""></tangy-consent>
+
+      
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item-start" 
+            title="Start time"
+            
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open="if (inputs.date_start.value == '') {
+   inputs.date_start.value = new Date().toISOString().split('T')[0]
+   inputs.time_start.value = new Date().toTimeString().substring(0,5) 
+}"
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+        
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-input name="date_start" disabled="" question-number="" label="Date" hint-text="" error-text="" warn-text="" class="" style="" type="date"></tangy-input>
+    
+      <tangy-input name="time_start" disabled="" question-number="" label="Time" hint-text="" error-text="" warn-text="" class="" style="" type="time"></tangy-input>
+    
+    
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_num_id" 
+            title="Number Identification"
+            
+            
+            
+            
+            
+            
+            
+             incorrect-threshold="4"
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-timed hint-text="" columns="4" name="num_id" required="" error-text="" warn-text="" class="" style="" duration="60" auto-stop-mode="first" show-labels="" option-font-size="0.7">
+      
+        <option value="1">2</option>
+      
+        <option value="2">9</option>
+      
+        <option value="3">0</option>
+      
+        <option value="4">12</option>
+      
+        <option value="5">30</option>
+      
+        <option value="6">22</option>
+      
+        <option value="7">45</option>
+      
+        <option value="8">39</option>
+      
+        <option value="9">23</option>
+      
+        <option value="10">48</option>
+      
+        <option value="11">91</option>
+      
+        <option value="12">33</option>
+      
+        <option value="13">74</option>
+      
+        <option value="14">87</option>
+      
+        <option value="15">65</option>
+      
+        <option value="16">108</option>
+      
+        <option value="17">245</option>
+      
+        <option value="18">587</option>
+      
+        <option value="19">731</option>
+      
+        <option value="20">989</option>
+      
+      </tangy-timed>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_num_disc" 
+            title="Number Discrimination"
+             hide-back-button
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="introduction_numdisc" class="" style="">
+      <p>
+    P1:
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Look at these numbers. Tell me which number is bigger.
+</p>
+<p>
+    8&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 4
+</p>
+<p>
+    ✓🗣&nbsp; &nbsp;That’s correct, 8 is bigger. Let’s do another one.
+</p>
+<p>
+    ✗🗣&nbsp; &nbsp; The bigger number is 8.<i> [Point to 8]</i> This is 8.&nbsp;&nbsp; <i>[Point to 4]</i> This is 4.&nbsp; 8 is bigger than 4. Let’s do another one.
+</p>
+<p>
+    P2:
+</p>
+<p>
+    🗣
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Look at these numbers. Tell me which number is bigger.
+</p>
+<p>
+    12&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 22
+</p>
+<p>
+    ✓🗣&nbsp; That’s right, 22 is bigger.&nbsp; Let’s continue.
+</p>
+<p>
+    ✗🗣&nbsp; The bigger number is 22.&nbsp; <i>[Point to 12]</i> This number is 12.&nbsp; <i>[Point to 22]</i>&nbsp; This is 22.&nbsp; 22 is bigger than 12. Let’s continue.
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Look at these numbers. Tell me which number is bigger.
+</p>
+<p>
+    <i>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </i>[<i>Repeat for each item</i>]
+</p>
+              </tangy-box>
+    
+      <tangy-radio-buttons name="quant_comp1" required="" question-number="" label="1)  Look at these numbers. Tell me which number is bigger. &lt;br&gt;
+7	5  [7]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp2" required="" question-number="" label="2)  Look at these numbers. Tell me which number is bigger.  &lt;br&gt;
+ 11  24 [24]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp3" required="" question-number="" label="3) Look at these numbers. Tell me which number is bigger.  &lt;br&gt;
+39 23 [39]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp4" required="" question-number="" label="4)  Look at these numbers. Tell me which number is bigger. &lt;br&gt;
+  58	49 [58]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp5" required="" question-number="" label="5)  Look at these numbers. Tell me which number is bigger.  &lt;br&gt;
+ 65	67 [67]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp6" required="" question-number="" label="6)  Look at these numbers. Tell me which number is bigger.  &lt;br&gt;  94	78 [94]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp7" required="" question-number="" label="7)   Look at these numbers. Tell me which number is bigger.  &lt;br&gt;  146	153 [153]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp8" required="" question-number="" label="8)  Look at these numbers. Tell me which number is bigger.  &lt;br&gt; 287	534 [534]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct=""> Correct</option>
+        
+          <option value="0"> Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp9" required="" question-number="" label="9) Look at these numbers. Tell me which number is bigger.  &lt;br&gt; 623   632 [632]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct=""> Correct</option>
+        
+          <option value="0"> Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="quant_comp10" required="" question-number="" label="10)  Look at these numbers. Tell me which number is bigger.  &lt;br&gt; 867	965 [965]" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct=""> Correct</option>
+        
+          <option value="0"> Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_miss_num" 
+            title="Missing number"
+             hide-back-button
+            
+            
+            
+            
+            
+            
+             incorrect-threshold="4"
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="miss_num_instruction" class="" style="">
+        <p>
+    P1
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 🗣<strong>&nbsp;</strong> Here are some numbers. 1, 2, and 4, what number goes here?
+</p>
+<figure class="table">
+    <table style="border-collapse:collapse;" cellspacing="0" align="center">
+        <tbody>
+            <tr>
+                <td style="border-color:black;height:19px;width:34px;">
+                    1
+                </td>
+                <td style="border-bottom-style:none;border-left-style:none;border-right:1px solid black;border-top-style:none;height:19px;width:17px;">
+                    &nbsp;
+                </td>
+                <td style="border-bottom:1px solid black;border-left-style:none;border-right:1px solid black;border-top:1px solid black;height:19px;width:34px;">
+                    2
+                </td>
+                <td style="border-bottom-style:none;border-left-style:none;border-right:1px solid black;border-top-style:none;height:19px;width:17px;">
+                    &nbsp;
+                </td>
+                <td style="background-color:#d9d9d9;border-bottom:1px solid black;border-left-style:none;border-right:1px solid black;border-top:1px solid black;height:19px;width:34px;">
+                    (3)
+                </td>
+                <td style="border-bottom-style:none;border-left-style:none;border-right:1px solid black;border-top-style:none;height:19px;width:17px;">
+                    &nbsp;
+                </td>
+                <td style="border-bottom:1px solid black;border-left-style:none;border-right:1px solid black;border-top:1px solid black;height:19px;width:34px;">
+                    4
+                </td>
+                <td style="border-style:none;height:19px;width:17px;">
+                    &nbsp;
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</figure>
+<p>
+    &nbsp;
+</p>
+<p>
+    ✓🗣&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;That’s correct, 3. Let’s do another one.
+</p>
+<p>
+    ✗🗣&nbsp;<strong>&nbsp;</strong> The number 3 goes here. Say the numbers with me.&nbsp; [Point to each number]&nbsp;&nbsp; 1, 2, 3, 4. &nbsp;3 goes here. Let’s do another one.
+</p>
+<p>
+    &nbsp; P2:
+</p>
+<p>
+    &nbsp; 🗣&nbsp;&nbsp;&nbsp;<strong>&nbsp;</strong> Here are some numbers. 5, 10, and 15, what number goes here?
+</p>
+<figure class="table">
+    <table style="border-collapse:collapse;" cellspacing="0" align="center">
+        <tbody>
+            <tr>
+                <td style="border-color:black;height:19px;width:34px;">
+                    5
+                </td>
+                <td style="border-bottom-style:none;border-left-style:none;border-right:1px solid black;border-top-style:none;height:19px;width:17px;">
+                    &nbsp;
+                </td>
+                <td style="border-bottom:1px solid black;border-left-style:none;border-right:1px solid black;border-top:1px solid black;height:19px;width:34px;">
+                    10
+                </td>
+                <td style="border-bottom-style:none;border-left-style:none;border-right:1px solid black;border-top-style:none;height:19px;width:17px;">
+                    &nbsp;
+                </td>
+                <td style="border-bottom:1px solid black;border-left-style:none;border-right:1px solid black;border-top:1px solid black;height:19px;width:34px;">
+                    15
+                </td>
+                <td style="border-bottom-style:none;border-left-style:none;border-right:1px solid black;border-top-style:none;height:19px;width:17px;">
+                    &nbsp;
+                </td>
+                <td style="background-color:#d9d9d9;border-bottom:1px solid black;border-left-style:none;border-right:1px solid black;border-top:1px solid black;height:19px;width:34px;">
+                    (20)
+                </td>
+                <td style="border-style:none;height:19px;width:17px;">
+                    &nbsp;
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</figure>
+<p>
+    &nbsp;
+</p>
+<p>
+    <strong>✓🗣 &nbsp;</strong>That’s correct, 20. Let’s do some more.
+</p>
+<p>
+    <strong>✗🗣&nbsp;&nbsp;</strong> The number 20 goes here. Say the numbers with me.&nbsp; [Point to each number] 5, 10, 15, 20.&nbsp; 20 goes here. Let’s do some more.
+</p>
+      </tangy-box>
+    
+      <tangy-radio-buttons name="miss_num1" required="" question-number="" label="1) 5		6		7		(8)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num2" required="" question-number="" label="2) 14		15		(16)		17" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num3" required="" question-number="" label="3) 20 (30)	40		50		" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num4" required="" question-number="" label="4) (200)		300		400		500" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num5" required="" question-number="" label="5) 2		4		6		(8)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num6" required="" question-number="" label="6) 348		349		(350)		351" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num7" required="" question-number="" label="7) 28		(26)		24		22" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num8" required="" question-number="" label="8) 30		35		(40)		45" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num9" required="" question-number="" label="9) 550 540 530 (520)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="miss_num10" required="" question-number="" label="10) 3		8		(13)		18" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_add1" 
+            title="Addition: Level 1  "
+             hide-back-button
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+               
+              
+      <tangy-box name="add_intro" class="" style="">
+        <p>
+    Here are some addition problems <i>[glide hand from top to bottom]</i>.
+</p>
+<p>
+    I will tell you when to start and when to stop. Say the answer for each problem. If you don’t know an answer, move to the next problem. Are you ready?
+</p>
+<p>
+    Start here <i>[point to first problem] </i>.
+</p>
+        
+              </tangy-box>
+    
+      <tangy-timed hint-text="" columns="1" name="add" required="" error-text="" warn-text="" class="" style="" duration="60" auto-stop="5" option-font-size="0.7">
+      
+        <option value="1">1+3=(4)</option>
+      
+        <option value="2">2+3=(5)</option>
+      
+        <option value="3">6+2=(8)</option>
+      
+        <option value="4">4+5=(9)</option>
+      
+        <option value="5">3+3=(6)</option>
+      
+        <option value="6">8+1=(9)</option>
+      
+        <option value="7">7+3=(10)</option>
+      
+        <option value="8">3+9=(12)</option>
+      
+        <option value="9">2+8=(10)</option>
+      
+        <option value="10">9+3=(12)</option>
+      
+        <option value="11">7+8=(15)</option>
+      
+        <option value="12">4+7=(11)</option>
+      
+        <option value="13">7+5=(12)</option>
+      
+        <option value="14">8+6=(14)</option>
+      
+        <option value="15">9+8=(17)</option>
+      
+        <option value="16">6+7=(13)</option>
+      
+        <option value="17">8+8=(16)</option>
+      
+        <option value="18">8+5=(13)</option>
+      
+        <option value="19">10+2=(12)</option>
+      
+        <option value="20">8+10=(18)</option>
+      
+      </tangy-timed>
+    
+           
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_add2" 
+            title="Addition: Level 2 "
+             hide-back-button
+            
+            
+            
+            
+            
+            
+             incorrect-threshold="4"
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="add_l2_h1" class="" style="">
+        <p>
+    <strong>🗣 &nbsp;</strong>Here are more addition problems.
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; You may use this paper and pencil if you want to. You do not have to do so.
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Start here [point to first problem].
+</p>
+<p>
+    If the child uses an inefficient strategy (e.g., tick marks), ask the child “Do you know another way to solve the problem?”
+</p>
+<p>
+    If a child continues to use an inefficient strategy or stops on an item for 5 SECONDS.
+</p>
+        
+              </tangy-box>
+    
+      <tangy-radio-buttons name="addl2_1" required="" question-number="" label="1) 13 + 6 = (19)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="addl2_2" required="" question-number="" label="2) 18 + 7 = (25)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="addl2_3" required="" question-number="" label="3) 12 + 14 = (26)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="addl2_4" required="" question-number="" label="4) 22 + 37 = (59)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="addl2_5" required="" question-number="" label="5) 38 + 26 = (64)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_sub1" 
+            title="Subtraction: Level 1 "
+             hide-back-button
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+               
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+               
+              
+      <tangy-box name="sub_intro" class="" style="">
+       <p>
+    <strong>🗣</strong> Here are some subtraction problems <i>[glide hand from top to bottom]</i>.&nbsp;
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I will tell you when to start and when to stop. Say the answer for each problem. If you don’t know an answer, move to the next problem.&nbsp; Are you ready?
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Start here <i>[point to first problem]</i>.
+</p>
+        
+              </tangy-box>
+    
+      <tangy-timed hint-text="" columns="1" name="sub" required="" error-text="" warn-text="" class="" style="" duration="60" auto-stop="5" option-font-size="0.7">
+      
+        <option value="1">4-3=(1)</option>
+      
+        <option value="2">5-3=(2)</option>
+      
+        <option value="3">8-2=(6)</option>
+      
+        <option value="4">9–5=(4)</option>
+      
+        <option value="5">6–3=(3)</option>
+      
+        <option value="6">9–1=(8)</option>
+      
+        <option value="7">10–3=(7)</option>
+      
+        <option value="8">12-9=(3)</option>
+      
+        <option value="9">10-8=(2)</option>
+      
+        <option value="10">12-3=(9)</option>
+      
+        <option value="11">15-8=(7)</option>
+      
+        <option value="12">11-7=(4)</option>
+      
+        <option value="13">12-5=(7)</option>
+      
+        <option value="14">14-6=(8)</option>
+      
+        <option value="15">17-8=(9)</option>
+      
+        <option value="16">13-7=(6)</option>
+      
+        <option value="17">16–8=(8)</option>
+      
+        <option value="18">13-5=(8)</option>
+      
+        <option value="19">12–2=(10)</option>
+      
+        <option value="20">18–10=(8)</option>
+      
+      </tangy-timed>
+    
+           
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_sub2" 
+            title=" Subtraction: Level 2"
+             hide-back-button
+            
+            
+            
+            
+            
+            
+             incorrect-threshold="4"
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-box name="sub_l2_h1" class="" style="">
+        <p>
+    Here are more subtraction problems.
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; You may use this paper and pencil if you want to. You do not have to do so.
+</p>
+<p>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Start here [point to first problem].
+</p>
+              </tangy-box>
+    
+      <tangy-radio-buttons name="subl2_1" required="" question-number="" label="1) 19 - 6 = (13)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="subl2_2" required="" question-number="" label="2) 25 - 7 = (18)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="subl2_3" required="" question-number="" label="3) 26 – 14 = (12)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="subl2_4" required="" question-number="" label="4) 59 - 37 = (22)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="subl2_5" required="" question-number="" label="5) 64 - 26 = (38)" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="item_word" 
+            title="Word Problems"
+             hide-back-button
+            
+            
+            
+            
+            
+            
+             incorrect-threshold="4"
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open=""
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-radio-buttons name="word_1" required="" question-number="" label="Two children are on the bus, three more children get on. How many children are
+on the bus altogether?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="word_2" required="" question-number="" label="There are six children on the bus, two are boys. The rest are girls. How many
+girls are there on the bus? " hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="word_3" required="" question-number="" label="There are two children on John’s bus and seven children on Mary’s bus. How
+many children must join John’s bus so that it has the same number of children as
+Mary’s bus?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="word_4" required="" question-number="" label="Five children get on the bus. Now there are 12 children on the bus. How many
+children were on the bus to begin with." hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="word_5" required="" question-number="" label="Four children share twelve candies equally between themselves. How many
+candies does each child get?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+      <tangy-radio-buttons name="word_6" required="" question-number="" label="There are five seats on the bus. There are two children on each seat. How many
+children are on the bus altogether?" hint-text="" error-text="" warn-text="" class="" style="">
+        
+          <option value="1" correct="">Correct</option>
+        
+          <option value="0">Incorrect or no response</option>
+        
+      </tangy-radio-buttons>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+          <tangy-form-item id="section_8c4580c1e64f4ac8ad598edebd03a6c9" 
+            title="End"
+             hide-back-button
+            
+            
+            
+            
+            
+            
+            
+            scoring-fields=""
+            custom-scoring-logic=""
+            on-open="if (inputs.date_end.value == '') {
+     inputs.date_end.value = new Date().toISOString().split('T')[0]
+     inputs.time_end.value = new Date().toTimeString().substring(0,5) 
+}"
+            on-change=""
+            category="
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            "
+          >
+            <template>
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+              
+      <tangy-input type="text" allowed-pattern="" inner-label="" name="comment" question-number="" label="Optional comment" hint-text="" error-text="" warn-text="" class="" style=""></tangy-input>
+    <tangy-input name="date_end" disabled="" question-number="" label="Date" hint-text="" error-text="" warn-text="" class="" style="" type="date"></tangy-input>
+    
+      <tangy-input name="time_end" disabled="" question-number="" label="Time" hint-text="" error-text="" warn-text="" class="" style="" type="time"></tangy-input>
+    
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            </template>
+          </tangy-form-item>
+        
+      </tangy-form>
+    

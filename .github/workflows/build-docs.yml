@@ -6,22 +6,39 @@ on:
   push:
     branches: [main]
 
+# mkdocs gh-deploy pushes the built site to the gh-pages branch.
+permissions:
+  contents: write
+
+# Serialize deploys to gh-pages; don't cancel a running publish mid-push.
+concurrency:
+  group: build-docs-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build and Deploy Documentation
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Master
-        uses: actions/checkout@v2
-      - name: copy changelog to whatsnew
-        uses: canastro/copy-file-action@master
-        with:
-          source: "CHANGELOG.md"
-          target: "docs/whats-new.md"
+      - name: Checkout
+        uses: actions/checkout@v7
 
-      - name: Build and Deploy Documentation using MkDocs
-        uses: mhausenblas/mkdocs-deploy-gh-pages@master
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REQUIREMENTS: mkdocs-requirements.txt
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+
+      - name: Install MkDocs and plugins
+        run: |
+          pip install mkdocs-material mkdocs-minify-plugin
+          pip install -r mkdocs-requirements.txt
+
+      # Replaces the former canastro/copy-file-action step.
+      - name: Copy changelog to whats-new
+        run: cp CHANGELOG.md docs/whats-new.md
+
+      # Replaces the former mhausenblas/mkdocs-deploy-gh-pages action.
+      # Builds the site and pushes it to the gh-pages branch.
+      - name: Build and Deploy Documentation
+        run: mkdocs gh-deploy --force --clean

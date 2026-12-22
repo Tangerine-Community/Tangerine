@@ -32,8 +32,9 @@ export class LoadingUiComponent extends LitElement {
     `;
   }
 
-  escape() {
-    if (confirm(`${window['T'].translate('Please only leave this dialog if you believe there is an error in the application.')}`)) {
+  async escape() {
+    // Not an Angular component, so the shared dialog is reached through the global AppDialogService sets.
+    if (await window['appDialog'].confirm(`${window['T'].translate('Please only leave this dialog if you believe there is an error in the application.')}`)) {
       window['T'].process.clear()
     }
   }

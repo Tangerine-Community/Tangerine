@@ -1,4 +1,5 @@
 const DB = require('../../db.js')
+const { couchUrl } = require('../../util/couch-url.js')
 const log = require('tangy-log').log
 const clog = require('tangy-log').clog
 const axios = require('axios')
@@ -10,7 +11,7 @@ module.exports = {
     groupNew: async function(data) {
       const {groupName, appConfig} = data
       // Attach a sync role for sync users to use.
-      const securityInfo = (await axios.get(`${process.env.T_COUCHDB_ENDPOINT}${groupName}/_security`)).data
+      const securityInfo = (await axios.get(couchUrl(`${groupName}/_security`))).data
       const updatedSecurityInfo = {...securityInfo, ...{
         members: {
           roles: [
@@ -18,8 +19,8 @@ module.exports = {
           ]
         }
       }}
-      const response = await axios.put(`${process.env.T_COUCHDB_ENDPOINT}${groupName}/_security`, updatedSecurityInfo)
-      const groupsDb = new PouchDB(`${process.env.T_COUCHDB_ENDPOINT}/groups`)
+      const response = await axios.put(couchUrl(`${groupName}/_security`), updatedSecurityInfo)
+      const groupsDb = new PouchDB(couchUrl(`groups`))
       const groupDoc = await groupsDb.get(groupName)
       await groupsDb.put({...groupDoc, ...{
         config: {

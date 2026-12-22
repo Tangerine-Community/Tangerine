@@ -1,3 +1,4 @@
+import { _TRANSLATE } from '../../shared/_services/translation-marker';
 import { Component, OnInit, Input, ElementRef, ViewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
@@ -6,6 +7,7 @@ import { GroupsService } from '../services/groups.service';
 import { Loc } from 'tangy-form/util/loc.js';
 
 @Component({
+  standalone: false,
   selector: 'app-location-list-editor',
   templateUrl: './location-list-editor.component.html',
   styleUrls: ['./location-list-editor.component.css']
@@ -59,7 +61,7 @@ export class LocationListEditorComponent implements OnInit {
       this.openPath(this.currentPath)
       
     } catch (error) {
-      this.errorHandler.handleError('Could Not Load Location List Data');
+      this.errorHandler.handleError(_TRANSLATE('Could Not Load Location List Data'));
     }
   }
 
@@ -185,7 +187,7 @@ export class LocationListEditorComponent implements OnInit {
       this.isLoading = false;
     } catch (error) {
       this.isLoading = false;
-      this.errorHandler.handleError('Error Saving Location Lits File to disk');
+      this.errorHandler.handleError(_TRANSLATE('Error Saving Location Lits File to disk'));
     }
   }
 }

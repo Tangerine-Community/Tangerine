@@ -1,0 +1,12 @@
+{
+  "id": "case",
+  "version": null,
+  "type": "system",
+  "runtime": "hooks",
+  "listable": false,
+  "requires": { "core": "*" },
+  "homeUrl": "case-home",
+  "provides": [],
+  "uses": [],
+  "description": "Case management / tutor workflow. Declares the app landing (case-home) for its groups."
+}

@@ -1,0 +1,160 @@
+/* Same container as the Sync Setup screen: full content width. */
+.sync-scope {
+  width: 100%;
+  margin: 0;
+  padding: 8px 16px 40px;
+  box-sizing: border-box;
+}
+
+/* Cards two per row, equal width; stack on narrow screens. */
+.cards-row {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+.cards-row > .card {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .cards-row { flex-direction: column; }
+}
+/* Add a location takes one column, the same width as a card in a row above (owner 2026-11-20). */
+.card.half {
+  width: calc(50% - 8px);
+}
+@media (max-width: 900px) {
+  .card.half { width: auto; }
+}
+
+.card {
+  margin: 8px 0;
+}
+
+.full {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.entries {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.entries th,
+.entries td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 14px;
+}
+
+.entries th {
+  color: rgba(0, 0, 0, 0.55);
+  font-weight: 600;
+}
+
+.empty {
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+}
+
+.created-by-me {
+  margin: 4px 0 2px;
+}
+
+.hint {
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 12px;
+  margin: 2px 0 14px;
+}
+
+.add-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.actions {
+  margin-top: 20px;
+  text-align: right;
+}
+
+.trust-state {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.trust-badge {
+  font-weight: 600;
+  margin-left: 6px;
+}
+
+.trust-badge .trusted { color: #1b7f3b; }
+.trust-badge .unconfirmed { color: #b26a00; }
+.trust-badge .blocked { color: #b00020; }
+
+.trust-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* S3d Door B — personal registration QR. */
+.personal-qr {
+  margin-bottom: 12px;
+}
+.qr-box {
+  width: 200px;
+  max-width: 60vw;
+}
+.qr-box svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.token-status {
+  margin: 8px 0 12px;
+}
+
+
+/* S3e — central tablet-login account form. */
+.account-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 4px;
+}
+.account-form mat-form-field {
+  flex: 1 1 220px;
+}
+
+/* User context header — whose sync scope this screen edits. */
+.user-context {
+  display: flex;
+  align-items: center;
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: #6D6E71;
+  margin: 4px 0 16px;
+}
+.user-context b {
+  color: #000;
+  margin-left: 4px;
+}
+
+/* Card headers match Sync Setup: blue header bar, white text, clipped to the card corners. */
+.sync-scope mat-card {
+  overflow: hidden;
+}
+.sync-scope mat-card-header {
+  background: var(--primary-color-lighter);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.sync-scope mat-card-title,
+.sync-scope mat-card-subtitle {
+  color: var(--accent-text-color);
+}

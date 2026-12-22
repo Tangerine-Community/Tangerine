@@ -6,6 +6,7 @@ import { Component, OnInit, ViewChild} from '@angular/core';
 import moment from "moment";
 
 @Component({
+  standalone: false,
   selector: 'app-group-release-apk-test',
   templateUrl: '../group-release-common/group-release.component.html',
   styleUrls: ['../group-release-common/group-release.component.css']

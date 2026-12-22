@@ -1,0 +1,13 @@
+// Build the CHCP poll URL: <serverUrl>/releases/<channel>/apks/<groupId>/www/chcp.json.
+// Pure and dependency-free so server jest (ts-jest) can test it.
+export function buildChcpConfigUrl(serverUrl: string, channel: string, groupId: string): string {
+  const base = serverUrl.endsWith('/') ? serverUrl : serverUrl + '/'
+  return base + 'releases/' + channel + '/apks/' + groupId + '/www/chcp.json'
+}
+
+// Resolve the release channel from the raw build-channel asset text; absent or blank falls back to 'prod'.
+// The asset read must use XHR, not fetch (fails on file:// WebView, silently giving 'prod'); see getAsset in app-init.ts.
+export function resolveBuildChannel(raw: string | null | undefined): string {
+  const trimmed = (raw || '').trim()
+  return trimmed || 'prod'
+}

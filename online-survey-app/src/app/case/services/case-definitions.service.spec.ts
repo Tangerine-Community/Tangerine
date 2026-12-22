@@ -7,7 +7,7 @@ describe('CaseDefinitionsService', () => {
   beforeEach(() => TestBed.configureTestingModule({imports: [ HttpClientModule ]}));
 
   it('should be created', () => {
-    const service: CaseDefinitionsService = TestBed.get(CaseDefinitionsService);
+    const service: CaseDefinitionsService = TestBed.inject(CaseDefinitionsService);
     expect(service).toBeTruthy();
   });
 });

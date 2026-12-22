@@ -3,6 +3,7 @@ import { FormGroup, FormControl } from '@angular/forms';
 import { ValidationService } from './validation.service';
 
 @Component({
+  standalone: false,
   selector: 'control-messages',
   template: `<div class="xmdl-textfield__error" *ngIf="errorMessage !== null">{{errorMessage}}</div>`
 })
