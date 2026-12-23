@@ -1,6 +1,7 @@
 /** Each lock file holds no version of these packages with a published security fix available. */
 const fs = require('fs')
 const path = require('path')
+const { spawnSync } = require('child_process')
 const semver = require('semver')
 const cheerio = require('cheerio')
 
@@ -37,3 +38,10 @@ it('cheerio reads the text of a document nested 20,000 levels deep', () => {
   const $ = cheerio.load('<div>'.repeat(depth) + 'x' + '</div>'.repeat(depth), null, false)
   expect($('div').first().text()).toBe('x')
 })
+
+it('cheerio loads under ts-node, which runs the server', () => {
+  const code = "import * as cheerio from 'cheerio'; process.stdout.write(cheerio.load('<p>text</p>')('p:first').text())"
+  const run = spawnSync(process.execPath, [require.resolve('ts-node/dist/bin.js'), '-e', code], { cwd: path.join(ROOT, 'server'), encoding: 'utf8' })
+  expect(run.stderr).toBe('')
+  expect(run.stdout).toBe('text')
+}, 60000)
