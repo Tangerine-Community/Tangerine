@@ -38,8 +38,7 @@
     <button [hidden]="isItemMarkedForUpdate" type="button" [disabled]="newLocationItemForm.invalid"
       mat-raised-button color="warn" (click)="addItem(breadcrumbs[breadcrumbs.length-1])">{{'Submit'|translate}}</button>
     <button *ngIf="isItemMarkedForUpdate" type="button" [disabled]="newLocationItemForm.invalid"
-      mat-raised-button color="warn" (click)="editItem()">{{'Update
-      Record'|translate}}</button>
+      mat-raised-button color="warn" (click)="editItem()">{{'Update Record'|translate}}</button>
   </form>
 </div>
 <div [hidden]="!isMoveLocationFormShown">

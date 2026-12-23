@@ -1,5 +1,9 @@
 # What's new
 
+## v3.50.4
+
+- **Editor languages:** fixed three labels (two in Case Settings, and "Update Record" in the location list editor) that did not show in the chosen language.
+
 ## v3.50.3
 
 __Server upgrade instructions (from v3.32.x: one path for v3.50.1, v3.50.2 and v3.50.3)__
