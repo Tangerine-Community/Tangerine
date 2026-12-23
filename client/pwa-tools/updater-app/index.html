@@ -12,20 +12,52 @@
     <link rel="icon" type="image/png" sizes="16x16" href="assets/logos/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="512x512" href="assets/logos/tangerine--512-512.png">
     <link rel="mask-icon" href="assets/logos/safari-pinned-tab.svg" color="#5bbad5">
-
-    <!-- See https://goo.gl/OOhYW5 -->
     <link rel="manifest" href="manifest.json">
 
-    <script src="bower_components/webcomponentsjs/webcomponents-loader.js"></script>
-
-    <link rel="import" href="src/app-updater/app-updater.html">
     <style>
       body {
         background: #FAFAFA;
+        font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      #container {
+        margin: calc(50vh - 150px) auto 0;
+        text-align: center;
+      }
+      #logo {
+        height: 200px;
+        margin-bottom: 15px;
+      }
+      #progress {
+        display: block;
+        width: 350px;
+        max-width: 100%;
+        margin: 0 auto 15px;
+        accent-color: #CC5500;
       }
     </style>
   </head>
   <body>
-    <app-updater>Loading...</app-updater>
+    <div id="container">
+      <img id="logo" src="logo.svg" alt="Tangerine">
+      <progress id="progress" aria-labelledby="message"></progress>
+      <span id="message" role="status">Checking...</span>
+      <p id="install-failed" hidden>
+        Installation failed. Your network may be down.
+        <a id="reload" href="#reload">To try again, click here to reload.</a>
+      </p>
+      <p id="no-connection" hidden>
+        There is no network connection.
+        <a id="no-connection-link">Click here to proceed.</a>
+      </p>
+      <p id="update-failed" hidden>
+        Update did not complete, keeping the app you have.
+        Your network may be down, please try again later.
+        <a id="update-failed-link">Click here to proceed.</a>
+      </p>
+      <p id="proceed" hidden>
+        <a id="proceed-link">Click here to proceed.</a>
+      </p>
+    </div>
+    <script src="app-updater.js"></script>
   </body>
 </html>

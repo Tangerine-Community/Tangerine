@@ -9,6 +9,10 @@
   "devDependencies": {
     "cordova-android": "13.0.0"
   },
+  "overrides": {
+    "plist": "^5.0.1",
+    "xml2js": "^0.6.2"
+  },
   "cordova": {
     "platforms": [
       "android"

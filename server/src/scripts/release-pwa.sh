@@ -108,7 +108,8 @@ echo $T_VERSION > .pwa-temporary/"$UUID"/app/assets/tangerine-version
 cp .pwa-temporary/logo.svg .pwa-temporary/"$UUID"/
 
 # Generate service worker.
-"$SW_GENERATOR/node_modules/.bin/workbox" generate:sw
+"$SW_GENERATOR/node_modules/.bin/workbox" generateSW workbox-cli-config.js
+cat "$SW_GENERATOR/remove-old-cache.js" >> .pwa-temporary/sw.js
 
 mv .pwa-temporary/sw.js .pwa-temporary/"$UUID".js
 echo "$UUID" > .pwa-temporary/release-uuid.txt

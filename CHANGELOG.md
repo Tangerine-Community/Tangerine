@@ -6,6 +6,8 @@
 - **Sync settings on narrow windows:** the cards on Sync Setup and on a user's Sync scope no longer disappear when the browser window is narrower than 900 px. They stack at full height.
 - **Forms with damaged characters:** the server can now read a form whose text holds damaged characters (for example two broken halves of emoji) instead of failing with an error.
 - **Libraries updated:** `axios`, `mysql2`, `parse5`, `css-what`, `domutils`, `unzipper`, `cross-spawn` and `semver` on the server; `axios`, `parse5`, `css-what`, `css-select`, `domutils`, `glob`, `webpack-dev-middleware`, `cross-spawn`, `hono`, `http-cache-semantics` and `semver` in the tablet app, the editor and the online survey app. No settings or upgrade steps change.
+- **PWA start page:** the page that installs and updates a PWA no longer uses the old Polymer 2 and Bower packages. It works the same way. The offline file is now made with `workbox-cli` 7, and the first update from an older release deletes the old copy of the app from the device.
+- **APK build:** `plist` and `xml2js` updated.
 - **Preview package (`tangerine-preview`):** the release workflow now builds it on Node 24.
 
 ## v3.50.3
