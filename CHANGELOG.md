@@ -6,6 +6,7 @@
 - **Location labels in CSV and MySQL:** a removed or moved location no longer has an empty label. The label comes from the location list the question is linked to; if the location is not there, exports use the label saved in the response. Responses already processed change only after the reporting data is rebuilt. #3898
 - **Synced count on the Sync page:** with "Upload records not submitted yet" on, the number now includes finished records too, not only the unfinished ones. #3791
 - **Incomplete and Complete Forms lists on the tablet:** a removed school shows its name, not its ID, and names come from the location list the question is linked to. Schools with the same name have separate groups, and a form with only the district answered is grouped under that district. The counts follow the 30, 60 and 90 day filter, and an incomplete form no longer shows 100%. #3899
+- **Online surveys:** a form with `#` in its title can be published. #3738
 - **Integration worker:** `start.sh` starts it after CouchDB and Tangerine, so it no longer fails with "Cannot link to a non running container". #3901
 - **Editor languages:** fixed three labels (two in Case Settings, and "Update Record" in the location list editor) that did not show in the chosen language.
 - **Sync settings on narrow windows:** the cards on Sync Setup and on a user's Sync scope no longer disappear when the browser window is narrower than 900 px. They stack at full height.

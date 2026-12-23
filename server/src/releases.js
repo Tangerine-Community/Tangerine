@@ -15,6 +15,8 @@ const { stampFormVersions, versionAt } = require('./forms/form-version')
 // The release scripts splice these into `sed "s#X#<value>#g"`, so refuse a plain-shape violation first.
 // The free-text app name refuses only sink-breakers: `#` `\` `&` (sed), `"` (JSON), `<` `>` (config.xml), control chars.
 const SAFE_APP_NAME = /^[^#\\&"<>\u0000-\u001f\u007f]{1,200}$/
+// An online survey title reaches its script only as a jq --arg, never as sed text, so `#` is allowed.
+const SAFE_SURVEY_TITLE = /^[^\\&"<>\u0000-\u001f\u007f]{1,200}$/
 const SAFE_PACKAGE_NAME = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/
 const SAFE_RELEASE_TYPE = /^[A-Za-z0-9_-]{1,32}$/
 // A form id is a directory name and lands in sed text and rm/cp operands in the survey release.
@@ -170,7 +172,7 @@ const releaseOnlineSurveyApp = async(req, res) => {
 	// Was interpolated raw -- not even sanitised -- straight into the command. It is a flag: send a
 	// flag.
 	const requireAccessCode = (req.body || {}).locked ? 'true' : 'false'
-	if (!SAFE_APP_NAME.test(appName) || !SAFE_RELEASE_TYPE.test(releaseType) || !SAFE_FORM_ID.test(String(req.params.formId))) {
+	if (!SAFE_SURVEY_TITLE.test(appName) || !SAFE_RELEASE_TYPE.test(releaseType) || !SAFE_FORM_ID.test(String(req.params.formId))) {
 		log.warn(`Refusing online survey release ${groupId}/${formId}: appName, releaseType or formId has an unsafe shape`)
 		return res.send({ statusCode: 400, data: 'Invalid appName, releaseType or formId' })
 	}
