@@ -48,3 +48,12 @@ git_diff.txt
 CLAUDE.md
 scratchpad
 server/csv_datasets
+.playwright-mcp
+.serena
+.superpowers
+build.log
+start.log
+**/.secrets
+**/config.env
+**/certs
+**/tanerine-env-vars.sh
