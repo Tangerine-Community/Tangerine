@@ -24,21 +24,23 @@ no longer shown.
 The page shows two cards side by side: **Registration** on the left, and **Personal and Generic QR
 code registration** on the right.
 
-**Open (no PII collected)**: anyone can register on a tablet with no code. New users are untrusted
-and upload-only. A user you trust gets back at most the records they collected, never records by
-location. The QR card is greyed out and cannot be used. Choose Closed to use codes or to sync by
+**Open (no PII collected)**: anyone can register, with or without a code. A person who registers with
+a personal code is trusted at once. Everyone else can upload, and downloads records only after you
+press **Confirm** for them on [Improved Devices](improved-devices.md). In an Open group a trusted user
+gets back at most the records they collected, never records by location. Choose Closed to sync by
 location.
 
-<img src="../media/sync-setup-open.jpg" alt="Sync Setup with Open registration: the QR card is greyed out" width="570">
+<img src="../media/sync-setup-open.jpg" alt="Sync Setup with Open registration: the Registration card and the QR card" width="570">
 
-**Closed (PII collected)**: a code is required to register. Choose what a user downloads once trusted
-in **Sync once trusted**:
+**Closed (PII collected)**: a code is required to register.
+
+In both, choose what a user downloads once trusted in **Sync once trusted**:
 
 | Choice | What tablets do |
 |---|---|
 | **Upload only** | Upload records to the server. Nothing comes back down. |
 | **Upload + download own records** | Upload records, and download the records the user collected. |
-| **Upload + download by location** | Upload records, and download the records at the user's locations. |
+| **Upload + download by location** | Upload records, and download the records at the user's locations. Closed groups only. |
 
 <img src="../media/sync-setup-closed.jpg" alt="Sync Setup with Closed registration: Registration card and QR card side by side" width="570">
 
@@ -47,13 +49,14 @@ turned on, no records come down to tablets, not even the user's own. The page sh
 
 ### Generic QR and Personal QR codes
 
-A Closed group can use both kinds of code at the same time.
+A group can use both kinds of code at the same time. In a Closed group a code is required; in an Open
+group it is optional.
 
 - **Generic QR**: one code for the whole group, for people with no profile yet. Type a code or press
-  **Generate**, then print or show the QR. A person who registers with it is **untrusted**: they can
-  collect data, but nothing uploads or downloads until you press **Confirm** for them on
-  [Improved Devices](improved-devices.md). Until then their records stay on the tablet and the sync
-  shows an error. This is true for every **Sync once trusted** choice. Change the code to stop the old one working; leave it empty if only
+  **Generate**, then print or show the QR. A person who registers with it is **untrusted** until you
+  press **Confirm** for them on [Improved Devices](improved-devices.md). In an Open group they can
+  upload, but not download. In a Closed group nothing uploads or downloads: their records stay on the
+  tablet and the sync shows an error. This is true for every **Sync once trusted** choice. Change the code to stop the old one working; leave it empty if only
   personal codes may register.
 - **Personal QR codes**: one code per person, for people you created. A person who registers with it
   is **trusted at once**. Create the people first, by a Roster import or by creating accounts, then
@@ -98,12 +101,13 @@ See [Registration and login](../../data-collector/registration.md) for what the 
 
 ### What the tablet shows
 
-- **Open group**: registration starts at **Your details**. There is no code step.
+- **Open group**: registration starts at the code step. A person with no code turns on **I don't have a
+  code** and continues.
 - **Closed group**: registration starts at the code step, and there is no way to register without a
   code.
 - **Every group**: each registration screen has **I already have an account — sign in**.
 
-<img src="../media/tablet-register-open.jpg" alt="Tablet registration in an Open group: no code step, with the sign-in link" width="570">
+<img src="../../../data-collector/media/register-no-code.png" alt="Tablet registration in an Open group: the code step with I don't have a code turned on, and the sign-in link" width="300">
 
 ### Registering offline
 
