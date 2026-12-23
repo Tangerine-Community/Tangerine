@@ -14,7 +14,7 @@ cd tangerine-preview
 npm install
 # Set up client.
 cd ../client
-npm install
+npm ci --ignore-scripts
 npm run build
 # Swap out.
 rm -fr ../tangerine-preview/app
