@@ -4,6 +4,9 @@
 
 - **Editor languages:** fixed three labels (two in Case Settings, and "Update Record" in the location list editor) that did not show in the chosen language.
 - **Sync settings on narrow windows:** the cards on Sync Setup and on a user's Sync scope no longer disappear when the browser window is narrower than 900 px. They stack at full height.
+- **Forms with damaged characters:** the server can now read a form whose text holds damaged characters (for example two broken halves of emoji) instead of failing with an error.
+- **Libraries updated:** `axios`, `mysql2`, `parse5`, `css-what`, `unzipper`, `cross-spawn` and `semver` on the server; `axios`, `parse5`, `cross-spawn`, `hono`, `http-cache-semantics` and `semver` in the tablet app, the editor and the online survey app. No settings or upgrade steps change.
+- **Preview package (`tangerine-preview`):** the release workflow now builds it on Node 24.
 
 ## v3.50.3
 
