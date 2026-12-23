@@ -104,15 +104,6 @@ if echo "$T_MYSQL_PHPMYADMIN" | grep "TRUE"; then
   ./phpmyadmin-start.sh
 fi
 
-# The integration worker. Its own flag, NOT a grep of T_MODULES: the authoritative enable set is
-# (T_MODULES u module-registry) - disabled, and a group may enable `integration` purely in its
-# registry doc. start.sh runs on the host and cannot read a group database, so a T_MODULES gate would
-# silently miss every registry-only enable. Two axes, deliberately separate, both required.
-if echo "$T_INTEGRATION_CONTAINER" | grep "true"; then
-  echo "Starting the integration worker..."
-  ./server/src/modules/integration/container/start-container.sh
-fi
-
 #
 # Get software and shut down existing containers if they exist.
 #
@@ -345,6 +336,15 @@ CMD="docker run -d $RUN_OPTIONS tangerine/tangerine:$T_TAG"
 echo "Running $T_CONTAINER_NAME at version $T_TAG"
 echo "$CMD"
 eval ${CMD}
+
+# The integration worker. Its own flag, NOT a grep of T_MODULES: the authoritative enable set is
+# (T_MODULES u module-registry) - disabled, and a group may enable `integration` purely in its
+# registry doc. start.sh runs on the host and cannot read a group database, so a T_MODULES gate would
+# silently miss every registry-only enable. Two axes, deliberately separate, both required.
+if echo "$T_INTEGRATION_CONTAINER" | grep "true"; then
+  echo "Starting the integration worker..."
+  ./server/src/modules/integration/container/start-container.sh
+fi
 
 # NOTE: the old "Installing missing plugin" step that added cordova-plugin-whitelist
 # at runtime was removed. That plugin is deprecated and unnecessary since
