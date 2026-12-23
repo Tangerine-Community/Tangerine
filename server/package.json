@@ -142,6 +142,8 @@
     "js-yaml": "^4.2.0",
     "ws": "^8.23.0",
     "unzipper": "^0.12.5",
+    "parse5": "^8.1.1",
+    "css-what": "^8.1.0",
     "minimatch@^10.0.0": "^11.0.10",
     "minimatch@^11.0.0": "^11.0.10"
   },
@@ -159,8 +161,23 @@
       "^src/(.*)$": "<rootDir>/$1"
     },
     "transform": {
-      "^.+\\.ts$": "ts-jest"
+      "^.+\\.ts$": "ts-jest",
+      "[\\\\/]node_modules[\\\\/](parse5|css-what|entities)[\\\\/].+\\.js$": [
+        "ts-jest",
+        {
+          "diagnostics": false,
+          "tsconfig": {
+            "allowJs": true,
+            "isolatedModules": true,
+            "module": "commonjs",
+            "target": "es2022"
+          }
+        }
+      ]
     },
+    "transformIgnorePatterns": [
+      "[\\\\/]node_modules[\\\\/](?!(parse5|css-what|entities)[\\\\/])"
+    ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "setupFiles": [
