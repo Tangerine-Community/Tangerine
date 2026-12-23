@@ -1,6 +1,6 @@
 /**
- * Location label columns in CSV and MySQL: the label saved in the response comes first, the current
- * location list fills in for responses that have none, and other list fields still come from the list.
+ * Location label columns in CSV and MySQL: the label comes from the location list the question is linked to,
+ * then from the response, then 'orphaned'. Other list fields come from the list.
  */
 process.env.T_MODULES = "[]"
 
@@ -28,26 +28,38 @@ const exporters = [
   ['mysql-js', (doc) => require('./mysql-js/index.js').generateFlatResponse(doc, false, 'group-x'), 'place.']
 ]
 
-const response = (value) => ({
+const response = (value, locationSrc) => ({
   _id: 'r1', type: 'response', groupId: 'group-x', form: { id: 'f1' },
-  items: [{ id: 'sec1', inputs: [{ name: 'place', tagName: 'TANGY-LOCATION', value }] }]
+  items: [{ id: 'sec1', inputs: [{ name: 'place', tagName: 'TANGY-LOCATION', locationSrc, value }] }]
 })
 const place = (district, school) => [{ level: 'district', ...district }, { level: 'school', ...school }]
 
 describe.each(exporters)('%s location columns', (name, flatten, prefix) => {
-  const run = async (value, list = LIST) => {
+  const run = async (value, list = LIST, locationSrc) => {
     const modules = Object.getPrototypeOf(require('./index.js')())
-    jest.spyOn(modules, 'getLocationLists').mockResolvedValue(list ? [list] : [])
-    const flat = await flatten(response(value))
+    jest.spyOn(modules, 'getLocationLists').mockResolvedValue([].concat(list || []))
+    const flat = await flatten(response(value, locationSrc))
     return (column) => flat[`${prefix}${column}`]
   }
 
-  it('uses the saved label when the list has another one', async () => {
+  it('uses the current name of a renamed location', async () => {
     const column = await run(place({ value: 'd1', label: 'District then' }, { value: 's1', label: 'School then' }))
     expect(column('district')).toBe('d1')
-    expect(column('district_label')).toBe('District then')
+    expect(column('district_label')).toBe('District now')
     expect(column('school')).toBe('s1')
-    expect(column('school_label')).toBe('School then')
+    expect(column('school_label')).toBe('School now')
+  })
+
+  it('reads the list the question is linked to when a group has several', async () => {
+    const clinics = { path: 'locations/clinics.json', locations: { d1: { id: 'd1', label: 'Clinic area', level: 'district', children: {} } } }
+    const value = place({ value: 'd1', label: 'Area then' }, { value: 'c1', label: 'Clinic then' })
+    const linked = await run(value, [LIST, clinics], './assets/locations/clinics.json')
+    expect(linked('district_label')).toBe('Clinic area')
+    expect(linked('school_label')).toBe('Clinic then')
+    const main = await run(value, [LIST, clinics], './assets/location-list.json')
+    expect(main('district_label')).toBe('District now')
+    const deleted = await run(value, [LIST], './assets/locations/clinics.json')
+    expect(deleted('district_label')).toBe('Area then')
   })
 
   it('uses the list label when the response has none', async () => {

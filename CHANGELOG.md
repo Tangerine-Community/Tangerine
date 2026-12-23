@@ -2,7 +2,7 @@
 
 ## v3.50.4
 
-- **Functional change, location labels in CSV and MySQL:** exports now use the location label saved in the response. The current location list is used only when the response has no label. Removed, moved or renamed locations keep the name the user picked, so one location ID can have two labels: group reports by ID. Responses already processed change only after the reporting data is rebuilt. #3898
+- **Location labels in CSV and MySQL:** a removed or moved location no longer has an empty label. The label comes from the location list the question is linked to; if the location is not there, exports use the label saved in the response. Responses already processed change only after the reporting data is rebuilt. #3898
 - **Editor languages:** fixed three labels (two in Case Settings, and "Update Record" in the location list editor) that did not show in the chosen language.
 - **Sync settings on narrow windows:** the cards on Sync Setup and on a user's Sync scope no longer disappear when the browser window is narrower than 900 px. They stack at full height.
 - **Forms with damaged characters:** the server can now read a form whose text holds damaged characters (for example two broken halves of emoji) instead of failing with an error.

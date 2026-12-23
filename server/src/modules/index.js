@@ -125,12 +125,12 @@ class TangyModules {
   }
 
   /**
-   * Writes the value, label and other list columns of each level of a tangy-location answer. The label saved in
-   * the response comes first, then the list's label, then 'orphaned'. A level with no answer gets no label.
+   * Writes the value, label and other list columns of each level of a tangy-location answer. The label comes from
+   * the linked list, then from the response, then 'orphaned'. A level with no answer gets no label.
    * @param {object} flatFormResponse the flat response to write to
    * @param {object} input the tangy-location input
    * @param {string} prefix column prefix, ending in a dot
-   * @param {object} [locationList] the group's current location list
+   * @param {object} [locationList] the location list the question is linked to
    */
   setLocationColumns(flatFormResponse, input, prefix, locationList) {
     let children = locationList ? locationList.locations : undefined
@@ -139,7 +139,7 @@ class TangyModules {
       const location = children ? children[group.value] : undefined
       children = location ? location.children : undefined
       if (group.value) {
-        const label = group.label || (location && location.label) || 'orphaned'
+        const label = (location && location.label) || group.label || 'orphaned'
         this.setVariable(flatFormResponse, input, `${prefix}${group.level}_label`, label)
       }
       for (const keyName in location) {
