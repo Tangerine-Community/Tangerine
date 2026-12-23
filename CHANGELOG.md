@@ -3,6 +3,7 @@
 ## v3.50.4
 
 - **Editor languages:** fixed three labels (two in Case Settings, and "Update Record" in the location list editor) that did not show in the chosen language.
+- **Sync settings on narrow windows:** the cards on Sync Setup and on a user's Sync scope no longer disappear when the browser window is narrower than 900 px. They stack at full height.
 
 ## v3.50.3
 
