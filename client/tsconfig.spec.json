@@ -86,6 +86,7 @@
     "src/app/core/sync-records/_services/syncing-uploaded-count.spec.ts",
     "src/app/user-profile/user-profile-trust-field.spec.ts",
     "src/app/tangy-forms/form-listing.spec.ts",
+    "src/app/case-management/form-records/form-records.spec.ts",
     "src/app/shared/reports-nav-mode.spec.ts"
   ],
   "include": [
