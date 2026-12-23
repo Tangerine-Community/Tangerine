@@ -223,15 +223,18 @@ export class SyncingService {
       : localNotUploadedDocIds
   }
 
+  /**
+   * The uploaded records of one user: finished ones, plus unfinished ones when the group uploads those.
+   * @param username the user whose database is read
+   * @returns one view row per record
+   */
   async getDocsUploaded(username?: string) {
     const appConfig = await this.appConfigService.getAppConfig()
-    let queryUploaded = 'responsesLockedAndUploaded'
-    if (appConfig.uploadUnlockedFormReponses && appConfig.uploadUnlockedFormReponses === true) {
-      queryUploaded = 'responsesUnLockedAndUploaded'
-    }
     const DB = await this.userService.getUserDatabase(username);
-    const results = await DB.query('tangy-form/' + queryUploaded);
-    return results.rows;
+    const finished = await DB.query('tangy-form/responsesLockedAndUploaded');
+    if (!appConfig.uploadUnlockedFormReponses) { return finished.rows; }
+    const unfinished = await DB.query('tangy-form/responsesUnLockedAndUploaded');
+    return [...finished.rows, ...unfinished.rows];
   }
 
   async getAllUsersDocs(username?: string) {
