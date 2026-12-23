@@ -3,13 +3,15 @@
 ## Creating the AWS instance
 Login to AWS and Launch a new instance with a current Ubuntu LTS release using a t2.medium server with 4 GiB memory. 
 
-Volume should be larger than the 8GB default. 24GB would be useful, but if you're planning to test different Tangerine images, go for 64GB.
+The volume must be larger than the 8 GB default. Use 64 GB or more: during an upgrade the server holds two Tangerine images of about 12 GB each and a backup. See [Server requirements](./installation.md#server-requirements).
 
 ### Security
 Make sure to assign a security group to your instance that allows you to access port 80 via a web browser and port 22 via ssh. 
 
 - HTTP: TCP	80	0.0.0.0/0
-- SSH	TCP	22	0.0.0.0/0
+- SSH	TCP	22	Only the IP addresses of your administrators
+
+Do not open port 5984 (CouchDB). If you use NGINX on the server and not a load balancer, also open HTTPS: TCP 443 0.0.0.0/0.
 
 
 ## Set up SSL

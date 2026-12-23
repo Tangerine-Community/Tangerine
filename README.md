@@ -55,7 +55,7 @@ Currently the most commonly deployed tablet with Tangerine is the [Lenovo Tab 4 
 
 __Step 1__: Create an Ubuntu Server and SSH into it from your machine from a terminal. See instructions for setting up a server on AWS [here](docs/system-administrator/install-on-aws.md).
 
-__Step 2__: [Install Docker](https://docs.docker.com/install/linux/docker-ce/ubuntu/), 
+__Step 2__: [Install Docker](https://docs.docker.com/engine/install/ubuntu/). See also the [server requirements and the ports to open](docs/system-administrator/installation.md#server-requirements).
 
 __Step 3__: Configure Docker to not fill up the hard drive with logs.
 
@@ -114,7 +114,7 @@ The following crontab entries keep Tangerine and your server healthy and alive. 
 
 __Step 7__: Log into Tangerine Editor
 
-Using the credentials you set for `USER1` in your config.sh file, go to the URL of your server and log in.
+Using the credentials you set for `USER1` in your config.sh file, go to the URL of your server and log in. Then follow [Check that the installation works](docs/system-administrator/installation.md#check-that-the-installation-works) and set up a [daily backup](docs/system-administrator/installation.md#daily-backup).
 
 ### Tablet
 To install on Tablets, proceed to the "Releases" tab in the Online Editor. There you will find two methods for installing on Tablets, Web Browser Installation and Android Installation. Each of these release types have two different channels you can publish to, Test and Live. It is recommended that for every deployment of Tangerine you have at least one designated device subscribed to the Test channel so that you may release to that Device to test Tangerine upgrades and content updates before releasing to the remaining tablets subscribed to the Live channel.

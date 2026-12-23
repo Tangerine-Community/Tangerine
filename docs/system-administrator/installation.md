@@ -10,24 +10,63 @@ Installation instructions are available in the README file on the GitHub reposit
 
 # Prerequisites 
 
-Install docker - follow the recommended instruction at https://docs.docker.com/engine/install/ubuntu/ 
+## Server requirements
+
+Use these values as a starting point. A site with many groups or many uploads needs more.
+
+| | Minimum | Recommended |
+|---|---|---|
+| Operating system | A supported 64-bit Ubuntu LTS release | The latest Ubuntu LTS release |
+| Memory | 4 GiB | 8 GiB or more |
+| Disk | 40 GB | 64 GB or more |
+
+One Tangerine image takes about 12 GB. During an upgrade the server holds the old image, the new image and a
+backup of the `data` folder at the same time, so plan free space for all three.
+
+You also need a domain name that points to the server, and HTTPS. See [NGINX setup](#nginx-setup) or
+[Installing Tangerine on AWS](./install-on-aws.md).
+
+## Open ports
+
+Open only these ports in the firewall of your server or cloud provider:
+
+| Port | Used for | Open to |
+|---|---|---|
+| 22 | SSH | Only the addresses of your administrators |
+| 80 | HTTP, redirected to HTTPS, and certificate renewal | Everyone |
+| 443 | HTTPS: the editor and the tablets | Everyone |
+
+Do not open port 5984 (CouchDB) or 3306 (MySQL) to the internet. See [Port Configuration](#port-configuration).
+
+!!! warning "Docker ports bypass ufw"
+    A port that Docker publishes can be reached even if `ufw` blocks it. Use the firewall of your cloud
+    provider, and limit the port in `config.sh` as well.
+
+## Install Docker
+
+These commands follow the [Docker instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/) and
+find your Ubuntu version by themselves.
 
 ```
+# Add Docker's key.
 sudo apt update
+sudo apt install ca-certificates curl -y
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
 
-sudo apt install apt-transport-https ca-certificates curl software-properties-common -y
+# Add Docker's repository.
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
 
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
+# Install Docker.
+sudo apt update
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin -y
 
-sudo add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/ubuntu noble stable"
-
-apt-cache policy docker-ce
-
-sudo apt install docker-ce -y
-
+# Check that Docker is running.
 sudo systemctl status docker
-
 ```
+
+## Limit the Docker logs
 
 Create or modify the file **/etc/docker/daemon.json**
 ```
@@ -79,6 +118,32 @@ Replace `<version>` with the release tag you checked out, for example `v3.50.3`.
 
 !!! warning "Secure the server before you use it"
     Change every default password and read [Security configuration](./security-configuration.md) for the other settings that protect your data.
+
+# Check that the installation works
+
+1. Check that both containers are running. The list must show `tangerine` and `couchdb` with the status `Up`:
+
+    ```
+    sudo docker ps
+    ```
+
+2. Check the log for errors:
+
+    ```
+    sudo docker logs --tail 50 tangerine
+    ```
+
+3. Check that Tangerine answers on the server. The command must print `200`. If you use NGINX, replace `80` with `8080`:
+
+    ```
+    curl -s -o /dev/null -w '%{http_code}\n' http://localhost:80/
+    ```
+
+4. Set up HTTPS, then open `https://<your domain>` in a browser and log in as `user1`.
+5. Create a test group, release its app and install it on one tablet. Fill in a form and sync.
+6. Check in **Data** that the record arrived.
+
+If a step fails, see [Troubleshooting](#troubleshooting).
 
 # Config.sh options
 
@@ -137,11 +202,26 @@ For MySQL we also have
 **T_MYSQL_PHPMYADMIN="FALSE"** – can be TRUE if we want to enable the admin tool
 
 ### Port Configuration
-There are two configurations for the listening ports. One is for the couch database on port 5984 and the other is for web requests on port 80. If no connections to the couch database are expected, we can leave the port configuration empty. The NGINX configuration forces the Tangerine container to listen on port 8080, otherwise leave as 80 and handled https on the ELB. Port 8080 is not exposed to the outside world.  
+There are two configurations for the listening ports. One is for the couch database on port 5984 and the other is for web requests.
 
-**T_COUCHDB_PORT_MAPPING=" -p 5984:5984"**
+**Web requests.** With NGINX on the same server, Tangerine must use port 8080, because NGINX uses port 80. Do not open port 8080 in the firewall. Without NGINX, for example behind a load balancer, use port 80.
+
 **T_PORT_MAPPING="-p 8080:80"** - if using NGINX 
 **T_PORT_MAPPING="-p 80:80"** - not using NGINX
+
+**CouchDB.** The default value opens port 5984 on all network addresses of the server. Tangerine does not need this port on the server, because the two containers are connected directly. Use one of these values:
+
+**T_COUCHDB_PORT_MAPPING=""** - the port is closed
+**T_COUCHDB_PORT_MAPPING="-p 127.0.0.1:5984:5984"** - the port can be reached only from the server itself
+
+With the second value you can open the CouchDB interface from your computer through SSH. Run this command on your computer, then open `http://localhost:5984/_utils/`:
+```
+ssh -L 5984:localhost:5984 ubuntu@<your server>
+```
+
+If you replicate the database to another server, that server must reach the port. Allow only its address in the firewall.
+
+If you use the MySQL container, limit its port in the same way: **T_MYSQL_PORT_MAPPING="-p 127.0.0.1:3306:3306"**
 
 ### CSV Generation Settings
 We use the default settings for CSV generation, where the delay in csv database creation a maximum of 300000 milliseconds (5 min). The other option available to us is batch size for csv processing. This setting allows us to modify the number of records that will be fragmented during csv generation. If the data volumes number in the thousands, you may want to increase them from 50 to 500.
@@ -229,7 +309,7 @@ Example of use. Note that forward slashes are required before double quotes, oth
 
 # Cron setup
 
-To make sure that Tangerine and the server it is installed on operate correctly add the below lines to cron (crontab -e) to restart the the containers once a day but also to keep the server up to date.
+To make sure that Tangerine and the server it is installed on operate correctly, add the lines below to the crontab of the root user (`sudo crontab -e`). They restart the containers once a day and keep the server up to date.
 ```
 # Clear CSV download folder. Only remove files older then 30 days. 
 0 5 * * * find /home/ubuntu/tangerine/data/csv/* -type f -name '*' -mtime +30 -exec rm {} \;
@@ -295,6 +375,7 @@ Other scripts used for maintenance testing and update are available from the inf
 # Backup Strategies
 
 What needs to be backed up?
+
 - The database folder
 - the groups folder - The digitized/rendered tools (`data/groups`).
 - Config.sh file
@@ -307,29 +388,98 @@ The `data/groups` folder also holds three secret files. They are hidden files (t
 
 Back them up with the rest of `data/groups`, and keep that backup private. These files exist when the matching `T_` setting is empty (see [Security configuration](./security-configuration.md)).
 
-No need to backup the containers (Why?)
-- Physical copies
-- Setup an automated backup job to copy all file changes in the above data folders.
-- Setup database replication
-Setup couchdb replication from the couchdb interface
-Open http://localhost:5984/_utils/index.html on the server and find the replication link. Setup the replication as described here
-- Server image copies – create server image copies that can be restored on demand.
+You do not need to back up the containers. `start.sh` creates them again, and they do not hold your data.
 
-Use a combination of folder sync and replication to back up your site or create hot swap copies
+Make a backup **at least once a day** and keep a copy on another server.
+
+## Daily backup
+
+This script saves the `data` folder and `config.sh` in one file and keeps the last 7 days. It leaves out the generated CSV files. You do not need to stop Tangerine: CouchDB allows [copies of its files while it runs](https://docs.couchdb.org/en/stable/maintenance/backups.html). Records that arrive during the backup may be only in the next one.
+
+Create the file `/usr/local/bin/tangerine-backup.sh`. Adjust the two folders at the top:
+
+```bash
+#!/bin/bash
+TANGERINE=/home/ubuntu/tangerine
+BACKUPS=/home/ubuntu/tangerine-backups
+
+mkdir -p "$BACKUPS" && chmod 700 "$BACKUPS" && cd "$TANGERINE" || exit 1
+FILE="$BACKUPS/tangerine-$(date +%F).tar.gz"
+tar --exclude=data/csv --warning=no-file-changed -czf "$FILE.part" data config.sh
+# tar ends with 1 when a file changed during the copy. Only 2 and higher are errors.
+if [ $? -gt 1 ]; then
+  echo "Tangerine backup failed" >&2
+  exit 1
+fi
+mv "$FILE.part" "$FILE"
+# Remove backups older than 7 days.
+find "$BACKUPS" -name 'tangerine-*.tar.gz' -mtime +7 -delete
+```
+
+Make it executable and run it once:
+```
+sudo chmod 700 /usr/local/bin/tangerine-backup.sh
+sudo /usr/local/bin/tangerine-backup.sh
+sudo ls -lh /home/ubuntu/tangerine-backups
+```
+
+Then add it to the crontab of the root user (`sudo crontab -e`), to run every night at 2:00:
+```
+0 2 * * * /usr/local/bin/tangerine-backup.sh
+```
+
+Copy the backups to another server or to cloud storage, for example with `rsync`. The backup contains personal data and passwords, so keep it private. Check the free disk space from time to time.
+
+## Other ways to back up
+
+- **Server image:** create a copy of the whole server at your cloud provider, which you can restore on demand.
+- **Database replication:** copy the database continuously to another CouchDB. See the [CouchDB replication guide](https://docs.couchdb.org/en/stable/replication/intro.html). Replication does not copy `data/groups` or `config.sh`, and a record that is deleted by mistake is also deleted in the copy.
+
+**Test your backup.** Restore it on a test server at least once, and again after a major upgrade.
 
 # Recovery
 
-There are two things you need to recover
-- The groups folder - the rendered tools
-- The database
-  
-If you kept a copy of the data folder, just restore this folder on your new server
+Use the **same version** of Tangerine as in the backup.
 
-Steps to follow in data recovery
-- Checkout the desired version of the Tangerine code
-- Configure the config.sh file or copy if from backup
-- Copy and paste the data folder if you are restoring from a physical backup
-- Execute the start.sh script 
-- Generate any apk or pwa for groups that are currently in data collection.
+1. On the new server, [install Docker](#install-docker).
+2. Get the code and check out the version:
 
+    ```
+    git clone https://github.com/tangerine-community/tangerine.git
+    cd tangerine
+    git checkout <version>
+    ```
 
+3. Extract the backup in this folder. It restores `data` and `config.sh`:
+
+    ```
+    sudo tar -xzpf /path/to/tangerine-<date>.tar.gz
+    ```
+
+4. If the domain name changes, update `T_HOST_NAME` in `config.sh`.
+5. Start Tangerine:
+
+    ```
+    sudo ./start.sh <version>
+    ```
+
+6. Set up NGINX and the certificate again, or point your load balancer to the new server.
+7. Follow [Check that the installation works](#check-that-the-installation-works). Check that you see your groups and their data.
+8. Compare the number of records with the old site, if it is still available.
+
+On a test server, change `T_HOST_NAME` and do not let real tablets sync with it.
+
+# Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| The site does not answer | Run `sudo docker ps -a`. If a container is not `Up`, read its log with `sudo docker logs --tail 100 <container>`. During the first start after an upgrade, the site answers only when the upgrade scripts finish. |
+| The site does not answer after you ran `start.sh` | If you use NGINX, create its container again. See [After each start.sh](./tangerine-nginx-ssl.md#after-each-startsh). |
+| `start.sh` says that a port is already in use | Another program uses port 80, 443 or 8080. Find it with `sudo ss -ltnp`. |
+| The disk is full | See what takes the space with `df -h` and `sudo docker system df`. Remove old Tangerine images with `sudo docker rmi tangerine/tangerine:<old version>`, and old backups. |
+| The certificate expired | Run `sudo docker exec nginx certbot renew` and read the message. The domain must point to the server and port 80 must be open. |
+| The editor shows `forbidden_origin` | The proxy sends the wrong address. Check `X-Forwarded-Host` in [the NGINX configuration](./tangerine-nginx-ssl.md). |
+| A changed setting has no effect | Run `sudo ./start.sh <version>` again. A restart of the container does not read `config.sh`. |
+| An upgrade script failed | See [Upgrades](./upgrades.md#retry-a-failed-script). |
+
+If you cannot solve the problem, write to support@tangerinehelp.zendesk.com. Include your version and the last lines of the log. Remove passwords and personal data first.

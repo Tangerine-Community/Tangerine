@@ -1,4 +1,8 @@
 # Managing Data Conflicts 
+
+!!! note "Reach CouchDB safely"
+    Port 5984 should not be open to the internet. Connect through SSH and use `localhost` as the server address. See [Port Configuration](./installation.md#port-configuration).
+
 When using Sync Protocol 2 we can sync data down to Devices. Because of this it is possible for two Devices to edit the same data between syncs. This causes a "Data Conflict". When a Device is syncing and a conflict is detected. 
 
 To manage Data Conflicts you will need to know the IP Address of your server and have the CouchDB Admin credentials found in `config.sh`.
