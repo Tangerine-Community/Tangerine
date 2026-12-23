@@ -139,6 +139,7 @@
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
             "include": [
+              "src/app/tangy-forms/tangy-forms-player-route/go-home-after-submit.spec.ts",
               "src/app/sync/pull-selector.spec.ts",
               "src/app/sync/push-doc-filter.spec.ts",
               "src/app/sync/upload-stamp.spec.ts",

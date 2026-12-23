@@ -55,6 +55,31 @@ describe('generate-csv batch', () => {
     expect(fs.readFileSync(outputPath, 'utf-8').split('\n')[1]).toBe(`"f1","'=HYPERLINK(""http://x"",""y"")"`)
   })
 
+  // #3854: a skipped section is marked SKIPPED, unless the group exports disabled fields.
+  describe('a skipped section', () => {
+    const KEYS = ['form-a.s1.q1', 'form-a.s2.q2']
+    const doc = { _id: 'k1', formId: KEY, s1_disabled: '', s2_disabled: 'true', 'form-a.s1.q1': 'yes', 'form-a.s2.q2': 'old answer' }
+    let marker
+    beforeEach(() => { marker = process.env.T_REPORTING_MARK_SKIPPED_WITH; process.env.T_REPORTING_MARK_SKIPPED_WITH = 'SKIPPED' })
+    afterEach(() => { if (marker === undefined) { delete process.env.T_REPORTING_MARK_SKIPPED_WITH } else { process.env.T_REPORTING_MARK_SKIPPED_WITH = marker } })
+
+    async function exportRow (groupConfigurationDoc) {
+      axios.get.mockResolvedValueOnce({ data: { rows: [{ key: KEY, id: doc._id, doc }] } })
+      const outputPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'csv-')), 'out.csv')
+      fs.writeFileSync(outputPath, '')
+      await runBatch({ dbName: 'g-reporting', formId: KEY, outputPath, batchSize: 5, skip: 0, complete: false, headersKeys: KEYS, groupConfigurationDoc })
+      return fs.readFileSync(outputPath, 'utf-8').split('\n')[1]
+    }
+
+    it('marks its answers and leaves the other section alone', async () => {
+      expect(await exportRow()).toBe('"k1","yes","SKIPPED"')
+    })
+
+    it('keeps its answers when the group exports disabled fields', async () => {
+      expect(await exportRow({ outputDisabledFieldsToCSV: true })).toBe('"k1","yes","old answer"')
+    })
+  })
+
   it('exports every row exactly once across batches', async () => {
     const ids = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7']
     const { state, lines } = await exportAll(ids, 3)
