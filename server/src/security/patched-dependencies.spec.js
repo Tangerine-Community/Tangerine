@@ -2,6 +2,7 @@
 const fs = require('fs')
 const path = require('path')
 const semver = require('semver')
+const cheerio = require('cheerio')
 
 const ROOT = path.join(__dirname, '../../..')
 const EVERYWHERE = {
@@ -10,9 +11,14 @@ const EVERYWHERE = {
   hono: '<4.13.26',
   'http-cache-semantics': '<4.3.0',
   mysql2: '<3.25.0',
-  parse5: '>=8.0.0 <8.1.1'
+  parse5: '>=8.0.0 <8.1.1',
+  domutils: '<4.1.0',
+  'css-what': '<8.1.0',
+  'webpack-dev-middleware': '<7.4.6',
+  glob: '>=9.0.0 <13.0.7',
+  semver: '<5.7.3 || >=6.0.0 <6.3.2 || >=7.0.0 <7.8.6'
 }
-const SERVER_ONLY = { parse5: '<8.1.1', 'css-what': '<8.1.0', unzipper: '<0.12.5', semver: '<5.7.3 || >=6.0.0 <6.3.2 || >=7.0.0 <7.8.6' }
+const SERVER_ONLY = { parse5: '<8.1.1', unzipper: '<0.12.5' }
 
 function vulnerable (app, rules) {
   const { packages } = JSON.parse(fs.readFileSync(path.join(ROOT, app, 'package-lock.json'), 'utf8'))
@@ -24,4 +30,10 @@ function vulnerable (app, rules) {
 
 it.each(['server', 'client', 'editor', 'online-survey-app'])('%s', (app) => {
   expect(vulnerable(app, { ...EVERYWHERE, ...(app === 'server' ? SERVER_ONLY : {}) })).toEqual([])
+})
+
+it('cheerio reads the text of a document nested 20,000 levels deep', () => {
+  const depth = 20000
+  const $ = cheerio.load('<div>'.repeat(depth) + 'x' + '</div>'.repeat(depth), null, false)
+  expect($('div').first().text()).toBe('x')
 })

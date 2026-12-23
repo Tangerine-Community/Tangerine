@@ -208,7 +208,7 @@ RUN cd /tangerine/online-survey-app/ && \
     npm ci --ignore-scripts
 
 # Install server. The shims/ folder must be present before install because
-# package.json references it via a file: override (lodash.pick).
+# package.json references it via file: entries (lodash.pick, domutils).
 ADD ./server/package.json /tangerine/server/package.json
 ADD ./server/package-lock.json /tangerine/server/package-lock.json
 ADD ./server/shims /tangerine/server/shims
