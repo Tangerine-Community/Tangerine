@@ -12,7 +12,7 @@ const EVERYWHERE = {
   mysql2: '<3.25.0',
   parse5: '>=8.0.0 <8.1.1'
 }
-const SERVER_ONLY = { semver: '<5.7.3 || >=6.0.0 <6.3.2 || >=7.0.0 <7.8.6' }
+const SERVER_ONLY = { unzipper: '<0.12.5', semver: '<5.7.3 || >=6.0.0 <6.3.2 || >=7.0.0 <7.8.6' }
 
 function vulnerable (app, rules) {
   const { packages } = JSON.parse(fs.readFileSync(path.join(ROOT, app, 'package-lock.json'), 'utf8'))
