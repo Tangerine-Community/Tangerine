@@ -76,7 +76,8 @@ module.exports = {
                 host: `${process.env.T_MYSQL_CONTAINER_NAME}`,
                 port: 3306,
                 user: `${process.env.T_MYSQL_USER}`,
-                password: `${process.env.T_MYSQL_PASSWORD}`
+                password: `${process.env.T_MYSQL_PASSWORD}`,
+                allowPublicKeyRetrieval: true
               }
             });
           } catch (e) {
@@ -371,7 +372,8 @@ async function initializeGroupForMySQL(groupId) {
       host: `${process.env.T_MYSQL_CONTAINER_NAME}`,
       port: 3306,
       user: `${process.env.T_MYSQL_USER}`,
-      password: `${process.env.T_MYSQL_PASSWORD}`
+      password: `${process.env.T_MYSQL_PASSWORD}`,
+      allowPublicKeyRetrieval: true
     }
   })
   try {

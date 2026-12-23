@@ -20,6 +20,7 @@ async function initializeConnection(mysqlDbName='voss_project', config=_config) 
         port: config.port,
         user: config.user,
         password: config.password,
+        allowPublicKeyRetrieval: true,
         database: mysqlDbName,
       },
       pool: { min: 0, max: 7 }
