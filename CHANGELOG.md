@@ -2,6 +2,7 @@
 
 ## v3.50.4
 
+- **Dashboard for group admins:** the Admin role of a new group now has the dashboard permission. An upgrade script (`v3.50.4.js`) gives it to the Admin role of every existing group at the first server start. Group admins see the Dashboard card after they sign in again.
 - **Location labels in CSV and MySQL:** a removed or moved location no longer has an empty label. The label comes from the location list the question is linked to; if the location is not there, exports use the label saved in the response. Responses already processed change only after the reporting data is rebuilt. #3898
 - **Synced count on the Sync page:** with "Upload records not submitted yet" on, the number now includes finished records too, not only the unfinished ones. #3791
 - **Editor languages:** fixed three labels (two in Case Settings, and "Update Record" in the location list editor) that did not show in the chosen language.

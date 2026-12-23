@@ -321,4 +321,4 @@ if (require.main === module) {
   go().catch(error => { console.error(error); process.exit(1) })
 }
 
-module.exports = { grantCsvDownloadOnGroups, grantModulePermissions, grantModulePermissionsOnGroups, copyEchartsReport, installRosterGuardOnGroups, backfillLegacyTokensOnGroups, grantCsvDownload, selfHostReportLibs, sendTileReferrer, reportValuesAsText, reportPieAndLookup, fixReportFile, rewriteGroupReportLibs }
+module.exports = { grantOnGroups, grantCsvDownloadOnGroups, grantModulePermissions, grantModulePermissionsOnGroups, copyEchartsReport, installRosterGuardOnGroups, backfillLegacyTokensOnGroups, grantCsvDownload, selfHostReportLibs, sendTileReferrer, reportValuesAsText, reportPieAndLookup, fixReportFile, rewriteGroupReportLibs }
