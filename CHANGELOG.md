@@ -17,7 +17,7 @@
 - **Libraries updated:** `axios`, `mysql2`, `parse5`, `css-what`, `domutils`, `unzipper`, `cross-spawn` and `semver` on the server; `axios`, `parse5`, `css-what`, `css-select`, `domutils`, `glob`, `webpack-dev-middleware`, `cross-spawn`, `hono`, `http-cache-semantics` and `semver` in the tablet app, the editor and the online survey app. No settings or upgrade steps change.
 - **PWA start page:** the page that installs and updates a PWA no longer uses the old Polymer 2 and Bower packages. It works the same way. The offline file is now made with `workbox-cli` 7, and the first update from an older release deletes the old copy of the app from the device.
 - **APK build:** `plist` and `xml2js` updated.
-- **Preview package (`tangerine-preview`):** the release workflow now builds it on Node 24.
+- **Preview package (`tangerine-preview`):** the release workflow now builds it on Node 24 and also publishes release candidates, with the npm tag `rc`.
 
 ## v3.50.3
 
