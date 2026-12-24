@@ -4,7 +4,7 @@ const { writeFormsList } = require('../forms/forms-list.js')
 const util = require('util')
 const writeFile = util.promisify(require('fs').writeFile)
 const readFile = util.promisify(require('fs').readFile)
-const exec = util.promisify(require('child_process').exec);
+const mkdir = util.promisify(require('fs').mkdir)
 
 if (process.argv[2] === '--help') {
   console.log('Imports a Tangerine v2 Assessment as a Tangerine v3 Group Form.')
@@ -146,7 +146,7 @@ async function importV2Assessment(dbUrlWithCredentials, assessmentId, targetGrou
     </tangy-form>
   `
   try {
-    await exec(`mkdir /tangerine/client/content/groups/${targetGroupId}/form_${assessment._id}/`)
+    await mkdir(`/tangerine/client/content/groups/${targetGroupId}/form_${assessment._id}/`, { recursive: true })
   } catch (e) {
     // Do nothing. May be a redo.
   }
