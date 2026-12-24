@@ -8,6 +8,7 @@
 - **Incomplete and Complete Forms lists on the tablet:** a removed school shows its name, not its ID, and names come from the location list the question is linked to. Schools with the same name have separate groups, and a form with only the district answered is grouped under that district. The counts follow the 30, 60 and 90 day filter, and an incomplete form no longer shows 100%. #3899
 - **Spreadsheet Templates:** an export has the `_id` column only when the template includes it. Exports with **All data** are unchanged. #3253
 - **Online surveys:** a form with `#` in its title can be published. #3738
+- **Kiosk mode:** the Home / Sync / Reports bar comes back as soon as kiosk mode ends, and hides as soon as it starts. #3296
 - **Integration worker:** `start.sh` starts it after CouchDB and Tangerine, so it no longer fails with "Cannot link to a non running container". #3901
 - **Editor languages:** fixed three labels (two in Case Settings, and "Update Record" in the location list editor) that did not show in the chosen language.
 - **Sync settings on narrow windows:** the cards on Sync Setup and on a user's Sync scope no longer disappear when the browser window is narrower than 900 px. They stack at full height.

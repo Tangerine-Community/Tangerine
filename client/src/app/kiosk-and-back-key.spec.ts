@@ -41,6 +41,32 @@ describe('AppComponent: leaving kiosk mode', () => {
   });
 });
 
+/** The Home / Sync / Reports bar follows kiosk mode at once, without opening another page (#3296). */
+describe('AppComponent: bottom bar', () => {
+  let app: any;
+  beforeEach(() => {
+    app = Object.create(AppComponent.prototype);
+    Object.assign(app, { isLoggedIn: true, kioskModeEnabled: false, currentUrl: '/forms-list',
+      bottomNavHiddenPrefixes: ['/tangy-forms', '/login', '/register', '/update'] });
+  });
+
+  it('hides when kiosk mode starts and returns when it ends, on the same page', () => {
+    expect(app.showBottomNav).toBe(true);
+    app.kioskModeEnabled = true;
+    expect(app.showBottomNav).toBe(false);
+    app.kioskModeEnabled = false;
+    expect(app.showBottomNav).toBe(true);
+  });
+
+  it('stays hidden on a form and when nobody is logged in', () => {
+    app.currentUrl = '/tangy-forms/new/form-1';
+    expect(app.showBottomNav).toBe(false);
+    app.currentUrl = '/forms-list';
+    app.isLoggedIn = false;
+    expect(app.showBottomNav).toBe(false);
+  });
+});
+
 /** The Back key asks once, then goes to the previous page or stays on the form (#3297). */
 describe('CanDeactivateForm', () => {
   const leave = (form: { dirty: boolean, complete: boolean }, answer: boolean, forceCompleteForms = false, url = '/forms-list') => {
