@@ -102,7 +102,7 @@ cd /tangerine/client && \
 rm -rf builds/apk/www/shell && \
 rm -rf builds/pwa/release-uuid/app && \
 cp -r dev builds/apk/www/shell && \
-cp -r pwa-tools/updater-app/build/default builds/pwa && \
+(cd pwa-tools/updater-app && cp -r index.html app-updater.js manifest.json logo.svg assets ../../builds/pwa/) && \
 cp -r dev builds/pwa/release-uuid/app
 ```
 

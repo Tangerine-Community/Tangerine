@@ -76,6 +76,7 @@
     "compression": "^1.8.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
+    "domutils": "file:./shims/domutils",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "express-http-proxy": "^2.1.2",
@@ -139,8 +140,12 @@
     "multer": "^2.2.0",
     "uuid": "^11.1.0",
     "lodash.pick": "file:./shims/lodash.pick",
+    "domutils": "$domutils",
     "js-yaml": "^4.2.0",
     "ws": "^8.23.0",
+    "unzipper": "^0.12.5",
+    "parse5": "^8.1.1",
+    "css-what": "^8.1.0",
     "minimatch@^10.0.0": "^11.0.10",
     "minimatch@^11.0.0": "^11.0.10"
   },
@@ -158,8 +163,23 @@
       "^src/(.*)$": "<rootDir>/$1"
     },
     "transform": {
-      "^.+\\.ts$": "ts-jest"
+      "^.+\\.ts$": "ts-jest",
+      "[\\\\/]node_modules[\\\\/](parse5|css-what|entities|domutils-4|domhandler|dom-serializer|domelementtype)[\\\\/].+\\.js$": [
+        "ts-jest",
+        {
+          "diagnostics": false,
+          "tsconfig": {
+            "allowJs": true,
+            "isolatedModules": true,
+            "module": "commonjs",
+            "target": "es2022"
+          }
+        }
+      ]
     },
+    "transformIgnorePatterns": [
+      "[\\\\/]node_modules[\\\\/](?!(parse5|css-what|entities|domutils-4|domhandler|dom-serializer|domelementtype)[\\\\/])"
+    ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "setupFiles": [

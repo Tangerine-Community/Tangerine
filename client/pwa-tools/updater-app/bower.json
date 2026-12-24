@@ -1,8 +1,0 @@
-{
-  "name": "app-updater",
-  "main": "index.html",
-  "dependencies": {
-    "polymer": "Polymer/polymer#^2.0.0",
-    "paper-progress": "PolymerElements/paper-progress#^2.0.1"
-  }
-}

@@ -1,33 +1,7 @@
-# \<app-updater\>
+# PWA start page
 
+The page a PWA opens first. It installs the served release, updates to a newer one, or opens the release on the device.
 
+It is plain HTML and JavaScript: no packages and no build step. The Dockerfile copies `index.html`, `app-updater.js`, `manifest.json`, `logo.svg` and `assets` to `client/builds/pwa`.
 
-## Install the Polymer-CLI
-
-First, make sure you have the [Polymer CLI](https://www.npmjs.com/package/polymer-cli) installed. Then run `polymer serve` to serve your application locally.
-
-## Viewing Your Application
-
-```
-$ polymer serve
-```
-
-## Building Your Application
-
-```
-$ polymer build
-```
-
-This will create builds of your application in the `build/` directory, optimized to be served in production. You can then serve the built versions by giving `polymer serve` a folder to serve from:
-
-```
-$ polymer serve build/default
-```
-
-## Running Tests
-
-```
-$ polymer test
-```
-
-Your application is already set up to be tested via [web-component-tester](https://github.com/Polymer/web-component-tester). Run `polymer test` to run your application's test suite locally.
+Tests: `cd server && npx jest src/scripts/pwa-updater.spec.js`

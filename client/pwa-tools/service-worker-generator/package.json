@@ -11,6 +11,10 @@
   "license": "ISC",
   "dependencies": {
     "uuid": "^11.1.1",
-    "workbox-cli": "^2.1.2"
+    "workbox-cli": "^7.4.1"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "tmp": "^0.2.7"
   }
 }

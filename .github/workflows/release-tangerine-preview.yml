@@ -1,9 +1,15 @@
 name: Release Tangerine Preview
 on:
   release:
-    types: [released]
+    types: [released, prereleased]
+  # Publish the preview of a release that already exists.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v3.50.4-rc-2
+        required: true
 
-# Only reads the repo; npm publish authenticates via NODE_AUTH_TOKEN, not GITHUB_TOKEN.
+# Only reads the repo; npm publish authenticates via the PREVIEW_NPM_SECRET secret, not GITHUB_TOKEN.
 permissions:
   contents: read
 
@@ -14,29 +20,30 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 14
+          node-version: 24
           registry-url: https://registry.npmjs.org/
-      - name: Set env
-        run: echo "VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-      - name: Test
+      - name: Build and publish
         run: |
-          echo $VERSION
-          echo "Building for $VERSION"
+          set -euo pipefail
+          # A version with a hyphen (v3.50.4-rc-2) goes to the npm tag rc, any other to latest.
+          case "$VERSION" in *-*) NPM_TAG=rc ;; *) NPM_TAG=latest ;; esac
+          echo "Building $VERSION for the npm tag $NPM_TAG"
           cd tangerine-preview
           npm install
           git clone https://github.com/tangerine-community/tangerine tmp
           cd tmp 
-          git checkout $VERSION
+          git checkout "$VERSION"
           cd client
-          npm install
+          npm ci --ignore-scripts
           npm run build
           rm -fr ../../app
           mv dist/tangerine-client ../../app
           cd ../../
           rm -rf tmp
-          npm version $VERSION
-          npm publish
+          npm version "$VERSION"
+          npm publish --tag "$NPM_TAG"
           cd ../
 
         env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
+          VERSION: ${{ inputs.tag || github.event.release.tag_name }}
+          NODE_AUTH_TOKEN: ${{ secrets.PREVIEW_NPM_SECRET }}

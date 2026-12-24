@@ -60,6 +60,7 @@ describeIfBash('release-pwa.sh', () => {
     // The script calls ./node_modules/.bin/workbox; point it at the stub.
     write('client/pwa-tools/service-worker-generator/node_modules/.bin/workbox', '#!/bin/bash\nexec workbox "$@"\n', 0o755)
     write('client/pwa-tools/service-worker-generator/workbox-cli-config.js', 'module.exports = {}')
+    write('client/pwa-tools/service-worker-generator/remove-old-cache.js', '// removes the old cache\n')
   })
   const release = (env, content = posix(at('content'))) => run('release-pwa.sh', ['group-x', content, 'qa', 'new-uuid', 'v1'], env)
 
@@ -67,7 +68,7 @@ describeIfBash('release-pwa.sh', () => {
     const r = release()
     expect(r.out).not.toMatch(/No such file|cannot|error/i)
     expect(r.code).toBe(0)
-    expect(fs.existsSync(at(RELEASE, 'new-uuid.js'))).toBe(true)
+    expect(fs.readFileSync(at(RELEASE, 'new-uuid.js'), 'utf8')).toBe('self.x=1\n// removes the old cache\n')
     expect(fs.readFileSync(at(RELEASE, 'release-uuid.txt'), 'utf8').trim()).toBe('new-uuid')
     expect(fs.existsSync(at(RELEASE, 'new-uuid', 'app', 'assets', 'forms.json'))).toBe(true)
     expect(fs.existsSync(at(RELEASE, 'old-uuid.js'))).toBe(false)

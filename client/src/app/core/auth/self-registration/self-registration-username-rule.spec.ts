@@ -92,6 +92,19 @@ describe('self-registration — the username rule', () => {
     expect(component.probed).toEqual([])
   })
 
+  // #3370: a record from such a name used to reach the server with an empty tabletUserName.
+  it('refuses a name in non-Latin letters', async () => {
+    for (const name of ['мария', 'አበበ', 'محمد']) {
+      const component = makeComponent()
+      component.username = name
+
+      await component.checkUsername()
+
+      expect(component.usernameError).withContext(name).toBeTruthy()
+      expect(component.probed).withContext(name).toEqual([])
+    }
+  })
+
   // Claim mode is not exempt: the person types the username in both modes,
   // so the character rule must apply there too.
   it('applies the character rule in claim mode too — the person typed this name', async () => {

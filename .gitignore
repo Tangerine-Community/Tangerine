@@ -80,3 +80,7 @@ scripts/apk-build.sh
 /start.log
 /git_diff.txt
 /scratch-archive-after.png
+/config.sh.*
+/server/csv_datasets
+/.serena
+/.superpowers

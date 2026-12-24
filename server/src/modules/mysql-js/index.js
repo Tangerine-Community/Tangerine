@@ -76,7 +76,8 @@ module.exports = {
                 host: `${process.env.T_MYSQL_CONTAINER_NAME}`,
                 port: 3306,
                 user: `${process.env.T_MYSQL_USER}`,
-                password: `${process.env.T_MYSQL_PASSWORD}`
+                password: `${process.env.T_MYSQL_PASSWORD}`,
+                allowPublicKeyRetrieval: true
               }
             });
           } catch (e) {
@@ -371,7 +372,8 @@ async function initializeGroupForMySQL(groupId) {
       host: `${process.env.T_MYSQL_CONTAINER_NAME}`,
       port: 3306,
       user: `${process.env.T_MYSQL_USER}`,
-      password: `${process.env.T_MYSQL_PASSWORD}`
+      password: `${process.env.T_MYSQL_PASSWORD}`,
+      allowPublicKeyRetrieval: true
     }
   })
   try {
@@ -487,40 +489,11 @@ const generateFlatResponse = async function (formResponse, sanitized, groupId = 
       if (!sanitize) {
         // Simplify the keys by removing formID.itemId
         if (input.tagName === 'TANGY-LOCATION') {
-          // Populate the id, label and metadata columns for TANGY-LOCATION levels in the current location list.
-          // The location list may be change over time. When values are changed, we attempt to adjust 
-          // so the current values appear in the outputs.
-  
           // This input has an attribute 'locationSrc' with a path to the location list that starts with './assets/'
           // We need to compare file names instead of paths since it is different on the server
           const locationSrc = input.locationSrc ? path.parse(input.locationSrc).base : `location-list.json`
           const locationList = await tangyModules.getLocationListsByLocationSrc(groupId, locationSrc)
-          locationKeys = []
-          for (let group of input.value) {
-            tangyModules.setVariable(flatFormResponse, input, `${input.name}.${group.level}`, group.value)
-            locationKeys.push(group.value)
-  
-            if (!locationList) {
-              // Since tangy-form v4.42.0, tangy-location widget saves the label in the value
-              // use the label value saved in the form response if it is not found in the current location list.
-              // If no label appears in the form response, then we put 'orphanced' for the label. 
-              const valueLabel = group.label ? group.label : 'orphaned'
-              tangyModules.setVariable(flatFormResponse, input, `${input.name}.${group.level}_label`, valueLabel)
-            } else {
-              try {
-                const location = getLocationByKeys(locationKeys, locationList)
-                for (let keyName in location) {
-                  if (['descendantsCount', 'children', 'parent', 'id'].includes(keyName)) {
-                    continue
-                  }
-                  tangyModules.setVariable(flatFormResponse, input, `${input.name}.${group.level}_${keyName}`, location[keyName])                
-                }
-              } catch (e) {
-                const valueLabel = group.label ? group.label : 'orphaned'
-                tangyModules.setVariable(flatFormResponse, input, `${input.name}.${group.level}_label`, valueLabel)
-              }
-            }
-          }
+          tangyModules.setLocationColumns(flatFormResponse, input, `${input.name}.`, locationList)
         } else if (input.tagName === 'TANGY-RADIO-BUTTONS' && Array.isArray(input.value)) {
           let selectedOption = input.value.find(option => !!option.value) 
           tangyModules.setVariable(flatFormResponse, input, `${input.name}`, selectedOption ? selectedOption.name : '')
@@ -688,15 +661,6 @@ async function prepareFlatData(doc, sanitized, groupId) {
     data: flatResponse
   })
   return flatDoc
-}
-
-function getLocationByKeys(keys, locationList) {
-  let locationKeys = [...keys]
-  let currentLevel = locationList.locations[locationKeys.shift()]
-  for (let key of locationKeys ) {
-    currentLevel = currentLevel.children[key]
-  }
-  return currentLevel
 }
 
 // From: https://stackoverflow.com/a/61602592

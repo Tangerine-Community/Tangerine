@@ -17,7 +17,7 @@ const util = require('util');
 const fs = require('fs')
 const writeFile = util.promisify(fs.writeFile);
 const log = require('tangy-log').log
-const { runBatch } = require('./batch.js')
+const { runBatch, exportColumns } = require('./batch.js')
 const { csvSafe } = require('../../util/csv-safe.js')
 
 const params = {
@@ -64,12 +64,7 @@ async function go(state) {
       await writeFile(state.statePath, JSON.stringify(Object.assign(state, {complete: true})), 'utf-8')
       process.exit()
     }
-    headersDoc.columnHeaders = state.columnHeadersOverride.length > 0
-      ? headersDoc.columnHeaders.filter(columnHeader => state.columnHeadersOverride.includes(columnHeader.header))
-      : headersDoc.columnHeaders
-    state.headers = headersDoc.columnHeaders.map(header => header.header)
-    state.headersKeys = headersDoc.columnHeaders.map(header => header.key)
-    state.headers.unshift('_id')
+    Object.assign(state, exportColumns(headersDoc.columnHeaders, state.columnHeadersOverride))
     state.groupConfigurationDoc = groupConfigurationDoc
     const headersRow = new CSV([state.headers.map(csvSafe)]).encode()
     await writeFile(state.outputPath, headersRow, 'utf-8')

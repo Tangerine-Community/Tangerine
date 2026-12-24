@@ -44,6 +44,13 @@ describe('prewarm-views', () => {
     ])
   })
 
+  it('warms only the databases the filter accepts', async () => {
+    const c = couch()
+    await run(c, { onlyDatabase: db => db === 'group-b' })
+    expect(viewCalls(c.calls)).toEqual(['/group-b/_design/two/_view/v3?limit=0'])
+    expect(c.calls.some(p => p.startsWith('/group-a/'))).toBe(false)
+  })
+
   it('waits while CouchDB is indexing or compacting before it warms the next view', async () => {
     const c = couch({ tasks: [[{ type: 'indexer' }], [{ type: 'database_compaction' }], []] })
     await run(c)

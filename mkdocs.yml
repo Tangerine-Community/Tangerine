@@ -31,6 +31,7 @@ plugins:
         help/modules.md: editor/getting-started-editor/modules.md
         help/improved-devices.md: editor/getting-started-editor/improved-devices.md
         help/sync.md: editor/getting-started-editor/sync-configuration.md
+        help/registration.md: editor/getting-started-editor/sync-configuration.md#who-can-upload-and-download
         help/xlsform.md: editor/getting-started-editor/xlsform-interoperability.md
         help/form-library.md: editor/getting-started-editor/shared-forms.md
         help/roster.md: editor/getting-started-editor/roster.md

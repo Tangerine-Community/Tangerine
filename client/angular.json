@@ -139,6 +139,8 @@
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
             "include": [
+              "src/app/tangy-forms/tangy-forms-player-route/go-home-after-submit.spec.ts",
+              "src/app/kiosk-and-back-key.spec.ts",
               "src/app/sync/pull-selector.spec.ts",
               "src/app/sync/push-doc-filter.spec.ts",
               "src/app/sync/upload-stamp.spec.ts",
@@ -199,8 +201,10 @@
               "src/app/core/auth/login/login-register-tab.spec.ts",
               "src/app/core/auth/login/login-password-manager.spec.ts",
               "src/app/core/sync-records/_services/syncing-transport-choice.spec.ts",
+              "src/app/core/sync-records/_services/syncing-uploaded-count.spec.ts",
               "src/app/user-profile/user-profile-trust-field.spec.ts",
               "src/app/tangy-forms/form-listing.spec.ts",
+              "src/app/case-management/form-records/form-records.spec.ts",
               "src/app/shared/reports-nav-mode.spec.ts",
               "src/app/shared/_services/daily-login.spec.ts"
             ]

@@ -1,11 +1,17 @@
 # Configuring Nginx as SSL proxy server for Tangerine
 
-## Update
+## Two ways to set up SSL
+
+We recommend the manual steps on this page, from [Initial configuration](#initial-configuration) on.
+
+### Alternative: the start-ssl.sh script
+
+!!! warning "Not tested with the current version"
+    The script uses the images `jwilder/nginx-proxy` and `jrcs/letsencrypt-nginx-proxy-companion`, which
+    are earlier names of these projects. Test it on a test server first.
 
 Issue [#3147](https://github.com/Tangerine-Community/Tangerine/pull/3147) describes the start-ssl.sh script that automates installation of the SSL certificates 
 as well as the letsencrypt-nginx-proxy-companion and nginx-proxy containers. The first time it runs it may error out - do a `docker logs -f letsencrypt-nginx-proxy-companion` to see error. If it does, restart the container (`docker restart letsencrypt-nginx-proxy-companion`). 
-
-You may disregard the following notes - the new script supersedes them; however, they may have some useful information. 
 
 ## Initial configuration
 
@@ -96,18 +102,37 @@ Exit the nginx container and add some configuration for autmatic updates of cert
 Execute crontab –e and add the line below
         
 ```
- 0 3 * * * docker exec -it nginx certbot renew --post-hook "service nginx reload"
+ 0 3 * * * docker exec nginx certbot renew --post-hook "service nginx reload"
 ```
 
-Optionally save your image to your docker images
+Do not add `-it` to this command. Cron has no terminal, so the command would fail and the certificate would
+not be renewed.
+
+To test the renewal, run:
+
+```
+docker exec nginx certbot renew --dry-run
+```
+
+Save your configured container as an image on your server:
 ```
 docker commit nginx nginx/nginx:configuredNginx
-
 ```
 
- <b>Note that your nginx container is now linked to your tangerine container. </b>Every time you execute start.sh for tangerine you have to start a new nginx continer to udpate the link. To recreate using the saved image run 
- ``` 
- docker run -p 80:80 -p 443:443 --link tangerine:tangerine --restart always --name nginx -d nginx/nginx:configuredNginx
- ```
+## After each start.sh
+
+The nginx container is linked to the tangerine container. `start.sh` creates a new tangerine container, so you must create the nginx container again **every time** you run it, for example in an upgrade. Otherwise the site can stop answering, at once or at the next restart of nginx.
+
+```
+# Save the current container. This keeps the renewed certificate.
+docker commit nginx nginx/nginx:configuredNginx
+# Create the container again.
+docker rm -f nginx
+docker run -p 80:80 -p 443:443 --link tangerine:tangerine --restart always --name nginx -d nginx/nginx:configuredNginx
+```
+
+Do not skip the first command. Certificates are renewed inside the container, so an older image can hold an expired certificate.
+
+## DNS
 
 Point your DNS to the actual server 

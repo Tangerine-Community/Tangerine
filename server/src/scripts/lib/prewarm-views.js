@@ -53,9 +53,12 @@ async function buildView (options, db, view) {
   await createFetch(options)(viewPath(db, `_design/${view}`, view))
 }
 
-/** Builds every view of every database, one at a time. */
+/**
+ * Builds every view of every database, one at a time.
+ * @param {object} options - See `createFetch`, plus optional `onlyDatabase`, a filter on the database name.
+ */
 async function prewarmViews (options) {
-  const { sleep = defaultSleep, log = console.log, pollMs = 5000 } = options
+  const { sleep = defaultSleep, log = console.log, pollMs = 5000, onlyDatabase = () => true } = options
   const fetch = createFetch(options)
 
   const waitUntilIdle = async () => {
@@ -67,7 +70,7 @@ async function prewarmViews (options) {
     }
   }
 
-  for (const db of (await fetch('/_all_dbs')) || []) {
+  for (const db of ((await fetch('/_all_dbs')) || []).filter(onlyDatabase)) {
     const listing = await fetch(`/${encodeURIComponent(db)}/_all_docs?startkey="_design/"&endkey="_design0"&include_docs=true`)
     for (const row of (listing && listing.rows) || []) {
       const views = row.doc && row.doc.views
@@ -84,3 +87,4 @@ async function prewarmViews (options) {
 
 module.exports = prewarmViews
 module.exports.buildView = buildView
+module.exports.createFetch = createFetch

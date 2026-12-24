@@ -11,3 +11,18 @@ describe('start-container.sh', () => {
     expect(script).not.toMatch(/--link couchdb:couchdb/)
   })
 })
+
+describe('start.sh', () => {
+  const startSh = fs.readFileSync(path.join(__dirname, '../../../../../start.sh'), 'utf8')
+
+  it('starts the worker once, after the CouchDB and Tangerine containers', () => {
+    const calls = startSh.split('./server/src/modules/integration/container/start-container.sh').length - 1
+    const worker = startSh.indexOf('./server/src/modules/integration/container/start-container.sh')
+    const couchdb = startSh.indexOf('eval "$CMD"')
+    const tangerine = startSh.indexOf('eval ${CMD}')
+    expect(calls).toBe(1)
+    expect(couchdb).toBeGreaterThan(-1)
+    expect(tangerine).toBeGreaterThan(couchdb)
+    expect(worker).toBeGreaterThan(tangerine)
+  })
+})

@@ -62,6 +62,19 @@ function handleCSVReplacementAndDisabledFields(doc, header, value, csvReplacemen
   }
 }
 
+/**
+ * The columns of an export. With a template, only its columns, so `_id` appears only if the template has it.
+ * @param {{key: string, header: string}[]} columnHeaders all columns of the form
+ * @param {string[]} templateHeaders headers of the Spreadsheet Template, empty when there is none
+ * @returns {{headers: string[], headersKeys: string[], omitId: boolean}} `omitId`: no extra leading `_id` in rows
+ */
+function exportColumns (columnHeaders, templateHeaders) {
+  const omitId = templateHeaders.length > 0
+  const columns = omitId ? columnHeaders.filter(column => templateHeaders.includes(column.header)) : columnHeaders
+  const headers = columns.map(column => column.header)
+  return { headers: omitId ? headers : ['_id', ...headers], headersKeys: columns.map(column => column.key), omitId }
+}
+
 async function runBatch(state) {
   const docs = await getData(state.dbName, state.formId, state.lastDocId, state.batchSize, state.year, state.month)
   let outputDisabledFieldsToCSV = state.groupConfigurationDoc? state.groupConfigurationDoc["outputDisabledFieldsToCSV"] : false
@@ -71,12 +84,13 @@ async function runBatch(state) {
   } else {
     // Order each datum's properties by the headers for consistent columns.
     const rows = []
+    const leadingId = doc => state.omitId ? [] : [doc._id]
       docs.forEach(doc => {
         // Teach docs normally have no list (the worker explodes them); the Array.isArray guards
         // keep legacy nested-list docs fanning out here.
         if (doc.type === 'attendance' && Array.isArray(doc.attendanceList)) {
           doc.attendanceList.forEach(listItem => {
-            let row = ([doc._id, ...state.headersKeys.map(header => {
+            let row = ([...leadingId(doc), ...state.headersKeys.map(header => {
               if (listItem[header]) {
                 return listItem[header];
               } else {
@@ -88,7 +102,7 @@ async function runBatch(state) {
           })
         } else if (doc.type === 'scores' && Array.isArray(doc.scoreList)) {
           doc.scoreList.forEach(listItem => {
-            let row = ([doc._id, ...state.headersKeys.map(header => {
+            let row = ([...leadingId(doc), ...state.headersKeys.map(header => {
               if (listItem[header]) {
                 return listItem[header];
               } else {
@@ -100,7 +114,7 @@ async function runBatch(state) {
           })
         } else if (doc.type === 'behavior' && Array.isArray(doc.studentBehaviorList)) {
           doc.studentBehaviorList.forEach(listItem => {
-            let row = ([doc._id, ...state.headersKeys.map(header => {
+            let row = ([...leadingId(doc), ...state.headersKeys.map(header => {
               if (listItem[header]) {
                 return listItem[header];
               } else {
@@ -111,7 +125,7 @@ async function runBatch(state) {
             rows.push(row)
           })
         } else {
-          let row = [doc._id,
+          let row = [...leadingId(doc),
             ...state.headersKeys.map(header => {
               let value = doc[header];
                 return handleCSVReplacementAndDisabledFields(doc, header, value, csvReplacementCharacters, outputDisabledFieldsToCSV);
@@ -130,4 +144,4 @@ async function runBatch(state) {
   return state
 }
 
-module.exports = { runBatch }
+module.exports = { runBatch, exportColumns }

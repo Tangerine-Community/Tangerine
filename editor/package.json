@@ -79,7 +79,13 @@
     "glob@^13.0.0": "^14.0.6",
     "minimatch@^9.0.0": "^11.0.10",
     "minimatch@^10.0.0": "^11.0.10",
-    "tar@^7.0.0": "^8.0.0"
+    "tar@^7.0.0": "^8.0.0",
+    "domutils": "^4.1.2",
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "semver@7.7.2": "^7.8.6",
+    "glob@^10.0.0": "^14.0.6",
+    "glob@^11.0.0": "^14.0.6"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "~20.3.0",
