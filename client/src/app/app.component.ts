@@ -66,6 +66,8 @@ export class AppComponent implements OnInit {
   isLoggedIn = false
   isAdmin = false
   kioskModeEnabled = false
+  // The open form went fullscreen and the user had not started kiosk mode.
+  fullscreenFromForm = false
   freespaceCorrectionOccuring = false;
   updateIsRunning = false;
   languageCode:string
@@ -430,12 +432,8 @@ export class AppComponent implements OnInit {
       this.router.navigate(['/update']);
     }
     this.processMonitorService.stop(appStartProcess.id)
-    this.window.document.documentElement.addEventListener('enter-fullscreen', _ => {
-      this.kioskModeEnabled = true
-    })
-    this.window.document.documentElement.addEventListener('exit-fullscreen', _ => {
-      this.kioskModeEnabled = false
-    })
+    this.window.document.documentElement.addEventListener('enter-fullscreen', _ => this.onEnterFullscreen())
+    this.window.document.documentElement.addEventListener('exit-fullscreen', _ => this.onExitFullscreen())
   }
 
   async install() {
@@ -563,6 +561,18 @@ export class AppComponent implements OnInit {
   }
   runNavOverride(key: string): void {
     try { this.window.T.navOverrides[key](); } catch (e) { /* custom handler error — swallow */ }
+  }
+
+  /** A form went fullscreen: hide the app's bars. */
+  onEnterFullscreen() {
+    if (!this.kioskModeEnabled) { this.fullscreenFromForm = true; }
+    this.kioskModeEnabled = true;
+  }
+
+  /** Fullscreen or kiosk mode was left: show the app's bars. */
+  onExitFullscreen() {
+    this.fullscreenFromForm = false;
+    this.kioskModeEnabled = false;
   }
 
   /** The Home / Sync / Reports bar: logged in, not in kiosk mode, and not on a page that hides it. */
@@ -806,11 +816,12 @@ export class AppComponent implements OnInit {
     return this.isInForm() || /^\/(class-form|class-forms-player|case\/event\/form\/|manage-user-profile)/.test(this.currentUrl);
   }
 
-  /** Track the route; a daily login deferred while she was entering data is asked once she leaves it. */
+  /** Track the route. Leaving a form ends the fullscreen it started and asks a deferred daily login. */
   onRouteChanged(url: string) {
     const wasEnteringData = this.isEnteringData();
     this.currentUrl = url;
     if (wasEnteringData && !this.isEnteringData()) {
+      if (this.fullscreenFromForm) { this.onExitFullscreen(); }
       this.checkDailyLogin();
     }
   }
