@@ -13,7 +13,7 @@ Follow the v3.50.3 steps below, with one change. In step 2, push the views to th
    docker restart couchdb
    ```
 
-   Start low; 5 is an estimate, not a tested value. In a test with 180 groups and 13 GB of memory, 25 was too high: CouchDB ran out of memory.
+   Start low; 5 is an estimate, not a tested value. In a test with 180 groups and 13 GB of memory, 25 was too high: CouchDB ran out of memory. This limit is only for the upgrade; step 4 removes it.
 
 2. The groups with a record in the last 30 days:
 
@@ -27,7 +27,18 @@ Follow the v3.50.3 steps below, with one change. In step 2, push the views to th
    docker exec -it tangerine push-all-groups-views
    ```
 
+4. **Remove the limit** when step 3 has finished and no group needs another run. On the host, in the Tangerine folder:
+
+   ```
+   sudo rm data/couchdb/local.d/os-process-limit.ini
+   docker restart couchdb
+   ```
+
+   Otherwise CouchDB stays limited to 5 processes. Restart it at a quiet time: syncing stops for a moment.
+
 A group is ready when its line starts with `ok`. If the command stops or a line starts with `FAIL`, run it again: views already written are not written again. A group still waiting works, but registration and some lists are slower there.
+
+Also run it again if the output has a line with "answered 500, skipped": that index was not built, even if the group's line starts with `ok`.
 
 __What changed__
 
