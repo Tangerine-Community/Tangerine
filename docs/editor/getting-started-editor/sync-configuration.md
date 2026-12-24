@@ -7,6 +7,40 @@ Open them from **Configure → Sync**. The page has three parts:
 - **Form Sync**: which forms come back down to tablets.
 - **Improved Devices**: approve, lock or block users. See [Improved Devices](improved-devices.md).
 
+## Who can upload and download
+
+For groups on **Improved** sync. A person who registers with a Personal QR, or with a matching
+Claim-by-field value, is trusted at once. Everyone else is trusted only after an admin presses
+**Confirm** on [Improved Devices](improved-devices.md).
+
+### Closed group
+
+Only a Personal QR is trusted by default. Generic QR users cannot upload or download until an admin
+presses **Confirm**.
+
+| Closed group | Trust after registering | Upload | Download |
+|---|---|---|---|
+| **Personal QR** | Trusted at once | Yes | Yes, as set in **Sync once trusted** |
+| **Generic QR** | Not confirmed | No | No |
+| **Generic QR, after Confirm** | Trusted | Yes | Yes, as set in **Sync once trusted** |
+| **No code or wrong code** | Registration refused | No | No |
+
+### Open group
+
+Everyone who registers can upload at once. Only trusted users can download, and only the records they
+collected.
+
+| Open group | Trust after registering | Upload | Download |
+|---|---|---|---|
+| **Personal QR** | Trusted at once | Yes | Own records only, if set in **Sync once trusted** |
+| **Generic QR** | Not confirmed | Yes | No |
+| **No code** | Not confirmed | Yes | No |
+| **Generic QR or no code, after Confirm** | Trusted | Yes | Own records only, if set in **Sync once trusted** |
+| **Wrong code** | Tablet refuses the code; the person can correct it or register with no code | No | No |
+
+In both, a locked or blocked user can neither upload nor download. Records that cannot upload yet stay on
+the tablet and upload at the next sync after **Confirm**.
+
 ## Sync Setup
 
 Nothing is saved until you press **Save**.
