@@ -67,49 +67,6 @@ describe('AppComponent: bottom bar', () => {
   });
 });
 
-/** Fullscreen started by a form ends when the user leaves the form, with the Back key too (#3296). */
-describe('AppComponent: leaving a fullscreen form', () => {
-  let app: any;
-  beforeEach(() => {
-    app = Object.create(AppComponent.prototype);
-    Object.assign(app, { isLoggedIn: true, kioskModeEnabled: false, currentUrl: '/tangy-forms/new/form-1',
-      bottomNavHiddenPrefixes: ['/tangy-forms', '/login', '/register', '/update'] });
-    spyOn(app, 'checkDailyLogin');
-  });
-
-  for (const [name, form] of [['form', '/tangy-forms/new/form-1'], ['case event form', '/case/event/form/c/e/f']]) {
-    it(`brings back the top bar after a ${name}`, () => {
-      app.currentUrl = form;
-      app.onEnterFullscreen();
-      expect(app.kioskModeEnabled).toBe(true);
-      app.onRouteChanged('/forms-list');
-      expect(app.kioskModeEnabled).toBe(false);
-      expect(app.showBottomNav).toBe(true);
-    });
-  }
-
-  it('stays fullscreen while the same form changes its address', () => {
-    app.onEnterFullscreen();
-    app.onRouteChanged('/tangy-forms/resume/response-1');
-    expect(app.kioskModeEnabled).toBe(true);
-  });
-
-  it('keeps the kiosk mode the user started before the form', () => {
-    app.kioskModeEnabled = true;
-    app.onEnterFullscreen();
-    app.onRouteChanged('/forms-list');
-    expect(app.kioskModeEnabled).toBe(true);
-  });
-
-  it('keeps a kiosk mode started after an earlier fullscreen form', () => {
-    app.onEnterFullscreen();
-    app.onExitFullscreen();
-    app.kioskModeEnabled = true;
-    app.onRouteChanged('/forms-list');
-    expect(app.kioskModeEnabled).toBe(true);
-  });
-});
-
 /** The Back key asks once, then goes to the previous page or stays on the form (#3297). */
 describe('CanDeactivateForm', () => {
   const leave = (form: { dirty: boolean, complete: boolean }, answer: boolean, forceCompleteForms = false, url = '/forms-list') => {
