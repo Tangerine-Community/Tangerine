@@ -1,6 +1,9 @@
 # Sync Protocol 1
 
-Sync protocol 1 is deprecated as of 12-15-2022. We strongly recommend using Sync protocol 2, which is more secure. 
+!!! warning
+    Sync protocol 1 is deprecated as of 12-15-2022. We strongly recommend **Improved** sync, which is more secure: each user has their own credential, not only the shared upload token, and an administrator controls who can download.
+
+To switch a group, open **Configure → Sync → Sync Setup** in the editor, choose **Improved** under **Sync mode** and select **Save**. This cannot be undone. See [Sync settings](../editor/getting-started-editor/sync-configuration.md) before you switch.
 
 ## Background
 
