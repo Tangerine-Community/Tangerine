@@ -2,6 +2,36 @@
 
 ## v3.50.4
 
+__Server upgrade instructions__
+
+Follow the v3.50.3 steps below, with one change. In step 2, push the views to the groups in use first, then to the rest:
+
+1. **Limit CouchDB first**, or a server with large groups can run out of memory. On the host, in the Tangerine folder:
+
+   ```
+   printf '[query_server_config]\nos_process_limit = 5\n' | sudo tee data/couchdb/local.d/os-process-limit.ini
+   docker restart couchdb
+   ```
+
+   Start low; 5 is an estimate, not a tested value. In a test with 180 groups and 13 GB of memory, 25 was too high: CouchDB ran out of memory.
+
+2. The groups with a record in the last 30 days:
+
+   ```
+   docker exec -it tangerine push-all-groups-views --active-days 30
+   ```
+
+3. All the others, for example overnight. Groups with no dated record come first, the largest old groups last:
+
+   ```
+   docker exec -it tangerine push-all-groups-views
+   ```
+
+A group is ready when its line starts with `ok`. If the command stops or a line starts with `FAIL`, run it again: views already written are not written again. A group still waiting works, but registration and some lists are slower there.
+
+__What changed__
+
+- **Upgrade:** `push-all-groups-views` finishes all indexes of a group before the next one, groups in use first. The new option `--active-days <n>` does only the groups with a record in the last n days.
 - **Dashboard for group admins:** the Admin role of a new group now has the dashboard permission. An upgrade script (`v3.50.4.js`) gives it to the Admin role of every existing group at the first server start. Group admins see the Dashboard card after they sign in again.
 - **Location labels in CSV and MySQL:** a removed or moved location no longer has an empty label. The label comes from the location list the question is linked to; if the location is not there, exports use the label saved in the response. Responses already processed change only after the reporting data is rebuilt. #3898
 - **Synced count on the Sync page:** with "Upload records not submitted yet" on, the number now includes finished records too, not only the unfinished ones. #3791
