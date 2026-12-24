@@ -13,6 +13,8 @@ For groups on **Improved** sync. A person who registers with a Personal QR, or w
 Claim-by-field value, is trusted at once. Everyone else is trusted only after an admin presses
 **Confirm** on [Improved Devices](improved-devices.md).
 
+To open these tables from the editor, select the **?** beside **Registration** on the Sync Setup page.
+
 ### Closed group
 
 Only a Personal QR is trusted by default. Generic QR users cannot upload or download until an admin

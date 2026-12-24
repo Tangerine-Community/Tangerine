@@ -82,6 +82,12 @@ describe('editor help links reach a docs page', () => {
     expect(maps['help/' + id + '.md']).toBe(page)
   })
 
+  it('the Registration card on Sync Setup links to the upload and download tables', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'editor', 'src', 'app', 'groups', 'group-sync-setup', 'group-sync-setup.component.html'), 'utf8')
+    expect(html).toContain("<mat-card-title>{{'Registration'|translate}}<app-help-link help=\"registration\"></app-help-link></mat-card-title>")
+    expect(maps['help/registration.md']).toBe('editor/getting-started-editor/sync-configuration.md#who-can-upload-and-download')
+  })
+
   it('the Help page links to the editor guides, not the old FAQ site', () => {
     const html = fs.readFileSync(path.join(ROOT, 'editor', 'src', 'app', 'support', 'support.component.html'), 'utf8')
     expect(html).toContain('href="https://docs.tangerinecentral.org/editor/"')
