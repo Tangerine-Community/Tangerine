@@ -30,7 +30,11 @@ Where personal data is transferred internationally, including through remote tec
 
 Data retention, export, return and deletion are governed by applicable subscriber terms and conditions, project agreements, DPAs and legal requirements. Clients should export required data before their service ends. Written requests for return or deletion of hosted data may be submitted to Tangerine Central. Limited information may be retained where permitted or required for compliance purposes. Backup copies may follow separate retention and expiration processes, consistent with applicable obligations. 
 
+Upon termination or expiration of a hosted service agreement, clients may request the return or export of their hosted data. Tangerine Central will delete remaining hosted client data following the applicable data retrieval period, unless continued retention is required by law or otherwise agreed in writing. Residual backup copies will expire in accordance with applicable backup retention schedules. Data retrieval and deletion timeframes will be communicated to clients as part of their service arrangements.
+
 ## Responsible data collection and child safeguarding 
+
+Tangerine is primarily operated by authorized educators, assessors, researchers, enumerators, administrators and other professionals. Depending on the deployment, Tangerine may be used to collect and process personal data relating to learners, including children and minors, even where those individuals do not directly operate the software. The data protection commitments described on this page apply to such data when processed by Tangerine Central.
 
 Organizations using Tangerine are responsible for designing data collection activities that comply with applicable laws, ethical requirements and project protocols. This includes establishing a lawful basis for processing, obtaining necessary permissions and consent, and providing appropriate privacy information to participants. Tangerine can help document consent, but a consent field alone does not establish that consent is legally valid. Tangerine Central remains responsible for the legal and contractual obligations applicable to its own processing. 
 
@@ -42,6 +46,18 @@ Security depends on both the platform and how it is used. Organizations using Ta
 
 ## Questions, requests and security concerns 
 
-For questions about hosting safeguards, data processing agreements, data access or deletion, or to report a suspected security or privacy incident, contact support@tangerinecentral.org. Please do not include sensitive participant information in your initial message. Tangerine Central will handle incident notifications in accordance with applicable legal and contractual requirements. Formal contractual notices should follow the notice provisions of the applicable agreement. 
+For questions about hosting safeguards, data processing agreements, data access or deletion, or to report a suspected security or privacy incident, contact support@tangerinecentral.org. Please do not include sensitive participant information in your initial message.
+
+In the event that Tangerine Central becomes aware of a personal data breach affecting client data, including personal data relating to children and minors, within systems managed by Tangerine Central, we will notify affected clients without undue delay and in accordance with applicable legal and contractual requirements. Tangerine Central will take reasonable measures to investigate, contain and mitigate the breach, provide affected clients with available information regarding the incident, and cooperate with clients in fulfilling their regulatory reporting and notification obligations. Where legally required, Tangerine Central will notify relevant authorities and affected individuals.
+
+Formal contractual notices should follow the notice provisions of the applicable agreement. 
+
+## Governing law
+
+Tangerine Central’s standard Subscription and Fixed Price Agreement Terms and Conditions are governed by the laws of the State of North Carolina, United States of America. Dispute resolution procedures are set out in the applicable agreement.
 
 This page describes our approach to platform security and responsible data use. It does not replace or amend applicable subscriber terms and conditions, project agreements or DPAs. Information collected through our corporate website is addressed separately in our website Privacy Statement (www.tangerinecentral.org/privacy).
+
+See here for our [full Terms and Conditions](https://static1.squarespace.com/static/6514416d40a14750441d84ed/t/6a38df5016bc90231765e950/1782112080638/TangerineCentral_TermsConditions_v18Oct25.pdf).
+
+Last updated: December 28, 2026
