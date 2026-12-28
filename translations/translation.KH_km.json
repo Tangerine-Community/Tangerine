@@ -718,6 +718,7 @@
   "Recording": "ការថត",
   "Unable to access the microphone": "មិនអាចចូលប្រើមីក្រូហ្វូនបានទេ",
   "The recording failed. Please record again.": "ការថតបានបរាជ័យ។ សូមថតម្តងទៀត។",
+  "The recording cannot be played on this device.": "មិនអាចចាក់ការថតនេះនៅលើឧបករណ៍នេះបានទេ។",
   "capture": "ថត",
   "Saving...": "កំពុងរក្សាទុក...",
   "Record": "ថត",

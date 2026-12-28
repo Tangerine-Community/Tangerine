@@ -718,6 +718,7 @@
   "Recording": "በመቅዳት ላይ",
   "Unable to access the microphone": "ማይክሮፎኑን መድረስ አልተቻለም",
   "The recording failed. Please record again.": "ቀረጻው አልተሳካም። እባክዎ እንደገና ይቅረጹ።",
+  "The recording cannot be played on this device.": "ቀረጻው በዚህ መሣሪያ ላይ ሊጫወት አይችልም።",
   "capture": "ቅረጽ",
   "Saving...": "በማስቀመጥ ላይ...",
   "Record": "ቅረጽ",

@@ -718,6 +718,7 @@
   "Recording": "रिकॉर्डिंग",
   "Unable to access the microphone": "माइक्रोफ़ोन तक पहुँच नहीं हो सकी",
   "The recording failed. Please record again.": "रिकॉर्डिंग असफल रही। कृपया दोबारा रिकॉर्ड करें।",
+  "The recording cannot be played on this device.": "इस डिवाइस पर रिकॉर्डिंग नहीं चलाई जा सकती।",
   "capture": "कैप्चर",
   "Saving...": "सहेजा जा रहा है...",
   "Record": "रिकॉर्ड",

@@ -718,6 +718,7 @@
   "Recording": "အသံသွင်းနေသည်",
   "Unable to access the microphone": "မိုက်ခရိုဖုန်းကို အသုံးမပြုနိုင်ပါ",
   "The recording failed. Please record again.": "အသံသွင်းမှု မအောင်မြင်ပါ။ ထပ်မံအသံသွင်းပါ။",
+  "The recording cannot be played on this device.": "ဤစက်ပေါ်တွင် အသံသွင်းချက်ကို ဖွင့်၍မရပါ။",
   "capture": "ဖမ်းယူရန်",
   "Saving...": "သိမ်းဆည်းနေသည်...",
   "Record": "အသံသွင်းပါ",

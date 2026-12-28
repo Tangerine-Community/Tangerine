@@ -120,6 +120,32 @@ export class TangyFormsPlayerComponent implements OnInit {
     await run(w => w.write(blob))
   }
 
+  /**
+   * The recording saved on this device for one question, from the media folder (APK) or the media queue (PWA).
+   * @returns the file, or null when it is not on this device (any more)
+   */
+  private async savedRecording(input: any): Promise<Blob | null> {
+    const filename = mediaBaseName(input.name, this.response._id) + recordingExtension(input.tagName)
+    try {
+      if (!this.window.isCordovaApp) return await this.mediaQueueService.getBlob(filename)
+      await (this.mediaFileWrites.get(filename) || Promise.resolve())
+      const fileEntry: any = await new Promise((resolve, reject) =>
+        this.mediaFilesDirEntry.getFile(filename, {create: false}, resolve, reject))
+      const file: any = await new Promise((resolve, reject) => fileEntry.file(resolve, reject))
+      const data: ArrayBuffer = await new Promise((resolve, reject) => {
+        const zoned: any = new FileReader()
+        const reader = zoned['__zone_symbol__originalInstance'] || zoned
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = () => reject(reader.error)
+        reader.readAsArrayBuffer(file)
+      })
+      return new Blob([data], { type: input.tagName === 'TANGY-VIDEO-CAPTURE' ? 'video/webm' : 'audio/webm' })
+    } catch (e) {
+      console.log(`No saved recording for ${filename}`, e)
+      return null
+    }
+  }
+
   async ngOnInit() {
     this.appConfig = await this.appConfigService.getAppConfig();
     const groupId = this.appConfig.groupId
@@ -251,6 +277,9 @@ export class TangyFormsPlayerComponent implements OnInit {
       // Drive the bottom progress bar; updates on every state change (incl. section nav).
       this.updateFormProgress(formEl.store.getState())
       formEl.addEventListener('TANGY_FORM_UPDATE', _ => this.updateFormProgress(_.target.store.getState()))
+      // A question asks for its saved recording to play it again, for example after an app restart.
+      formEl.addEventListener('TANGY_MEDIA_REQUEST', (event: any) =>
+        event.detail.provide(this.savedRecording(this.mediaEventInput(event))))
       // Listen up, save in the db.
       if (!this.skipSaving) {
         await this.variableService.set('incomplete-response-id', this.response._id);

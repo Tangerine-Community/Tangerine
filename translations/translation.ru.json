@@ -718,6 +718,7 @@
   "Recording": "Запись",
   "Unable to access the microphone": "Не удалось получить доступ к микрофону",
   "The recording failed. Please record again.": "Запись не удалась. Пожалуйста, запишите снова.",
+  "The recording cannot be played on this device.": "Запись нельзя воспроизвести на этом устройстве.",
   "capture": "захват",
   "Saving...": "Сохранение...",
   "Record": "Записать",

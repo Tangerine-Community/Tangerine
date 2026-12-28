@@ -718,6 +718,7 @@
   "Recording": "در حال ضبط",
   "Unable to access the microphone": "دسترسی به مایکروفون ممکن نیست",
   "The recording failed. Please record again.": "ضبط ناموفق بود. لطفاً دوباره ضبط کنید.",
+  "The recording cannot be played on this device.": "ضبط در این دستگاه قابل پخش نیست.",
   "capture": "ضبط",
   "Saving...": "در حال ذخیره...",
   "Record": "ضبط",

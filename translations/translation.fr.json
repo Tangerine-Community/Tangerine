@@ -715,6 +715,7 @@
   "Recording": "Enregistrement en cours",
   "Unable to access the microphone": "Impossible d'accéder au micro",
   "The recording failed. Please record again.": "L'enregistrement a échoué. Veuillez enregistrer à nouveau.",
+  "The recording cannot be played on this device.": "L'enregistrement ne peut pas être lu sur cet appareil.",
   "capture": "capturer",
   "Saving...": "Sauvegarde...",
   "Record": "Enregistrer",
