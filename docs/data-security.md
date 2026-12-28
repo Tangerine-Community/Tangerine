@@ -58,4 +58,6 @@ Tangerine Central’s standard Subscription and Fixed Price Agreement Terms and 
 
 This page describes our approach to platform security and responsible data use. It does not replace or amend applicable subscriber terms and conditions, project agreements or DPAs. Information collected through our corporate website is addressed separately in our website Privacy Statement (www.tangerinecentral.org/privacy).
 
+See here for our [full Terms and Conditions](https://static1.squarespace.com/static/6514416d40a14750441d84ed/t/6a38df5016bc90231765e950/1782112080638/TangerineCentral_TermsConditions_v18Oct25.pdf).
+
 Last updated: December 28, 2026
