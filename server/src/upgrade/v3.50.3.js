@@ -8,6 +8,7 @@ const path = require('path')
 const { grantToRoles, modulePermissionsOf } = require('../modules/module-permissions.js')
 const { readRegistry, effectiveModuleIds, siteModuleIds } = require('../modules/module-registry.js')
 const { isDeletedGroupError } = require('../util/deleted-group.js')
+const { eachGroupRetryTimeouts } = require('../util/each-group-retry-timeouts.js')
 
 const PERMISSION = 'can_access_download_csv'
 
@@ -239,25 +240,22 @@ async function installRosterGuardOnGroups ({ groupIds } = {}) {
 
 /**
  * Move every group's profile-only `registrationToken` into the server-only trust store (the claim path no
- * longer reads the field). Idempotent; one failing group is counted and the rest proceed.
+ * longer reads the field). Idempotent; a group that times out is tried again, one that fails is counted.
  */
 async function backfillLegacyTokensOnGroups ({ groupIds } = {}) {
   const { backfillLegacyTokens } = require('../routes/device-credential-issue.js')
   const ids = groupIds || await require('../groups-list.js')()
-  const result = { groups: 0, migrated: 0, failed: 0 }
-  for (const id of ids) {
-    result.groups++
-    try {
-      const { migrated, failed } = await backfillLegacyTokens(id)
-      result.migrated += migrated
-      result.failed += failed
-      if (migrated) { console.log(`legacy tokens migrated into the store: ${id} (${migrated})`) }
-    } catch (e) {
-      if (await isDeletedGroupError(id, e)) { console.log(`skipped ${id}: the group was deleted, only its folder is left`); continue }
-      result.failed++
-      console.log(`FAIL legacy token backfill ${id}: ${e.message || e}`)
-    }
-  }
+  const result = { groups: ids.length, migrated: 0, failed: 0 }
+  await eachGroupRetryTimeouts(ids, async id => {
+    const { migrated, failed } = await backfillLegacyTokens(id)
+    result.migrated += migrated
+    result.failed += failed
+    if (migrated) { console.log(`legacy tokens migrated into the store: ${id} (${migrated})`) }
+  }, async (id, e) => {
+    if (await isDeletedGroupError(id, e)) { console.log(`skipped ${id}: the group was deleted, only its folder is left`); return }
+    result.failed++
+    console.log(`FAIL legacy token backfill ${id}: ${e.message || e}`)
+  })
   return result
 }
 
