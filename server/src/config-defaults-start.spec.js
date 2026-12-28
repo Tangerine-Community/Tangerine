@@ -51,6 +51,11 @@ const startSh = read('start.sh')
 const passed = new Set([...startSh.matchAll(/--env \\"(T_[A-Z0-9_]+)=\$\1\\"/g)].map(m => m[1]))
 
 describe('config.defaults.sh and start.sh', () => {
+  it('start.sh lets CouchDB open 65536 files', () => {
+    const couchdbRun = startSh.split('CMD="docker run').find(part => part.includes('couchdb:3'))
+    expect(couchdbRun).toMatch(/^\s+--ulimit nofile=65536:65536 \\$/m)
+  })
+
   it('start.sh passes every setting the server reads and config.defaults.sh sets', () => {
     const missing = [...setInDefaults]
       .filter(v => readByServer.has(v) && !passed.has(v) && !PENDING_OWNER_DECISION.includes(v))

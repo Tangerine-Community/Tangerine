@@ -11,29 +11,33 @@
  *   service answers, and the walk carries on from that step; views already warmed are not queried
  *   again. A 404 (database or design doc deleted meanwhile) is skipped, not retried forever.
  * - A 500 whose error is `timeout` is asked again too: CouchDB goes on building that index.
+ * - Any other 500 is asked 3 times in all, then skipped and named in the result.
  * - The endpoint carries the admin credentials, so log lines name paths, never the endpoint.
  */
 const axios = require('axios')
 
+const MAX_500_TRIES = 3
 const BUSY = ['indexer', 'view_compaction', 'database_compaction', 'search_indexer']
 const defaultSleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
 /**
  * Makes a GET that retries while CouchDB is unreachable (no answer, or 502/503/504 from a proxy) or answers
- * 500 `timeout`; any other HTTP error (404, 500 from a broken map function) is logged and answered as null.
- * @param {object} options - `target` endpoint, plus optional `get`, `sleep`, `log`, `pollMs`.
+ * 500 `timeout`. Any other 500 is tried 3 times; after that, and for any other HTTP error, it logs and answers null.
+ * @param {object} options - `target` endpoint, plus optional `get`, `sleep`, `log`, `pollMs`, `onSkip(path, status)`.
  * @returns {function(string): Promise<object|null>}
  */
-function createFetch ({ target, get = axios.get, sleep = defaultSleep, log = console.log, pollMs = 5000 }) {
+function createFetch ({ target, get = axios.get, sleep = defaultSleep, log = console.log, pollMs = 5000, onSkip = () => {} }) {
   const base = String(target).replace(/\/+$/, '')
   return async (path) => {
-    for (;;) {
+    for (let tries500 = 0; ;) {
       try {
         return (await get(base + path)).data
       } catch (error) {
         const status = error.response && error.response.status
         const building = status === 500 && error.response.data && error.response.data.error === 'timeout'
-        if (status && !building && ![502, 503, 504].includes(status)) { log(`prewarm: ${path} answered ${status}, skipped`); return null }
+        if (status === 500 && !building) { tries500++ }
+        const retry = !status || building || [502, 503, 504].includes(status) || (status === 500 && tries500 < MAX_500_TRIES)
+        if (!retry) { log(`prewarm: ${path} answered ${status}, skipped`); onSkip(path, status); return null }
         log(`prewarm: ${path} failed (${error.message}); retrying in ${pollMs / 1000} s`)
         await sleep(pollMs)
       }
@@ -56,10 +60,12 @@ async function buildView (options, db, view) {
 /**
  * Builds every view of every database, one at a time.
  * @param {object} options - See `createFetch`, plus optional `onlyDatabase`, a filter on the database name.
+ * @returns {Promise<string[]>} The paths it skipped, without those that answered 404.
  */
 async function prewarmViews (options) {
   const { sleep = defaultSleep, log = console.log, pollMs = 5000, onlyDatabase = () => true } = options
-  const fetch = createFetch(options)
+  const skipped = []
+  const fetch = createFetch({ ...options, onSkip: (path, status) => { if (status !== 404) skipped.push(path) } })
 
   const waitUntilIdle = async () => {
     for (;;) {
@@ -83,6 +89,7 @@ async function prewarmViews (options) {
       }
     }
   }
+  return skipped
 }
 
 module.exports = prewarmViews

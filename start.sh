@@ -163,6 +163,7 @@ fi
 
 CMD="docker run -d \
    --restart on-failure \
+   --ulimit nofile=65536:65536 \
    -e COUCHDB_USER=\"$T_COUCHDB_USER_ADMIN_NAME\" \
    -e COUCHDB_PASSWORD=\"$T_COUCHDB_USER_ADMIN_PASS\" \
    $T_COUCHDB_PORT_MAPPING \
