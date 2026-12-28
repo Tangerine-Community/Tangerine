@@ -4,16 +4,20 @@
 
 __Server upgrade instructions__
 
-Follow the v3.50.3 steps below, with one change. In step 2, push the views to the groups in use first, then to the rest:
+Follow the v3.50.3 steps below.
 
-1. **Limit CouchDB first**, or a server with large groups can run out of memory. On the host, in the Tangerine folder:
+**Most sites:** no change. Run step 2 as written there.
+
+**Large sites only** (for example 100 groups or more, or groups with very many records): upgrade in a quiet period, and replace step 2 with these steps:
+
+1. **Limit CouchDB first**, or the server can run out of memory. On the host, in the Tangerine folder:
 
    ```
-   printf '[query_server_config]\nos_process_limit = 5\n' | sudo tee data/couchdb/local.d/os-process-limit.ini
+   printf '[query_server_config]\nos_process_limit = 15\n' | sudo tee data/couchdb/local.d/os-process-limit.ini
    docker restart couchdb
    ```
 
-   Start low; 5 is an estimate, not a tested value. In a test with 180 groups and 13 GB of memory, 25 was too high: CouchDB ran out of memory. This limit is only for the upgrade; step 4 removes it.
+   15 is between the two values we tested with 13 GB of memory for CouchDB: 5 was too slow, and more upgrade scripts timed out; with 25, CouchDB ran out of memory. This limit is only for the upgrade; step 5 removes it.
 
 2. The groups with a record in the last 30 days:
 
@@ -27,14 +31,16 @@ Follow the v3.50.3 steps below, with one change. In step 2, push the views to th
    docker exec -it tangerine push-all-groups-views
    ```
 
-4. **Remove the limit** when step 3 has finished and no group needs another run. On the host, in the Tangerine folder:
+4. If the log named a failed upgrade script because of a CouchDB timeout, run that script again now, with the command in step 1 of v3.50.3.
+
+5. **Remove the limit** when step 3 has finished and no group or script needs another run. On the host, in the Tangerine folder:
 
    ```
    sudo rm data/couchdb/local.d/os-process-limit.ini
    docker restart couchdb
    ```
 
-   Otherwise CouchDB stays limited to 5 processes. Restart it at a quiet time: syncing stops for a moment.
+   Otherwise CouchDB stays limited to 15 processes. Restart it at a quiet time: syncing stops for a moment.
 
 A group is ready when its line starts with `ok`. If the command stops or a line starts with `FAIL`, run it again: views already written are not written again. A group still waiting works, but registration and some lists are slower there.
 
