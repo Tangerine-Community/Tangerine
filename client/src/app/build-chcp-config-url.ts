@@ -11,3 +11,8 @@ export function resolveBuildChannel(raw: string | null | undefined): string {
   const trimmed = (raw || '').trim()
   return trimmed || 'prod'
 }
+
+// Set the address the update plugin polls. The plugin keeps it until the app closes.
+export function setChcpConfigUrl(chcp: any, configUrl: string, callback: (error: any) => void): void {
+  chcp.configure({ 'config-file': configUrl }, callback)
+}

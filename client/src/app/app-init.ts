@@ -1,7 +1,7 @@
 import { Injectable }  from '@angular/core';
 import { EncryptionPlugin } from './shared/_classes/app-config.class';
 import { connectToCryptoPouchDb, connectToPouchDb, connectToSqlCipherDb, DB } from './shared/_factories/db.factory';
-import { buildChcpConfigUrl, resolveBuildChannel } from './build-chcp-config-url';
+import { buildChcpConfigUrl, resolveBuildChannel, setChcpConfigUrl } from './build-chcp-config-url';
 const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true), milliseconds))
 
 function getAppConfig() {
@@ -36,7 +36,7 @@ function getAsset(url): Promise<string> {
 }
 
 // APK only: point the CHCP update channel at the same server app-config uses for sync.
-// It binds on the next launch, so re-assert it on every deviceready.
+// The plugin keeps it only until the app closes, so it is set on every deviceready.
 // Channel (qa/prod) comes from the release's build asset; group and serverUrl from app-config.
 async function configureChcpUpdateChannel(appConfig) {
   try {
@@ -54,10 +54,10 @@ async function configureChcpUpdateChannel(appConfig) {
       // guess only mis-points the poll URL; the next correct release corrects it.
     }
     const configUrl = buildChcpConfigUrl(serverUrl, channel, groupId)
-    chcp.configure({ config_url: configUrl }, (error) => {
+    setChcpConfigUrl(chcp, configUrl, (error) => {
       console.log(error
         ? 'chcp.configure failed: ' + JSON.stringify(error)
-        : 'chcp.configure set config_url=' + configUrl + ' (takes effect next launch)')
+        : 'chcp.configure set config-file=' + configUrl)
     })
   } catch (e) {
     console.log('chcp.configure wiring error: ' + e)

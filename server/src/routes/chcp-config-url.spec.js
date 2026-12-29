@@ -2,7 +2,7 @@
  * buildChcpConfigUrl (client/src/app/build-chcp-config-url.ts): the CHCP poll URL from serverUrl,
  * groupId and channel. Covers URL shape and trailing-slash normalisation only; the plugin is APK-only.
  */
-const { buildChcpConfigUrl, resolveBuildChannel } = require('../../../client/src/app/build-chcp-config-url.ts')
+const { buildChcpConfigUrl, resolveBuildChannel, setChcpConfigUrl } = require('../../../client/src/app/build-chcp-config-url.ts')
 
 const GROUP = 'group-a3a2a054-ff74-4d4c-83c4-11f5d09be847'
 
@@ -66,5 +66,27 @@ describe('channel + URL together (the prod-instead-of-qa regression)', () => {
   it('a missing/failed channel read falls the URL back to prod', () => {
     const url = buildChcpConfigUrl('https://sef.tangerinecentral.org/', resolveBuildChannel(null), GROUP)
     expect(url).toContain('/releases/prod/')
+  })
+})
+
+describe('setChcpConfigUrl', () => {
+  // Same rule as the plugin's ChcpXmlConfig.mergeOptionsFromJs: only the 'config-file' option sets the address.
+  function fakePlugin(builtInUrl) {
+    return {
+      url: builtInUrl,
+      configure(options, callback) {
+        if (options['config-file']) this.url = options['config-file']
+        callback(null)
+      }
+    }
+  }
+
+  it('moves the plugin from the address built into the APK to the given one', () => {
+    const plugin = fakePlugin(buildChcpConfigUrl('https://old.example.org/', 'prod', GROUP))
+    const newUrl = buildChcpConfigUrl('https://new.example.org/', 'prod', GROUP)
+    const callback = jest.fn()
+    setChcpConfigUrl(plugin, newUrl, callback)
+    expect(plugin.url).toBe(newUrl)
+    expect(callback).toHaveBeenCalledWith(null)
   })
 })
