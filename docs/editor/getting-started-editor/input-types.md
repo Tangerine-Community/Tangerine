@@ -17,7 +17,7 @@ Press **Insert Here** inside a section to open **Add Elements**. It lists every 
 
 Every question type below is described the same way:
 
-- **Settings** - the fields it has besides the common settings.
+- **Settings** - each field on the question's form, what it does and an example. Skip logic, validation and style settings work the same for every question: see [Common settings](#common-settings).
 - **On the tablet** - what the respondent sees and does.
 - **In the data** - what is saved and which CSV columns it gets.
 
@@ -29,29 +29,39 @@ Most question types share these fields:
 
 <img src="../media/inputVar.png" width="570">
 
-- **Variable name** - must be unique in the form. It names the question's CSV column. Use lowercase letters, numbers and underscores only (for example `age`).
-- **Label** - the question shown to the respondent (for example "How old are you?").
-- **Question number** - shown before the label, which moves the question to the right.
-- **Hint Text** - help shown under the label (for example "Enter the child's age or year of birth").
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Must be unique in the form. It names the question's CSV column. Use lowercase letters, numbers and underscores only | `age` |
+| **Label** | The question shown to the respondent | How old are you? |
+| **Question number** | Shown before the label, which moves the question to the right | `1` |
+| **Hint Text** | Help shown under the label | Enter the child's age or year of birth |
 
 Switches:
 
-- **Required** - the respondent must answer before moving on or finishing the form.
-- **Disabled** - the question shows, but its answer cannot be changed.
-- **Hidden** - the question does not show and cannot be answered.
-- **Is Identifier (PII/PHI)** - marks personal information, so it can be left out of the CSV export to share de-identified data.
+| Setting | What it does | Example |
+|---|---|---|
+| **Required** | The respondent must answer before moving on or finishing the form | On |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show and cannot be answered | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export to share de-identified data | On for a name or a phone number |
 
 The **Conditional Display** tab:
 
-- **Skip if** - the question is skipped when the condition is true.
-- **Show if** - the question shows only when the condition is true.
+| Setting | What it does | Example |
+|---|---|---|
+| **Skip if** | The question is skipped when the condition is true | `getValue('consent') == 'no'` |
+| **Show if** | The question shows only when the condition is true | `parseInt(getValue('age')) > 5` |
 
 See [skip logic examples](skip-logic.md).
 
 The **Validation** tab:
 
-- **Valid if** and **Error text** - the answer is accepted only when the condition is true; otherwise the error text shows.
-- **Warn if** and **Warning Text** - the warning shows once when the condition is true. Pressing **Next** again moves on.
+| Setting | What it does | Example |
+|---|---|---|
+| **Valid if** | The answer is accepted only when the condition is true | `input.value.length > 2` |
+| **Error text** | Shows when the answer is not accepted | Please enter the full name |
+| **Warn if** | A warning shows once when the condition is true. Pressing **Next** again moves on | `parseInt(input.value) > 18` |
+| **Warning Text** | The text of the warning | Please check the age |
 
 See [validation examples](validation.md).
 
@@ -69,8 +79,18 @@ The respondent types any text.
 
 **Settings**
 
-- **Inner Label** - grey text inside the empty box. Default: "Enter your response to above question here".
-- **Allowed pattern** (Validation tab) - the characters the respondent may type, as a regular expression. Any other character is ignored. For example, `[0-9.]` allows digits and a point. It does not check the whole answer; use **Valid if** for that. See [Decimals and codes](validation.md#decimals-and-codes).
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `full_name` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Full name |
+| **Hint Text** | Help shown under the label | Please enter the full name |
+| **Inner Label** | Grey text inside the empty box. Default: "Enter your response to above question here" | Tap here to type |
+| **Allowed pattern** | (Validation tab) The characters the respondent may type, as a regular expression. Any other character is ignored. For example, `[0-9.]` allows digits and a point. It does not check the whole answer; use **Valid if** for that. See [Decimals and codes](validation.md#decimals-and-codes) | `[a-zA-Z ]` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | On |
 
 **On the tablet** - the respondent taps the box and types.
 
@@ -84,8 +104,20 @@ The respondent types a number. Tablets open the number keyboard.
 
 **Settings**
 
-- **Inner Label** and **Allowed pattern** - as for Text.
-- **Minimum** and **Maximum** - the smallest and largest number accepted.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `age` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Age |
+| **Hint Text** | Help shown under the label | Please enter the student age |
+| **Inner Label** | Grey text inside the empty box | Tap here to type |
+| **Allowed pattern** | (Validation tab) The characters the respondent may type, as a regular expression | `[0-9]` |
+| **Minimum** | (Validation tab) The smallest number accepted | `5` |
+| **Maximum** | (Validation tab) The largest number accepted | `18` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 Only whole numbers are accepted. For a decimal, use a Text question: see [Decimals and codes](validation.md#decimals-and-codes).
 
@@ -101,7 +133,17 @@ The respondent types an email address.
 
 **Settings**
 
-- **Inner Label** - as for Text.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `email` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Email address |
+| **Hint Text** | Help shown under the label | Please check the address with the respondent |
+| **Inner Label** | Grey text inside the empty box | Tap here to type |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | On |
 
 **On the tablet** - an answer that is not an email address is not accepted.
 
@@ -115,8 +157,19 @@ The respondent types with large keys on the screen instead of the tablet keyboar
 
 **Settings**
 
-- **Keys** - the keys to show, separated by spaces (for example `a b c d e`).
-- **Prefix** and **Postfix** - text shown before and after the typed answer.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `dictation` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Type the word that you hear |
+| **Hint Text** | Help shown under the label | Use the keys below |
+| **Keys** | The keys to show, separated by spaces (for example `a b c d e`) | `a b c d e` |
+| **Prefix** | Text shown before the typed answer | `c` |
+| **Postfix** | Text shown after the typed answer | `t` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - each key adds its letter to the answer. The eraser key removes the last letter.
 
@@ -130,7 +183,18 @@ The respondent picks a date from a calendar.
 
 <img src="../media/input-date.png" width="570">
 
-**Settings** - only the common settings.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `visit_date` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Date of the visit |
+| **Hint Text** | Help shown under the label | Tap the calendar to pick a date |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap the box or the calendar icon to pick a date.
 
@@ -144,11 +208,26 @@ A date where the day, month or year may be unknown, such as a date of birth.
 
 **Settings**
 
-- **Show today button** - adds a **Today** button that fills in today's date.
-- **Allow unknown day**, **Allow unknown month**, **Allow unknown year** - adds an "Unknown" choice to that list.
-- **Disallow future date** - a date after today is not accepted.
-- **Missing date error text**, **Invalid date error text**, **Future date error text** - the messages shown for each problem.
-- **Minimum year** and **Maximum year** - the range of the year list.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `birth_date` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Date of birth |
+| **Hint Text** | Help shown under the label | Choose Unknown when the respondent does not know |
+| **Show today button** | Adds a **Today** button that fills in today's date | On |
+| **Allow unknown day** | Adds an "Unknown" choice to the day list | On |
+| **Allow unknown month** | Adds an "Unknown" choice to the month list | On |
+| **Allow unknown year** | Adds an "Unknown" choice to the year list | Off |
+| **Disallow future date** | A date after today is not accepted | On |
+| **Missing date error text** | The message when no date is given | Please enter a date |
+| **Invalid date error text** | The message when the date does not exist | This date does not exist |
+| **Future date error text** | The message when the date is after today | The date cannot be in the future |
+| **Minimum year** | The first year in the year list | `1950` |
+| **Maximum year** | The last year in the year list | `2026` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | On |
 
 **On the tablet** - the respondent picks the day, month and year from three lists. The round-arrow button clears them.
 
@@ -160,7 +239,28 @@ The same as Partial Date, using the Ethiopian calendar.
 
 <img src="../media/input-ethio-date.png" width="570">
 
-**Settings** - the same as Partial Date.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `birth_date_et` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Date of birth (Ethiopian calendar) |
+| **Hint Text** | Help shown under the label | Choose Unknown when the respondent does not know |
+| **Show today button** | Adds a **Today** button that fills in today's date | On |
+| **Allow unknown day** | Adds an "Unknown" choice to the day list | On |
+| **Allow unknown month** | Adds an "Unknown" choice to the month list | On |
+| **Allow unknown year** | Adds an "Unknown" choice to the year list | Off |
+| **Disallow future date** | A date after today is not accepted | On |
+| **Missing date error text** | The message when no date is given | Please enter a date |
+| **Invalid date error text** | The message when the date does not exist | This date does not exist |
+| **Future date error text** | The message when the date is after today | The date cannot be in the future |
+| **Minimum year** | The first year in the year list | `1940` |
+| **Maximum year** | The last year in the year list | `2019` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | On |
 
 **On the tablet** - the day, month and year lists follow the Ethiopian calendar.
 
@@ -172,7 +272,18 @@ The respondent picks a time.
 
 <img src="../media/input-time.png" width="570">
 
-**Settings** - only the common settings.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `start_time` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Time the lesson started |
+| **Hint Text** | Help shown under the label | Use the time on the clock in the classroom |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap the box to pick hours and minutes.
 
@@ -186,7 +297,18 @@ Records where the tablet is (latitude and longitude). Put a GPS question in its 
 
 <img src="../media/input-gps.png" width="570">
 
-**Settings** - only the common settings.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `gps` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | GPS Coordinates |
+| **Hint Text** | Help shown under the label | Please stay near a window to obtain accurate information |
+| **Required** | The respondent must answer before moving on | Off. A required GPS question can stop the user |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - the question shows the latitude, longitude and accuracy as soon as the tablet finds its position, and rates the accuracy (for example "Good").
 
@@ -200,11 +322,21 @@ Dropdowns for a place from the group's location list, such as county and school.
 
 **Settings**
 
-- **Location list** - which of the group's location lists to use.
-- **Show levels** - tick the levels to show (for example county and school).
-- **show meta-data** - shows the fields of the picked place.
-- **Metadata Labels** - a template with `${field}` placeholders for the fields of the picked place, for example `${label} (${id}) Lat: ${latitude}`. Leave it blank to list every field. Any other `${...}` expression shows nothing.
-- **Filter by locations in the user profile?** - lists only the places the user is assigned to.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `school_location` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Where is the school? |
+| **Hint Text** | Help shown under the label | Pick the region first |
+| **Location list** | Which of the group's location lists to use | Location List |
+| **Show levels** | Tick the levels to show (for example county and school) | Region, District, School |
+| **show meta-data** | Shows the fields of the picked place | On |
+| **Metadata Labels** | A template with `${field}` placeholders for the fields of the picked place, for example `${label} (${id}) Lat: ${latitude}`. Leave it blank to list every field. Any other `${...}` expression shows nothing | `Code: ${code}, students: ${students}` |
+| **Filter by locations in the user profile?** | Lists only the places the user is assigned to | Off |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet**
 
@@ -246,8 +378,22 @@ The respondent ticks one or more options.
 
 **Settings**
 
-- **Layout** and **Option pictures** - see above.
-- Per option: **Value**, **Label**, **Image** (a picture for the option) and **Mutually exclusive** (ticking it clears the other options, for example "None").
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `fruits` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Which fruits do you like? |
+| **Hint Text** | Help shown under the label | Tick all that apply |
+| **Layout** | **List** (one option on each line, the default), **Wrap** (options side by side), **Squares** (equal tiles) or **Fit** (all options on one row) | List |
+| **Option pictures** | **Picture beside the text** (default), **Picture above the text** or **Picture fills the tile** | Picture above the text |
+| **Per option: Value** | What is saved in the data. Must be different for each option | `apple` |
+| **Per option: Label** | The text the respondent sees | Apple |
+| **Per option: Image** | A picture for the option | A picture of an apple |
+| **Per option: Mutually exclusive** | Ticking this option clears the other options | On, for "I don't like fruit" |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap an option to tick or untick it.
 
@@ -261,8 +407,20 @@ The respondent picks one option.
 
 **Settings**
 
-- **Layout** - see above.
-- Per option: **Value**, **Label** and **Correct**. **Correct** works with the section's **Threshold**: with a threshold of 4, the section stops (hides the remaining questions) after 4 answers in a row that are not correct. Use it for EGMA tasks, for example.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `favorite_fruit` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Which fruit is your favorite? |
+| **Hint Text** | Help shown under the label | Choose one answer |
+| **Layout** | **List** (one option on each line, the default), **Wrap** (options side by side), **Squares** (equal tiles) or **Fit** (all options on one row) | List |
+| **Per option: Value** | What is saved in the data. Must be different for each option | `apple` |
+| **Per option: Label** | The text the respondent sees | Apple |
+| **Per option: Correct** | Marks the correct answer. It works with the section's **Threshold**: with a threshold of 4, the section stops (hides the remaining questions) after 4 answers in a row that are not correct. Use it for EGMA tasks, for example | On |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap an option to pick it. Picking another option replaces it.
 
@@ -276,9 +434,24 @@ The respondent picks one of several large tiles, which can have a picture and a 
 
 **Settings**
 
-- **Orientation** - **Columns** (default) or **Rows**.
-- **Layout** and **Option pictures** - see above.
-- Per option: **Value**, **Label**, **Correct**, **Image** and **Sound** (played when the tile is tapped).
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `favorite_fruit` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Which fruit is your favorite? |
+| **Hint Text** | Help shown under the label | Tap a picture |
+| **Orientation** | **Columns** (default) or **Rows** | Columns |
+| **Layout** | **List** (one option on each line, the default), **Wrap** (options side by side), **Squares** (equal tiles) or **Fit** (all options on one row) | List |
+| **Option pictures** | **Picture beside the text** (default), **Picture above the text** or **Picture fills the tile** | Picture above the text |
+| **Per option: Value** | What is saved in the data. Must be different for each option | `apple` |
+| **Per option: Label** | The text the respondent sees | Apple |
+| **Per option: Correct** | Marks the correct answer. It works with the section's **Threshold**: with a threshold of 4, the section stops (hides the remaining questions) after 4 answers in a row that are not correct. Use it for EGMA tasks, for example | On |
+| **Per option: Image** | A picture for the option | A picture of an apple |
+| **Per option: Sound** | A sound that plays when the tile is tapped | The word "apple" |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap a tile to pick it. The picked tile has a green border.
 
@@ -290,7 +463,20 @@ The respondent picks one option from a list. Use it when there are many options.
 
 <img src="../media/input-select.png" width="570">
 
-**Settings** - per option: **Value** and **Label**.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `grade` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | What grade is the student in? |
+| **Hint Text** | Help shown under the label | Tap the box to open the list |
+| **Per option: Value** | What is saved in the data. Must be different for each option | `grade_1` |
+| **Per option: Label** | The text the respondent sees | Grade 1 |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap the box to open the list, then tap an option.
 
@@ -304,8 +490,20 @@ The respondent taps the options in order of preference.
 
 **Settings**
 
-- Per option: **Value** and **Label**.
-- **At least** and **At most** (Validation tab) - see the table below.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `favorite_fruits` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Rank the fruits you like |
+| **Hint Text** | Help shown under the label | Tap your favorite first |
+| **Per option: Value** | What is saved in the data. Must be different for each option | `mango` |
+| **Per option: Label** | The text the respondent sees | Mango |
+| **At least** | (Validation tab) The fewest options to rank. See the table below | `3` |
+| **At most** | (Validation tab) The most options to rank. See the table below | `3` |
+| **Required** | The respondent must answer before moving on | On |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet**
 
@@ -344,7 +542,18 @@ A single checkbox. The label is the text beside the box.
 
 <img src="../media/input-checkbox.png" width="570">
 
-**Settings** - only the common settings.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `has_book` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | The child has a textbook |
+| **Hint Text** | Help shown under the label | Tick when you see the book |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap to tick or untick.
 
@@ -356,7 +565,18 @@ An on/off switch. The label is the text beside the switch.
 
 <img src="../media/input-toggle.png" width="570">
 
-**Settings** - only the common settings.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `school_open` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Is the school open today? |
+| **Hint Text** | Help shown under the label | Switch on when the school is open |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap to switch on or off.
 
@@ -378,8 +598,13 @@ Shows a picture. The respondent does not answer it.
 
 **Settings**
 
-- **Select Image File** - a picture from the group's assets.
-- **Width** - the width of the picture, in pixels.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `picture_1` |
+| **Select Image File** | A picture from the group's assets | `classroom.jpg` |
+| **Width** | The width of the picture, in pixels or as a percentage | `150` or `75%` |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - the picture shows in the section.
 
@@ -393,8 +618,18 @@ Takes a photo with the tablet's back camera.
 
 **Settings**
 
-- **Photo size** - how large the saved photo is, measured on its longest side. A larger photo is sharper but takes longer to sync. A new question is **Small**.
-- **Hide output** - hides the saved photo's data under the question.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `school_photo` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Take a photo of the school |
+| **Hint Text** | Help shown under the label | Stand in front of the main door |
+| **Photo size** | How large the saved photo is, measured on its longest side. A larger photo is sharper but takes longer to sync. A new question is **Small** | Small |
+| **Hide output** | Hides the saved photo's data under the question | On |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 | Photo size | Longest side | JPEG quality | Typical file |
 |---|---|---|---|
@@ -418,9 +653,19 @@ Records video with the tablet camera. It works on the APK, the PWA and in online
 
 **Settings**
 
-- **Front camera** - records with the camera on the screen side of the tablet. Off (the default) uses the back camera, which films away from the person holding the tablet. If the tablet has no camera on the chosen side, it uses any camera it has.
-- **Record Audio** - records sound with the video (32 kbps). Off records a silent video.
-- **Max length** - how long the video can be: 5, 15, 30 or 60 minutes. **Default** means 5 minutes. The max length sets the resolution and quality, so the file can never grow past the size in the table below.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `lesson_video` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Record the lesson |
+| **Hint Text** | Help shown under the label | Film from the back of the classroom |
+| **Front camera** | Records with the camera on the screen side of the tablet. Off (the default) uses the back camera, which films away from the person holding the tablet. If the tablet has no camera on the chosen side, it uses any camera it has | Off |
+| **Record Audio** | Records sound with the video (32 kbps). Off records a silent video | On |
+| **Max length** | How long the video can be: 5, 15, 30 or 60 minutes. **Default** means 5 minutes. The max length sets the resolution and quality, so the file can never grow past the size in the table below | 5 min |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 | Max length | Video quality | Largest file |
 |---|---|---|
@@ -445,8 +690,16 @@ Plays a sound file, such as instructions. The respondent does not answer it.
 
 **Settings**
 
-- **Audio source** - the sound file, from the group's assets.
-- **Show Audio Playback Controls?** - shows the play button, progress bar and volume. On by default.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `story_audio` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Listen to the story |
+| **Hint Text** | Help shown under the label | Tap play |
+| **Audio source** | The sound file, from the group's assets | `story.mp3` |
+| **Show Audio Playback Controls?** | Shows the play button, progress bar and volume. On by default | On |
+| **Hidden** | The question does not show | Off |
+| **Required, Disabled, Is Identifier (PII/PHI)** | Leave these off. The respondent does not answer this question | Off |
 
 **On the tablet** - tap play to listen.
 
@@ -460,15 +713,28 @@ Records the assessor or participant with the tablet microphone. Audio is recorde
 
 **Settings**
 
-- **Minimum Duration (seconds)** - the shortest recording accepted. A shorter one shows "Recording must be at least ... seconds long" and the form cannot move on. Leave it empty for no minimum.
-- **Max length** - how long the recording can be: 5, 15, 30 or 60 minutes. **Default** means 5 minutes, or 60 minutes with **Record in the background**. The max length sets the quality, so the file can never grow past the size in the table below.
-- **Record in the background** - records with no buttons. It never stops the assessor from moving on.
-    - It starts by itself when the section that holds the question first opens.
-    - It keeps recording across the sections that follow. It stops when the form is submitted or closed, or at the max length.
-    - Only one background recording runs at a time. When a later section starts its own background recording, the earlier one stops and is saved.
-    - Going back to an earlier section does not record it again.
-    - If a form is resumed, the recording continues in a new part (`_p2`, `_p3`, ...). The max length counts all parts together.
-    - A **Recording** badge shows while it records (see below).
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `reading_audio` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Record the child reading |
+| **Hint Text** | Help shown under the label | Tap Record before the child starts |
+| **Minimum Duration (seconds)** | The shortest recording accepted. A shorter one shows "Recording must be at least ... seconds long" and the form cannot move on. Leave it empty for no minimum | `10` |
+| **Max length** | How long the recording can be: 5, 15, 30 or 60 minutes. **Default** means 5 minutes, or 60 minutes with **Record in the background**. The max length sets the quality, so the file can never grow past the size in the table below | 5 min |
+| **Record in the background** | Records with no buttons. It never stops the assessor from moving on | Off |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
+
+**Record in the background**:
+
+- It starts by itself when the section that holds the question first opens.
+- It keeps recording across the sections that follow. It stops when the form is submitted or closed, or at the max length.
+- Only one background recording runs at a time. When a later section starts its own background recording, the earlier one stops and is saved.
+- Going back to an earlier section does not record it again.
+- If a form is resumed, the recording continues in a new part (`_p2`, `_p3`, ...). The max length counts all parts together.
+- A **Recording** badge shows while it records (see below).
 
 | Max length | Audio quality | Largest file |
 |---|---|---|
@@ -497,10 +763,20 @@ Sends the recording of an Audio Recording question on the same page to a speech-
 
 **Settings**
 
-- **NLP Model URL** - where the speech model is.
-- **Stimuli** - the text the respondent reads aloud.
-- **Language** - English or Swahili.
-- **Connected Audio Recording** - the Audio Recording question whose recording is analysed.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `reading_nlp` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Reading results |
+| **Hint Text** | Help shown under the label | Record the child first |
+| **NLP Model URL** | Where the speech model is | `https://nlp.example.org/transcribe` |
+| **Stimuli** | The text the respondent reads aloud | The cat sat on the mat. |
+| **Language** | English or Swahili | English |
+| **Connected Audio Recording** | The Audio Recording question whose recording is analysed | `reading_audio` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - the recorded audio can be played back, and the results show under it.
 
@@ -516,7 +792,12 @@ Shows headers, instructions or transition messages. The respondent does not answ
 
 **Settings**
 
-- **Template HTML** - the content, in HTML (for example `<br>` for a line break, `<b>text</b>` for bold text).
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `instructions` |
+| **Template HTML** | The content, in HTML (for example `<br>` for a line break, `<b>text</b>` for bold text) | `<b>Read to the child:</b>` |
+| **Hidden** | The question does not show | Off |
+| **Required, Disabled, Is Identifier (PII/PHI)** | Leave these off. The respondent does not answer this question | Off |
 
 The toolbar above the HTML box formats text without typing tags: select text and press Bold, Italic, Underline, Heading, Paragraph, Bullet list, Numbered list or Link, or press a button with nothing selected to insert an example. Image inserts an image tag for a file in the group's assets.
 
@@ -539,7 +820,12 @@ Like the HTML content container, but the content can include answers from the fo
 
 **Settings**
 
-- **Template HTML** - the content. The toolbar is the same as for the HTML content container, plus **Insert ${}**, which adds a placeholder.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `thank_you` |
+| **Template HTML** | The content. The toolbar is the same as for the HTML content container, plus **Insert ${}**, which adds a placeholder | `Thank you, ${getValue('child_name')}.` |
+| **Hidden** | The question does not show | Off |
+| **Required, Disabled, Is Identifier (PII/PHI)** | Leave these off. The respondent does not answer this question | Off |
 
 **On the tablet** - the content shows with the placeholders filled in.
 
@@ -553,9 +839,14 @@ Asks the same questions several times, when you don't know how many times are ne
 
 **Settings** (on the group's start band)
 
-- **Namespace** - the group's name in the data.
-- **Initial count** - how many copies show when the form opens. Default: 1.
-- **Max count** - the most copies the respondent can add. Leave it empty for no limit.
+| Setting | What it does | Example |
+|---|---|---|
+| **Namespace** | The group's name in the data | `member` |
+| **Initial count** | How many copies show when the form opens. Default: 1 | `1` |
+| **Max count** | The most copies the respondent can add. Leave it empty for no limit | `5` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The title of each card | Household member |
+| **Hint Text** | Help shown under the label | Add one card for each person |
 
 **On the tablet**
 
@@ -602,7 +893,18 @@ Collects a signature, for example for consent or for delivery of materials.
 
 <img src="../media/input-signature.png" width="570">
 
-**Settings** - only the common settings.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `signature` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Please sign here |
+| **Hint Text** | Help shown under the label | Sign with your finger inside the box |
+| **Required** | The respondent must answer before moving on | On |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | On |
 
 **On the tablet** - the person signs inside the box with a finger. **Accept** saves the signature. **Clear** wipes it to sign again.
 
@@ -616,8 +918,15 @@ Asks for consent. Answering **No** ends the form. Put a consent question in its 
 
 **Settings**
 
-- **Prompt** - the consent question.
-- **Display confirmation message if No?** - asks the assessor to confirm before the form ends.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `consent` |
+| **Prompt** | The consent question | Does the child consent to continue? |
+| **Display confirmation message if No?** | Asks the assessor to confirm before the form ends | On |
+| **Required** | The respondent must answer before moving on | On |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - **Yes, Continue** goes on with the form. **No, Stop** ends it.
 
@@ -631,7 +940,17 @@ Scans a QR code, a Data Matrix code or a barcode such as an ISBN number. Use it 
 
 **Settings**
 
-- **Hide output** - hides the scanned text under the question.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `student_id` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Scan the student card |
+| **Hint Text** | Help shown under the label | Hold the code in front of the camera |
+| **Hide output** | Hides the scanned text under the question | Off |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | On |
 
 **On the tablet** - **Scan** opens the camera. Hold the code in front of it; the scanned text shows in the box.
 
@@ -645,15 +964,31 @@ The Executive Function (EF Touch) question: the child taps pictures, with sounds
 
 **Settings**
 
-- **Open sound**, **Input sound**, **Transition sound** - sounds played when the question opens, on each tap, and when it moves on.
-- **Transition delay** and **Transition message** - the pause and message before moving on.
-- **Time limit**, **Warning time**, **Warning message** - how long the child has, and the warning shown before time runs out.
-- **Multi select** - how many pictures the child can pick.
-- **Go next on selection** and **Go next on time limit** - move on by itself after a pick or when time runs out.
-- **Required correct**, **Required all** - what counts as a complete answer.
-- **If incorrect selection, then highlight correct answers.** and **Incorrect message** - feedback after a wrong pick.
-- **Disable after selection** - a picture cannot be tapped again.
-- **Options markup** - the pictures, as `<option>` tags.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `memory_1` |
+| **Label** | The text the respondent sees | Tap the picture that you saw |
+| **Open sound** | The sound played when the question opens | `open.mp3` |
+| **Input sound** | The sound played on each tap | `tap.mp3` |
+| **Transition sound** | The sound played when the question moves on | `next.mp3` |
+| **Transition delay** | The pause before moving on, in milliseconds | `1000` |
+| **Transition message** | The message shown before moving on | Well done! |
+| **Time limit** | How long the child has, in milliseconds | `10000` |
+| **Warning time** | When the warning shows, in milliseconds after the question opens | `7000` |
+| **Warning message** | The text of the warning | Please choose a picture |
+| **Multi select** | How many pictures the child can pick | `2` |
+| **Go next on selection** | Moves on by itself after a pick | On |
+| **Go next on time limit** | Moves on by itself when time runs out | On |
+| **Required correct** | The answer counts as complete only when it is correct | Off |
+| **Required all** | The answer counts as complete only when the child has picked the number of pictures set in Multi select | Off |
+| **If incorrect selection, then highlight correct answers.** | Shows the correct answers after a wrong pick | Off |
+| **Incorrect message** | The message shown after a wrong pick | Try again |
+| **Disable after selection** | A picture cannot be tapped again | Off |
+| **Options markup** | The pictures, as `<option>` tags | See the practice form below |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - the child taps a picture to pick it.
 
@@ -667,10 +1002,20 @@ Audio computer-assisted self-interview. The assessor hands the tablet to the par
 
 **Settings**
 
-- **Path to audio file that plays when the page loads** - the question's sound.
-- **Path to images** - the answer pictures, separated by commas.
-- **Path to each audio file** - the sound for each picture, in the same order.
-- **Transition sound** - played when the question moves on.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `feeling` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | How do you feel today? |
+| **Hint Text** | Help shown under the label | Tap a picture to answer |
+| **Path to audio file that plays when the page loads** | The question's sound | `./assets/question1.mp3` |
+| **Path to images** | The answer pictures, separated by commas | `./assets/happy.png,./assets/sad.png` |
+| **Path to each audio file** | The sound for each picture, in the same order | `./assets/happy.mp3,./assets/sad.mp3` |
+| **Transition sound** | Played when the question moves on | `./assets/next.mp3` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - the question's sound plays when the page opens; **Replay** plays it again. Tapping a picture plays its sound and picks it.
 
@@ -684,14 +1029,23 @@ A grid of items (letters, words or sums) read against a timer, as in EGRA and EG
 
 **Settings**
 
-- **Number of columns** - fewer columns for longer items, such as words or sums.
-- **Duration in seconds** - the time allowed, for example 60.
-- **Capture Item at** - the second at which to record the item the child had reached (must be less than the duration).
-- **Auto Stop** - stops the grid after this many incorrect items in a row. With **Auto Stop Mode** set to **First X items** (default), only the first items count: with 10, a child who gets the first 10 items wrong stops, but a child who gets 4 right and then 10 wrong does not. **Apply to any consecutive items** counts any run of incorrect items.
-- **Show text labels on the control buttons** - adds words under the button icons.
-- **Mark entire rows** - adds a button to mark a whole row incorrect, for example when the child skipped a row.
-- **Button font size (optional)** - the size of the item text.
-- **Options** - the items, separated by spaces. Remove extra spaces.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `letter_sounds` |
+| **Number of columns** | Fewer columns for longer items, such as words or sums | `5` |
+| **Hint Text** | Help shown with the grid | Tap the letters that the child reads incorrectly |
+| **Duration in seconds** | The time allowed, for example 60 | `60` |
+| **Capture Item at** | The second at which to record the item the child had reached (must be less than the duration) | `30` |
+| **Auto Stop** | Stops the grid after this many incorrect items in a row | `10` |
+| **Auto Stop Mode** | **First X items** (default) counts only the first items: with 10, a child who gets the first 10 items wrong stops, but a child who gets 4 right and then 10 wrong does not. **Apply to any consecutive items** counts any run of incorrect items | First X items |
+| **Show text labels on the control buttons** | Adds words under the button icons | On |
+| **Mark entire rows** | Adds a button to mark a whole row incorrect, for example when the child skipped a row | Off |
+| **Button font size (optional)** | The size of the item text. The default is 0.7 | `0.7` |
+| **Options** | The items, separated by spaces. Remove extra spaces | `a b c d e` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet**
 
@@ -707,7 +1061,23 @@ The same as the Timed Grid, without a timer.
 
 <img src="../media/input-untimed.png" width="570">
 
-**Settings** - the same as the Timed Grid, without **Duration** and **Capture Item at**.
+**Settings**
+
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `oral_counting` |
+| **Number of columns** | Fewer columns for longer items, such as words or sums | `5` |
+| **Hint Text** | Help shown with the grid | Tap the numbers that the child says incorrectly |
+| **Auto Stop** | Stops the grid after this many incorrect items in a row | `10` |
+| **Auto Stop Mode** | **First X items** (default) counts only the first items: with 10, a child who gets the first 10 items wrong stops, but a child who gets 4 right and then 10 wrong does not. **Apply to any consecutive items** counts any run of incorrect items | First X items |
+| **Show text labels on the control buttons** | Adds words under the button icons | On |
+| **Mark entire rows** | Adds a button to mark a whole row incorrect, for example when the child skipped a row | Off |
+| **Button font size (optional)** | The size of the item text. The default is 0.7 | `0.7` |
+| **Options** | The items, separated by spaces. Remove extra spaces | `1 2 3 4 5` |
+| **Required** | The respondent must answer before moving on | Off |
+| **Disabled** | The question shows, but its answer cannot be changed | Off |
+| **Hidden** | The question does not show | Off |
+| **Is Identifier (PII/PHI)** | Marks personal information, so it can be left out of the CSV export | Off |
 
 **On the tablet** - tap items to mark them incorrect. Then press the last-attempted button and tap the last item the child attempted.
 
@@ -721,9 +1091,14 @@ A checkpoint that blocks **Next** until form logic marks it as passed, for examp
 
 **Settings**
 
-- **In progress message** - shown while the gate is closed. Default: "Working...".
-- **Success message** - shown once it is passed. Default: "Done."
-- **Invisible** - hides the gate; it still blocks **Next**.
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `server_check` |
+| **In progress message** | Shown while the gate is closed. Default: "Working..." | Checking... |
+| **Success message** | Shown once it is passed. Default: "Done." | Done. |
+| **Invisible** | Hides the gate; it still blocks **Next** | Off |
+| **Hidden** | The question does not show | Off |
+| **Required, Disabled, Is Identifier (PII/PHI)** | Leave these off. The respondent does not answer this question | Off |
 
 **On the tablet** - an empty box with the in-progress message, which becomes a tick with the success message once the gate is passed.
 
@@ -737,8 +1112,21 @@ A character or picture that plays a spoken prompt, usually to read questions alo
 
 **Settings**
 
-- **Which side should the prompt box appear on?** - left or right.
-- Per option: **Value**, **Label**, **Image**, **Sound**, **Play on Open** (plays when the section opens) and **Prompt For** (a Radio Blocks question whose options it reads out).
+| Setting | What it does | Example |
+|---|---|---|
+| **Variable name** | Names the CSV column. Must be unique in the form | `helper` |
+| **Question number** | Shows before the label | `1` |
+| **Label** | The text the respondent sees | Listen |
+| **Hint Text** | Help shown under the label | Tap the picture to listen |
+| **Which side should the prompt box appear on?** | Left or right | Left |
+| **Per option: Value** | What is saved in the data. Must be different for each option | `prompt_1` |
+| **Per option: Label** | The text the respondent sees | Listen to the question |
+| **Per option: Image** | The character or picture to show | A picture of a teacher |
+| **Per option: Sound** | The sound that plays | The question, read aloud |
+| **Per option: Play on Open** | Plays the sound when the section opens | On |
+| **Per option: Prompt For** | The Radio Blocks question whose options it reads out | `favorite_fruit` |
+| **Hidden** | The question does not show | Off |
+| **Required, Disabled, Is Identifier (PII/PHI)** | Leave these off. The respondent does not answer this question | Off |
 
 **On the tablet** - tap a picture to play its sound. While it plays, the other pictures dim.
 
