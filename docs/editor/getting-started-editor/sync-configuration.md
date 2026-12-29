@@ -1,5 +1,30 @@
 # Sync settings
 
+!!! warning "Existing groups: switch to Improved to use the current security and sync settings"
+    Groups created before v3.50 stay on **As Is** after an upgrade and keep working as before.
+    Switching to **Improved** cannot be undone.
+
+    1. Ask users to sync.
+    2. Open **Configure → Sync → Sync Setup** and change **Mode** from **As Is** to **Improved**. Under
+       **Registration**, **Closed** is already selected: choose **Open** if users may upload without
+       approval. Tick **I understand this is irreversible**, then press **Save**.
+    3. Release the group straight away. Ask users to update the app and sign in.
+
+    Until a tablet is updated it cannot upload, but its records stay safe on the tablet. After the
+    update, an **Open** group uploads at once. In a **Closed** group, press **Confirm** for each user
+    first.
+
+    Before, on **As Is**:
+
+    <img src="../media/sync-setup-as-is.jpg" alt="Sync Setup of an existing group: Mode is set to As Is" width="570">
+
+    Switching to **Improved**:
+
+    <img src="../media/sync-setup-switch-improved.jpg" alt="Sync Setup with Mode changed to Improved: the warning that this cannot be undone, and its checkbox" width="570">
+
+    See [Sync Setup](#sync-setup) and [Form Sync](#form-sync) below for the settings, and
+    [Improved Devices](improved-devices.md) to confirm users.
+
 The Sync settings decide how tablets in a group register, what they upload, and what they download.
 Open them from **Configure → Sync**. The page has three parts:
 
