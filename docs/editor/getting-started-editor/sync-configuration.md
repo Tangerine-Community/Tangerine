@@ -25,6 +25,11 @@
     See [Sync Setup](#sync-setup) and [Form Sync](#form-sync) below for the settings, and
     [Improved Devices](improved-devices.md) to confirm users.
 
+!!! note "Internet during registration"
+    In an **Open** group, a person without a code can register on the tablet without internet.
+    Registering with a code **always** needs internet, so in a **Closed** group the tablet must be online.
+    See [Registering offline](#registering-offline).
+
 The Sync settings decide how tablets in a group register, what they upload, and what they download.
 Open them from **Configure → Sync**. The page has three parts:
 
