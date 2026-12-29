@@ -42,6 +42,7 @@ plugins:
         help/data-exports.md: editor/getting-started-editor/app-settings.md#data-exports
 markdown_extensions:
   - admonition
+  - md_in_html
   - codehilite:
       guess_lang: false
   - toc:
