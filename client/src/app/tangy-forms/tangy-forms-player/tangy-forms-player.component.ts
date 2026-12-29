@@ -16,6 +16,9 @@ const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true),
 
 declare const cordova: any;
 
+// The largest single write to a media file; Cordova turns each write into one base64 string.
+const MEDIA_WRITE_BYTES = 1024 * 1024
+
 @Component({
   standalone: false,
   selector: 'app-tangy-forms-player',
@@ -94,19 +97,25 @@ export class TangyFormsPlayerComponent implements OnInit {
   }
 
   private async mediaWritesSettled(filename: string): Promise<void> {
-    await (this.mediaFileWrites.get(filename) || Promise.resolve())
-    this.mediaFileWrites.delete(filename)
+    const last = this.mediaFileWrites.get(filename)
+    await last
+    if (this.mediaFileWrites.get(filename) === last) this.mediaFileWrites.delete(filename)
   }
 
-  // APK: write a blob to the group's media folder, appended to the file or replacing it.
-  private async writeMediaFile(filename: string, blob: Blob, append: boolean): Promise<void> {
+  // APK: a Cordova FileWriter on a file in the group's media folder; its length is the size on disk.
+  private async mediaFileWriter(filename: string): Promise<any> {
     if (!this.mediaFilesDirEntry) {
       this.mediaFilesDirEntry = await new Promise((resolve, reject) =>
         this.window.resolveLocalFileSystemURL(this.mediaFilesDir, resolve, reject))
     }
     const fileEntry: any = await new Promise((resolve, reject) =>
       this.mediaFilesDirEntry.getFile(filename, {create: true, exclusive: false}, resolve, reject))
-    const writer: any = await new Promise((resolve, reject) => fileEntry.createWriter(resolve, reject))
+    return new Promise((resolve, reject) => fileEntry.createWriter(resolve, reject))
+  }
+
+  // APK: write a blob to the group's media folder, appended to the file or replacing it.
+  private async writeMediaFile(filename: string, blob: Blob, append: boolean): Promise<void> {
+    const writer = await this.mediaFileWriter(filename)
     const run = (start: (w: any) => void) => new Promise<void>((resolve, reject) => {
       writer.onwriteend = () => resolve()
       writer.onerror = (e) => reject(e)
@@ -118,6 +127,17 @@ export class TangyFormsPlayerComponent implements OnInit {
       await run(w => w.truncate(0))
     }
     await run(w => w.write(blob))
+  }
+
+  /**
+   * APK: saves a finished media file in parts of MEDIA_WRITE_BYTES.
+   * @param fromPieces a recording that arrived in pieces: a file on disk of the same size is left as it is
+   */
+  private async saveFinishedMedia(filename: string, blob: Blob, fromPieces: boolean): Promise<void> {
+    if (fromPieces && (await this.mediaFileWriter(filename)).length === blob.size) return
+    for (let at = 0; at === 0 || at < blob.size; at += MEDIA_WRITE_BYTES) {
+      await this.writeMediaFile(filename, blob.slice(at, at + MEDIA_WRITE_BYTES), at > 0)
+    }
   }
 
   /**
@@ -287,7 +307,7 @@ export class TangyFormsPlayerComponent implements OnInit {
           let response = _.target.store.getState()
           this.throttledSaveResponse(response)
         })
-        // Audio/video recordings arrive in 5 s pieces; the whole file replaces them on TANGY_MEDIA_UPDATE.
+        // Audio/video recordings arrive in 5 s pieces; TANGY_MEDIA_UPDATE brings the finished file.
         // A resumed recording sends `part`, written to its own file (`_p<n>`).
         formEl.addEventListener('TANGY_MEDIA_CHUNK', (event: any) => {
           const input = this.mediaEventInput(event)
@@ -386,28 +406,22 @@ export class TangyFormsPlayerComponent implements OnInit {
                   }
                 }
                 if (this.mediaFilesDirEntry) {
-                  // Let the last audio pieces land before the whole file replaces them.
+                  const fromPieces = input.tagName === 'TANGY-AUDIO-RECORDING' || input.tagName === 'TANGY-VIDEO-CAPTURE'
+                  this.chainMediaWrite(filename, async () => {
+                    try {
+                      await this.saveFinishedMedia(filename, blob, fromPieces)
+                      console.log(`Media file stored at ${this.mediaFilesDir}${filename}`)
+                    } catch (e) {
+                      console.error(`Failed to save ${filename}`, e)
+                      alert(`${_TRANSLATE('Write Failed')}` + (e && e.code ? ` (${e.code})` : ''))
+                    }
+                    // Record the file in the per-group media queue so sync can find it
+                    // WITHOUT listing the directory (scoped storage blocks readEntries).
+                    await this.mediaQueueService.enqueueFileRef(filename, `${this.mediaFilesDir}${filename}`, this.response.type, this.response._id)
+                    await this.mediaQueueService.finishRecording(filename)
+                    console.log(`Media file ref queued: ${filename}`)
+                  })
                   await this.mediaWritesSettled(filename)
-                  this.mediaFilesDirEntry.getFile(filename, {create: true, exclusive: false}, (fileEntry) => {
-                    fileEntry.createWriter((fileWriter) => {
-                      fileWriter.onwriteend = (data) => {
-                        console.log(`Media file stored at ${this.mediaFilesDir}${filename}`)
-                        // Record the file in the per-group media queue so sync can find it
-                        // WITHOUT listing the directory (scoped storage blocks readEntries).
-                        this.mediaQueueService.enqueueFileRef(filename, `${this.mediaFilesDir}${filename}`, this.response.type, this.response._id)
-                          .then(() => this.mediaQueueService.finishRecording(filename))
-                          .then(() => console.log(`Media file ref queued: ${filename}`))
-                          .catch((e) => console.error('Failed to queue media file ref', e))
-                      };
-                      fileWriter.onerror = (e) => {
-                        alert(`${_TRANSLATE('Write Failed')}` + e.toString());
-                      };
-                      fileWriter.write(blob);
-                    });
-                  },(error) => {
-                    alert("Error: " + error)
-                    console.error(error)
-                  });
                 }
               } else {
                 // PWA: stage the blob in the local-only media queue (never replicated) for media sync.

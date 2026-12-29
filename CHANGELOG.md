@@ -112,6 +112,7 @@ __What changed__
 - **Synced count on the Sync page:** with "Upload records not submitted yet" on, the number now includes finished records too, not only the unfinished ones. #3791
 - **Incomplete and Complete Forms lists on the tablet:** a removed school shows its name, not its ID, and names come from the location list the question is linked to. Schools with the same name have separate groups, and a form with only the district answered is grouped under that district. The counts follow the 30, 60 and 90 day filter, and an incomplete form no longer shows 100%. #3899
 - **Audio questions on the tablet:** a saved recording can be played again after Next and Back, and after the app restarts, as long as it has not been uploaded yet. #3788
+- **Long videos on the tablet:** the app no longer closes after a long video is stopped. The recording is already saved in pieces, so it is not saved a second time in one go. #3913
 - **App updates after a server move (APK):** the tablet app now looks for updates at the server address in the group's settings, the same one it syncs with. Before, it always used the address built into the APK. The address must start with `https`; if not, the app keeps the built-in one. Keep the old server running until the tablets have this version.
 - **Spreadsheet Templates:** an export has the `_id` column only when the template includes it. Exports with **All data** are unchanged. #3253
 - **Online surveys:** a form with `#` in its title can be published. #3738
