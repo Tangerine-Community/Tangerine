@@ -10,6 +10,7 @@
 * [ ] Release all APKs and PWAs. This puts all updated app config into the APKs and PWAs.
 * [ ] Install and set up PWA/APKs for groups to test.
 * [ ] Upgrade the QA server following the server instructions for the release you are upgrading to in `CHANGELOG.md` (https://github.com/Tangerine-Community/Tangerine/blob/master/CHANGELOG.md). Note that you must upgrade incrementally between the versions. If you skip one you may miss important updates or they may not apply correctly and you risk corrupting your install without knowing it.
+* [ ] If you use NGINX on the same server, create its container again. See [After each start.sh](./tangerine-nginx-ssl.md#after-each-startsh).
 * [ ] Check the upgrade scripts ran: `docker logs tangerine 2>&1 | grep '\[upgrade\]'`. See [Upgrades](./upgrades.md).
 * [ ] Test functionality on the server.
 * [ ] Release updated APKs and PWAs.
@@ -18,9 +19,11 @@
 
 ## Deploy to production
 * [ ] Make backup of production server.
+* [ ] Read how to [go back to the previous version](./upgrade-instructions.md).
 * [ ] Release PWAs/APKs on the test channels for all groups.
 * [ ] Install and set up PWA/APKs for groups to test using APK/PWA on the test channel.
 * [ ] Upgrade the production server following the server instructions for the release you are upgrading to in `CHANGELOG.md` (https://github.com/Tangerine-Community/Tangerine/blob/master/CHANGELOG.md). Note that you must upgrade incrementally between the versions. If you skip one you may miss important updates or they may not apply correctly and you risk corrupting your install without knowing it.
+* [ ] If you use NGINX on the same server, create its container again. See [After each start.sh](./tangerine-nginx-ssl.md#after-each-startsh).
 * [ ] Check the upgrade scripts ran: `docker logs tangerine 2>&1 | grep '\[upgrade\]'`. See [Upgrades](./upgrades.md).
 * [ ] Test functionality on the server.
 * [ ] Release updated APKs and PWAs on the test channel.

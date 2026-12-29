@@ -96,7 +96,7 @@ to each form you complete.
 ## Register on a tablet (older groups)
 
 Tap **Register**. Type a username, a password (twice) and the answer to the security question, then tap
-**Submit**. "Username Available" shows under the button when nobody on this group uses that name yet.
+**Submit**. "Username Available" shows under the button when nobody in this group uses that name yet.
 Then fill in the user profile and tap **Submit**.
 
 <img src="../media/register-older-group.png" alt="The registration form of an older group" width="300">
@@ -158,7 +158,7 @@ On the **Registration** card choose:
 
 | Option | Who may register |
 |---|---|
-| **Open (no PII collected)** | Anyone, with or without a code. A personal QR code registers that person as trusted. Everyone else waits for your approval. |
+| **Open (no PII collected)** | Anyone, with or without a code. A personal QR code registers that person as trusted. Everyone else can upload at once, but downloads only after you confirm them. |
 | **Closed (PII collected)** | Only people with a code: the generic QR code for new people, or a personal QR code for people you created. |
 
 Codes are made on the **Personal and Generic QR code registration** card:

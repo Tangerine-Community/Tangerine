@@ -1,5 +1,8 @@
 # Managing Legacy Conflict Issues
 
+!!! note "Reach CouchDB safely"
+    Port 5984 should not be open to the internet. Connect through SSH and use `localhost` as the server address. See [Port Configuration](./installation.md#port-configuration).
+
 !!! warning "Legacy"
     Auto-merge and Conflict Issues are legacy features of Sync Protocol 2. This page is kept for sites that still use them.
 

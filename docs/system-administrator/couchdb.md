@@ -19,3 +19,5 @@ vim data/mysql/state/<groupId>.ini
 # start.sh will rebuild the couchdb and tangerine containers which will update the password in all necessary places.
 ./start.sh <version>
 ```
+
+If you use NGINX on the same server, create its container again. See [After each start.sh](./tangerine-nginx-ssl.md#after-each-startsh).

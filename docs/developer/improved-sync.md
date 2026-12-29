@@ -361,16 +361,17 @@ before that has no `config.improvedSync` and stays legacy; there is no migration
 
   | | Open | Closed |
   |---|---|---|
-  | `syncLevel` | `1-way` only | any |
-  | `entryCode` (generic QR) | must be empty | optional |
-  | `registrationClaimField` | must be empty | optional |
-  | Personal QR / claim code | refused | accepted, lands `trusted` |
-  | Generic code | not asked for | accepted, lands untrusted until approved |
+  | Sync direction | upload only, or own records (`defaultDirection: 'up'`) | any |
+  | `entryCode` (generic QR) | optional | optional |
+  | `registrationClaimField` | optional | optional |
+  | Personal QR / claim code | accepted, lands `trusted` | accepted, lands `trusted` |
+  | Generic code | accepted, lands untrusted: uploads, downloads once approved | accepted, lands untrusted: no upload or download until approved |
+  | No code | accepted, lands untrusted: uploads, downloads once approved | refused |
 
 - **What a device may read.** `/app/:groupId/registration/config` returns `registrationMode`,
   `defaultTrust`, `defaultDirection`, `reusableEntryCode` and `codeRequired`. `entryCode` is never
-  returned and never written into the app-config. The wizard's first step comes from `codeRequired`
-  (`firstStep` in `client/src/app/core/auth/self-registration/registration-gate.ts`). Offline, it
+  returned and never written into the app-config. `codeRequired` decides whether the code step offers
+  "I don't have a code" (`noCodeOffered` in `client/src/app/core/auth/self-registration/registration-gate.ts`). Offline, it
   falls back to the `registrationMode` baked into the release; a Closed release creates nothing
   offline (`needs_connection`).
 
