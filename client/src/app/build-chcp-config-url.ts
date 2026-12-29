@@ -16,3 +16,13 @@ export function resolveBuildChannel(raw: string | null | undefined): string {
 export function setChcpConfigUrl(chcp: any, configUrl: string, callback: (error: any) => void): void {
   chcp.configure({ 'config-file': configUrl }, callback)
 }
+
+// True when app updates may come from this server: https, or http on this computer only.
+export function isSafeUpdateServer(serverUrl: string | null | undefined): boolean {
+  try {
+    const { protocol, hostname } = new URL(serverUrl || '')
+    return protocol === 'https:' || (protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(hostname))
+  } catch (e) {
+    return false
+  }
+}

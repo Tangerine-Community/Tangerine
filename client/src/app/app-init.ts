@@ -1,7 +1,7 @@
 import { Injectable }  from '@angular/core';
 import { EncryptionPlugin } from './shared/_classes/app-config.class';
 import { connectToCryptoPouchDb, connectToPouchDb, connectToSqlCipherDb, DB } from './shared/_factories/db.factory';
-import { buildChcpConfigUrl, resolveBuildChannel, setChcpConfigUrl } from './build-chcp-config-url';
+import { buildChcpConfigUrl, resolveBuildChannel, setChcpConfigUrl, isSafeUpdateServer } from './build-chcp-config-url';
 const sleep = (milliseconds) => new Promise((res) => setTimeout(() => res(true), milliseconds))
 
 function getAppConfig() {
@@ -44,6 +44,10 @@ async function configureChcpUpdateChannel(appConfig) {
     const serverUrl = appConfig && appConfig['serverUrl']
     const groupId = appConfig && appConfig['groupId']
     if (!chcp || typeof chcp.configure !== 'function' || !serverUrl || !groupId) {
+      return
+    }
+    if (!isSafeUpdateServer(serverUrl)) {
+      console.log('App updates keep the address built into the APK: the group\'s server address is not https')
       return
     }
     let channel = 'prod'
