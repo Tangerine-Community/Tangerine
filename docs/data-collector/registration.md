@@ -21,8 +21,8 @@ How registration looks depends on the group:
 
 ## Register on a tablet (improved groups)
 
-Open the app link and wait until the app has installed. **On a tablet**, add the app to the home screen
-and open it with its icon. **On a computer**, click **Click here to proceed**.
+Open the app link and wait until the app has installed. **On a tablet**, add the app to the home screen,
+confirm if you are asked, and open it with its icon. **On a computer**, click **Click here to proceed**.
 
 <img src="../media/pwa-installed-tablet.png" alt="The message on a tablet: Application has been installed. Add to homescreen and then open from homescreen." width="300">
 
