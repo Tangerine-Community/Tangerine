@@ -180,7 +180,7 @@ release it is running:
 
 | The tablet's release says | Offline | Online |
 |---|---|---|
-| **Open** | Can register, on that tablet only. If the group is still Open, the account settles once the tablet is online. | Follows the server. |
+| **Open** | Can register **without a code only**, on that tablet only. A typed code needs a connection. If the group is still Open, the account settles once the tablet is online. | Follows the server. |
 | **Closed** | Cannot register. The tablet says it needs a connection and creates nothing. | Follows the server. |
 
 - **Changing Open to Closed:** release the app again right after you save. A tablet that is offline
