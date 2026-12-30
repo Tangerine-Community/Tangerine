@@ -102,10 +102,36 @@ Keep the process limit during the upgrade: step 1 below is then already done, an
 
 A group is ready when its line starts with `ok`. A group with `FAIL` is tried again after the others. If the command stops or ends with `NOT DONE`, run it again: views already written are not written again. A group still waiting works, but registration and some lists are slower there.
 
+<details markdown="1">
+<summary><b>Optional, after the upgrade: move photos out of the database</b></summary>
+
+Older versions saved each photo inside its response, which makes the database large and indexing slower. This command saves those photos as files in the group's `client-uploads` folder and removes them from the responses. CSV photo links stay the same.
+
+1. Back up CouchDB and the group content folders (`data/couchdb` and `data/groups`).
+
+2. Count the photos of one group. This changes nothing:
+
+    ```
+    docker exec -it tangerine move-photos-to-files <group-id>
+    ```
+
+3. Move them, then open a few photo links from a CSV of that group:
+
+    ```
+    docker exec -it tangerine move-photos-to-files <group-id> --apply
+    ```
+
+4. Repeat for the other groups, or use `all` instead of the group id. Do this at a quiet time.
+
+If a line says `NOT SAVED`, run the command again. A line that starts with `left` names a photo that stays in the database, with the reason. Tablets on older versions still send photos inside responses: run the command again after all tablets are updated.
+
+</details>
+
 __What changed__
 
 - **Upgrade:** `push-all-groups-views` finishes all indexes of a group before the next one, groups in use first. The new option `--active-days <n>` does only the groups with a record in the last n days. A group with a failed view or index is tried again after the others; what still fails is listed at the end, and the command ends with an error.
 - **CouchDB open files:** functional change. `start.sh` lets CouchDB open 65536 files, so a site with many groups no longer gets errors from the usual limit of 1024. `index-all-groups-views` tries a failed index 3 times, then lists the ones it could not build and ends with an error.
+- **Photos out of the database:** the new command `move-photos-to-files` saves photos stored inside responses as files in `client-uploads`. It runs only by hand, and only counts without `--apply`.
 - **Upgrade scripts:** `v3.50.3.js` and `v3.50.3-rc5.js` try a group again, for up to 3 minutes, when CouchDB times out while it builds indexes, so fewer groups need the script to be run again.
 - **Dashboard for group admins:** the Admin role of a new group now has the dashboard permission. An upgrade script (`v3.50.4.js`) gives it to the Admin role of every existing group at the first server start. Group admins see the Dashboard card after they sign in again.
 - **Location labels in CSV and MySQL (`mysql-js` module):** a removed or moved location no longer has an empty label. The label comes from the location list the question is linked to; if the location is not there, exports use the label saved in the response. Responses already processed change only after the reporting data is rebuilt. #3898

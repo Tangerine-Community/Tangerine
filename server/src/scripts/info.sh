@@ -14,6 +14,7 @@ echo "generate-cases           (Generate cases with group's case-export.json as 
 echo "reset-all-devices        (Reset server tokens and device keys for all devices, requires reinstall and set up on all devices after)"
 echo "push-all-groups-views    (Push all database views into all groups and index them; --active-days 30 for groups in use only)"
 echo "index-all-groups-views   (Index all database views into all groups)"
+echo "move-photos-to-files     (Move photos stored inside responses to files in client-uploads; counts only without --apply)"
 echo "import-archives          (Import client archives from the ./data/archives folder using old format)"
 echo "import-archives-v2       (Import client archives from the ./data/archives folder using new format)"
 echo "release-apk              (Release a Group App as an APK)"
