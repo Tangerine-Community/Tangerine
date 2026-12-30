@@ -145,7 +145,12 @@ __What changed__
 *Tablet*
 
 - **Audio questions:** a saved recording plays again after Next and Back, and after the app restarts, until it is uploaded. #3788
+- **Audio length:** a recording no longer shows a length that is much too long on some phones. The question shows as recording only after the microphone has started. #3916
+- **Deleting audio:** Delete stops the playback, and Record and Stop stay available. #3917
+- **Video questions:** an empty recording is no longer accepted as an answer. #3900
 - **Long videos:** the app no longer closes after a long video is stopped. #3913
+- **Photo questions:** Next, Back and Submit wait until the photo is saved. Before, an optional photo could be lost when the form was submitted right after Capture.
+- **Fullscreen forms (EF Touch):** Next and Submit are no longer hidden behind the top bar after the Back key. #2824
 - **App updates after a server move (APK):** the app looks for updates at the server address in the group's settings. If that address does not start with `https`, it uses the one built into the APK. Keep the old server running until the tablets have this version.
 - **Incomplete and Complete Forms lists:** a removed school shows its name, not its ID, and schools with the same name are listed separately. Counts follow the 30, 60 and 90 day filter, and an incomplete form no longer shows 100%. #3899
 - **Sync page:** with "Upload records not submitted yet" on, the synced count includes finished records too. #3791
