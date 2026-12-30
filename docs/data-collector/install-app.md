@@ -19,8 +19,18 @@ There are two ways you can install an app on a mobile device:
 
 ## First start
 
-Open the app link. The app installs itself; this takes a minute or two on the first start. When it
-shows "Application has been installed. Bookmark this page.", bookmark the page and tap
-**Click here to proceed**. Then [register or log in](registration.md).
+Open the app link. The app installs itself; this takes a minute or two on the first start.
 
-<img src="../media/pwa-installed.png" alt="The app has installed" width="300">
+**On a tablet**, the app shows "Application has been installed. Add to homescreen and then open from
+homescreen." Open the Chrome menu (**⋮**) and tap **Add to Home screen**. You may be
+asked to confirm adding the app to the home screen. Confirm it. Without this, the app is not fully offline.
+Then close Chrome and open the app with its new icon.
+
+<img src="../media/pwa-installed-tablet.png" alt="The message on a tablet: Application has been installed. Add to homescreen and then open from homescreen." width="300">
+
+**On a computer**, the app shows "Application has been installed. Bookmark this page." Bookmark the page
+and click **Click here to proceed**.
+
+<img src="../media/pwa-installed.png" alt="The message on a computer: Application has been installed. Bookmark this page." width="300">
+
+Then [register or log in](registration.md).
