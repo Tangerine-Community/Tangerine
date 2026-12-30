@@ -115,4 +115,4 @@ async function go() {
   await alignLockfiles({ contentSetsDir: CONTENT_SETS_DIR, groupsDir: GROUPS_DIR, groupNames: await groupsList() })
 }
 if (require.main === module) { go() }
-module.exports = { alignLockfiles }
+module.exports = { alignLockfiles, createLocker, findManifestDirs }

@@ -12,10 +12,11 @@ __Server upgrade instructions__
 docker logs tangerine 2>&1 | grep '\[upgrade\]'
 ```
 
-If the last line ends with `FAILED: <script>, ...`, run each script it names by hand, with the commands in [step 1 of v3.50.3](#v3503). For `v3.50.4.js`, which is not in that table, run this last:
+If the last line ends with `FAILED: <script>, ...`, run each script it names by hand, with the commands in [step 1 of v3.50.3](#v3503). The two v3.50.4 scripts are not in that table. If they are named, run them last:
 
 ```
 docker exec -it tangerine node /tangerine/server/src/upgrade/v3.50.4.js
+docker exec -it tangerine node /tangerine/server/src/upgrade/v3.50.4-tangyform.js
 ```
 
 Then continue with step 2.
@@ -166,6 +167,7 @@ __What changed__
 
 - **Upgrade:** `push-all-groups-views` does the groups in use first, tries a failed group again and lists what still fails. New option: `--active-days <n>`.
 - **Upgrade scripts:** `v3.50.3.js` and `v3.50.3-rc5.js` keep trying a group for up to 3 minutes when CouchDB times out.
+- **Form packages in groups (functional change):** the upgrade raises `tangy-form` and `tangy-form-editor` in each group's `package.json` to the versions of this release and keeps the rest of the file. To run it by hand: `docker exec -it tangerine node /tangerine/server/src/scripts/group-tangy-form-update.js`.
 - **CouchDB open files (functional change):** `start.sh` lets CouchDB open 65536 files, so a site with many groups no longer reaches the limit of 1024. `index-all-groups-views` tries a failed index 3 times, then lists what it could not build.
 - **Photos out of the database:** new command `move-photos-to-files`, run by hand. It only counts without `--apply`.
 - **Damaged characters:** the server can read a form whose text holds damaged characters, such as half an emoji.
