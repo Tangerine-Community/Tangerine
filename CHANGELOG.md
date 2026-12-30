@@ -87,6 +87,8 @@ Keep the process limit during the upgrade: step 1 below is then already done, an
     docker exec -it tangerine push-all-groups-views
     ```
 
+    Continue only when the last line is `done`. If it says `NOT DONE`, fix the cause and run it again.
+
 4. If the log named a failed upgrade script because of a CouchDB timeout, run that script again now, with the command in step 1 of v3.50.3.
 
 5. **Remove the limit** when step 3 has finished and no group or script needs another run. On the host, in the Tangerine folder:
@@ -98,17 +100,15 @@ Keep the process limit during the upgrade: step 1 below is then already done, an
 
     Otherwise CouchDB stays limited to 15 processes. Restart it at a quiet time. On a large site CouchDB can need a few minutes to answer after this restart (150 seconds in our test). The site is offline until then and starts again by itself.
 
-A group is ready when its line starts with `ok`. If the command stops or a line starts with `FAIL`, run it again: views already written are not written again. A group still waiting works, but registration and some lists are slower there.
-
-Also run it again if the output has a line with "answered 500, skipped": that index was not built, even if the group's line starts with `ok`.
+A group is ready when its line starts with `ok`. A group with `FAIL` is tried again after the others. If the command stops or ends with `NOT DONE`, run it again: views already written are not written again. A group still waiting works, but registration and some lists are slower there.
 
 __What changed__
 
-- **Upgrade:** `push-all-groups-views` finishes all indexes of a group before the next one, groups in use first. The new option `--active-days <n>` does only the groups with a record in the last n days.
+- **Upgrade:** `push-all-groups-views` finishes all indexes of a group before the next one, groups in use first. The new option `--active-days <n>` does only the groups with a record in the last n days. A group with a failed view or index is tried again after the others; what still fails is listed at the end, and the command ends with an error.
 - **CouchDB open files:** functional change. `start.sh` lets CouchDB open 65536 files, so a site with many groups no longer gets errors from the usual limit of 1024. `index-all-groups-views` tries a failed index 3 times, then lists the ones it could not build and ends with an error.
 - **Upgrade scripts:** `v3.50.3.js` and `v3.50.3-rc5.js` try a group again, for up to 3 minutes, when CouchDB times out while it builds indexes, so fewer groups need the script to be run again.
 - **Dashboard for group admins:** the Admin role of a new group now has the dashboard permission. An upgrade script (`v3.50.4.js`) gives it to the Admin role of every existing group at the first server start. Group admins see the Dashboard card after they sign in again.
-- **Location labels in CSV and MySQL:** a removed or moved location no longer has an empty label. The label comes from the location list the question is linked to; if the location is not there, exports use the label saved in the response. Responses already processed change only after the reporting data is rebuilt. #3898
+- **Location labels in CSV and MySQL (`mysql-js` module):** a removed or moved location no longer has an empty label. The label comes from the location list the question is linked to; if the location is not there, exports use the label saved in the response. Responses already processed change only after the reporting data is rebuilt. #3898
 - **Synced count on the Sync page:** with "Upload records not submitted yet" on, the number now includes finished records too, not only the unfinished ones. #3791
 - **Incomplete and Complete Forms lists on the tablet:** a removed school shows its name, not its ID, and names come from the location list the question is linked to. Schools with the same name have separate groups, and a form with only the district answered is grouped under that district. The counts follow the 30, 60 and 90 day filter, and an incomplete form no longer shows 100%. #3899
 - **Audio questions on the tablet:** a saved recording can be played again after Next and Back, and after the app restarts, as long as it has not been uploaded yet. #3788
