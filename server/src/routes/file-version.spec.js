@@ -63,6 +63,26 @@ describe('file version round trip', () => {
     expect(fileVersionOf({ get: () => null })).toBe(null)
   })
 
+  // #3242: the browser asks again on every visit, so a changed group script is never served from its cache.
+  it('a changed file is sent again, an unchanged one is not', async () => {
+    const url = '/content/form-a/form.html'
+    const first = await request(app).get(url)
+    expect(first.headers['cache-control']).toBe('public, max-age=0')
+    const ask = () => request(app).get(url).set('If-None-Match', first.headers.etag)
+    expect((await ask()).status).toBe(304)
+    fs.writeFileSync(path.join(global.CLIENT_DIR, 'form-a', 'form.html'), '<tangy-form id="form-a" title="changed"></tangy-form>')
+    const changed = await ask()
+    expect(changed.status).toBe(200)
+    expect(changed.text).toContain('changed')
+  })
+
+  it('no group-content mount lets the browser cache without asking', () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'express-app.js'), 'utf8')
+    const mounts = source.match(/express\.static\(contentPath[^\n]*/g)
+    expect(mounts.length).toBeGreaterThan(1)
+    mounts.forEach(mount => expect(mount).not.toMatch(/maxAge|immutable|cacheControl/))
+  })
+
   it('both group-content mounts send the version', () => {
     const source = fs.readFileSync(path.join(__dirname, '..', 'express-app.js'), 'utf8')
     for (const mount of ["'/app/:group/assets'", "'/editor/:group/content'"]) {

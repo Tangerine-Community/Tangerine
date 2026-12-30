@@ -44,6 +44,13 @@ describe('prewarm-views', () => {
     ])
   })
 
+  it('warms only the databases the filter accepts', async () => {
+    const c = couch()
+    await run(c, { onlyDatabase: db => db === 'group-b' })
+    expect(viewCalls(c.calls)).toEqual(['/group-b/_design/two/_view/v3?limit=0'])
+    expect(c.calls.some(p => p.startsWith('/group-a/'))).toBe(false)
+  })
+
   it('waits while CouchDB is indexing or compacting before it warms the next view', async () => {
     const c = couch({ tasks: [[{ type: 'indexer' }], [{ type: 'database_compaction' }], []] })
     await run(c)
@@ -73,7 +80,7 @@ describe('prewarm-views', () => {
     expect(viewCalls(c.calls)).toEqual(['/group-b/_design/two/_view/v3?limit=0'])
   })
 
-  it('skips a view CouchDB refuses with 500 (a broken map function) and warms the rest', async () => {
+  it('asks a view CouchDB refuses with 500 three times, then skips it and warms the rest', async () => {
     const c = couch()
     const get = c.get
     c.get = async (url) => {
@@ -81,8 +88,32 @@ describe('prewarm-views', () => {
       return get(url)
     }
     await run(c)
-    expect(c.calls.filter(p => p === 'v1-500')).toHaveLength(1)
+    expect(c.calls.filter(p => p === 'v1-500')).toHaveLength(3)
     expect(viewCalls(c.calls)).toEqual(['/group-a/_design/one/_view/v2?limit=0', '/group-b/_design/two/_view/v3?limit=0'])
+  })
+
+  it('returns what it skipped, but not a view or database that is gone', async () => {
+    const c = couch({ missing: ['/group-b/'] })
+    const get = c.get
+    c.get = async (url) => {
+      if (url.endsWith('/v1?limit=0')) { const e = new Error('emfile'); e.response = { status: 500, data: { error: 'emfile' } }; throw e }
+      return get(url)
+    }
+    const options = { target: TARGET, get: c.get, sleep: async () => {}, log: () => {} }
+    expect(await prewarmViews(options)).toEqual(['/group-a/_design/one/_view/v1?limit=0'])
+    expect(await prewarmViews({ ...options, get: couch().get })).toEqual([])
+  })
+
+  it('builds a view that answers 500 once, and does not count it as skipped', async () => {
+    const c = couch()
+    const get = c.get
+    let n = 0
+    c.get = async (url) => {
+      if (url.endsWith('/v3?limit=0') && n++ < 1) { const e = new Error('emfile'); e.response = { status: 500, data: { error: 'emfile' } }; throw e }
+      return get(url)
+    }
+    expect(await prewarmViews({ target: TARGET, get: c.get, sleep: async () => {}, log: () => {} })).toEqual([])
+    expect(n).toBe(2)
   })
 
   it('retries a proxy 503 while CouchDB restarts', async () => {

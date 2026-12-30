@@ -718,6 +718,7 @@
   "Recording": "Gravando",
   "Unable to access the microphone": "Não foi possível acessar o microfone",
   "The recording failed. Please record again.": "A gravação falhou. Grave novamente.",
+  "The recording cannot be played on this device.": "A gravação não pode ser reproduzida neste dispositivo.",
   "capture": "capturar",
   "Saving...": "Salvando...",
   "Record": "Gravar",

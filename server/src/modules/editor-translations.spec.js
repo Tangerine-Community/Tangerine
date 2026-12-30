@@ -64,6 +64,10 @@ describe('editor translation files', () => {
     expect(manifest.filter(t => t.includes('`'))).toEqual([])
   })
 
+  it('no key holds a line break, which reads differently in the page and in the language file', () => {
+    expect(literal.filter(k => /[\r\n]/.test(k))).toEqual([])
+  })
+
   for (const lang of LANGUAGES) {
     const table = JSON.parse(fs.readFileSync(path.join(ASSETS, lang), 'utf8'))
 

@@ -718,6 +718,7 @@
   "Recording": "Kurekodi",
   "Unable to access the microphone": "Imeshindwa kufikia maikrofoni",
   "The recording failed. Please record again.": "Kurekodi kumeshindikana. Tafadhali rekodi tena.",
+  "The recording cannot be played on this device.": "Rekodi haiwezi kuchezwa kwenye kifaa hiki.",
   "capture": "nasa",
   "Saving...": "Inahifadhi...",
   "Record": "Rekodi",

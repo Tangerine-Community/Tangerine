@@ -7,7 +7,7 @@ const os = require('os')
 const path = require('path')
 
 process.env.T_COUCHDB_ENDPOINT = 'http://couch'
-const { runBatch } = require('./batch.js')
+const { runBatch, exportColumns } = require('./batch.js')
 
 const KEY = 'form-a'
 function makeView(docIds) {
@@ -55,6 +55,31 @@ describe('generate-csv batch', () => {
     expect(fs.readFileSync(outputPath, 'utf-8').split('\n')[1]).toBe(`"f1","'=HYPERLINK(""http://x"",""y"")"`)
   })
 
+  // #3854: a skipped section is marked SKIPPED, unless the group exports disabled fields.
+  describe('a skipped section', () => {
+    const KEYS = ['form-a.s1.q1', 'form-a.s2.q2']
+    const doc = { _id: 'k1', formId: KEY, s1_disabled: '', s2_disabled: 'true', 'form-a.s1.q1': 'yes', 'form-a.s2.q2': 'old answer' }
+    let marker
+    beforeEach(() => { marker = process.env.T_REPORTING_MARK_SKIPPED_WITH; process.env.T_REPORTING_MARK_SKIPPED_WITH = 'SKIPPED' })
+    afterEach(() => { if (marker === undefined) { delete process.env.T_REPORTING_MARK_SKIPPED_WITH } else { process.env.T_REPORTING_MARK_SKIPPED_WITH = marker } })
+
+    async function exportRow (groupConfigurationDoc) {
+      axios.get.mockResolvedValueOnce({ data: { rows: [{ key: KEY, id: doc._id, doc }] } })
+      const outputPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'csv-')), 'out.csv')
+      fs.writeFileSync(outputPath, '')
+      await runBatch({ dbName: 'g-reporting', formId: KEY, outputPath, batchSize: 5, skip: 0, complete: false, headersKeys: KEYS, groupConfigurationDoc })
+      return fs.readFileSync(outputPath, 'utf-8').split('\n')[1]
+    }
+
+    it('marks its answers and leaves the other section alone', async () => {
+      expect(await exportRow()).toBe('"k1","yes","SKIPPED"')
+    })
+
+    it('keeps its answers when the group exports disabled fields', async () => {
+      expect(await exportRow({ outputDisabledFieldsToCSV: true })).toBe('"k1","yes","old answer"')
+    })
+  })
+
   it('exports every row exactly once across batches', async () => {
     const ids = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7']
     const { state, lines } = await exportAll(ids, 3)
@@ -89,5 +114,45 @@ describe('generate-csv batch', () => {
     for (let i = 0; i < 10 && !state.complete; i++) state = await runBatch(state)
     const lines = fs.readFileSync(outputPath, 'utf-8').split('\n')
     expect(lines.slice(1).map(l => l.split(',')[0])).toEqual(['"a1"', '"a2"', '"a3"', '"a4"', '"a5"', '"a6"'])
+  })
+
+  // #3253: a Spreadsheet Template decides whether _id is exported.
+  describe('the _id column', () => {
+    const COLUMNS = [{ key: '_id', header: '_id' }, { key: 'form-a.s1.name', header: 'name' }, { key: 'form-a.s1.age', header: 'age' }]
+    const doc = { _id: 'k1', formId: KEY, 'form-a.s1.name': 'Ana', 'form-a.s1.age': '7' }
+
+    async function exportWith (template) {
+      axios.get.mockResolvedValueOnce({ data: { rows: [{ key: KEY, id: doc._id, doc }] } })
+      const outputPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'csv-')), 'out.csv')
+      fs.writeFileSync(outputPath, '')
+      const columns = exportColumns(COLUMNS, template)
+      await runBatch({ dbName: 'g-reporting', formId: KEY, outputPath, batchSize: 5, skip: 0, complete: false, ...columns })
+      return { headers: columns.headers, row: fs.readFileSync(outputPath, 'utf-8').split('\n')[1] }
+    }
+
+    it('is left out when the template does not have it', async () => {
+      expect(await exportWith(['name', 'age'])).toEqual({ headers: ['name', 'age'], row: '"Ana","7"' })
+    })
+
+    it('is there once when the template has it', async () => {
+      expect(await exportWith(['_id', 'age'])).toEqual({ headers: ['_id', 'age'], row: '"k1","7"' })
+    })
+
+    it('stays first when there is no template', async () => {
+      const { headers, row } = await exportWith([])
+      expect(headers[0]).toBe('_id')
+      expect(headers).toEqual(expect.arrayContaining(['name', 'age']))
+      expect(row.startsWith('"k1",')).toBe(true)
+      expect(row.split(',')).toHaveLength(headers.length)
+    })
+
+    it.each(['attendance', 'scores', 'behavior'])('is left out of a legacy %s list too', async (type) => {
+      const list = { attendance: 'attendanceList', scores: 'scoreList', behavior: 'studentBehaviorList' }[type]
+      axios.get.mockResolvedValueOnce({ data: { rows: [{ key: KEY, id: 'k2', doc: { _id: 'k2', type, [list]: [{ 'form-a.s1.name': 'Ben' }] } }] } })
+      const outputPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'csv-')), 'out.csv')
+      fs.writeFileSync(outputPath, '')
+      await runBatch({ dbName: 'g-reporting', formId: KEY, outputPath, batchSize: 5, skip: 0, complete: false, ...exportColumns(COLUMNS, ['name']) })
+      expect(fs.readFileSync(outputPath, 'utf-8').split('\n')[1]).toBe('"Ben"')
+    })
   })
 })

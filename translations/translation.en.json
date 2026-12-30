@@ -718,6 +718,7 @@
   "Recording": "Recording",
   "Unable to access the microphone": "Unable to access the microphone",
   "The recording failed. Please record again.": "The recording failed. Please record again.",
+  "The recording cannot be played on this device.": "The recording cannot be played on this device.",
   "capture": "capture",
   "Saving...": "Saving...",
   "Record": "Record",

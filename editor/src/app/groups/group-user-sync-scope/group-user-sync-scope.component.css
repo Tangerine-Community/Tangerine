@@ -18,6 +18,7 @@
 }
 @media (max-width: 900px) {
   .cards-row { flex-direction: column; }
+  .cards-row > .card { flex: none; }
 }
 /* Add a location takes one column, the same width as a card in a row above (owner 2026-11-20). */
 .card.half {

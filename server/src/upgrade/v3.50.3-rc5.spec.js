@@ -70,3 +70,17 @@ it('a group whose guard could not be written exits non-zero', async () => {
   await go()
   expect(process.exitCode).toBe(1)
 })
+
+it('a group whose backfill times out is tried again after the others, and the script succeeds', async () => {
+  backfillGroup.mockRejectedValueOnce(Object.assign(new Error('slow'), { name: 'timeout', status: 500 }))
+  jest.useFakeTimers()
+  try {
+    const running = go()
+    await jest.advanceTimersByTimeAsync(60000)
+    expect(backfillGroup.mock.calls).toEqual([['group-a', true], ['group-b', true], ['group-a', true]])
+    await running
+    expect(process.exitCode).toBeUndefined()
+  } finally {
+    jest.useRealTimers()
+  }
+})

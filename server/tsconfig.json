@@ -1,4 +1,7 @@
 {
+  "ts-node": {
+    "ignore": ["(?:^|/)node_modules/", "(?:^|/)shims/"]
+  },
   "compilerOptions": {
     "module": "commonjs",
     "declaration": true,

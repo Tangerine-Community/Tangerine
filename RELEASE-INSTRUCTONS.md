@@ -9,7 +9,7 @@ Prereleases are useful for testing some recently merged code into the develop br
 3. Leave the "Release title" blank.
 4. Check the "This is a pre-release" checkbox.
 5. Click "Publish release".
-6. Publish an alpha release of tangerine-preview by running the following, but replace `<tag name>` with the tag you created: `rm -rf tangerine && git clone git@github.com:tangerine-community/tangerine && cd tangerine && ./release-preview-prerelease.sh <tag name>`.
+6. Check that the "Release Tangerine Preview" action passed. It publishes tangerine-preview to npm with the tag `rc`. It needs the repository secret `PREVIEW_NPM_SECRET`.
 7. Cancel the Build Docs action!
 
 
@@ -25,7 +25,7 @@ After code freeze, a release branch is made and it's time to start creating some
 3. Leave the "Release title" blank.
 4. Check the "This is a pre-release" checkbox.
 5. Click "Publish release".
-6. `rm -rf tangerine && git clone git@github.com:tangerine-community/tangerine && cd tangerine && ./release-preview-rc.sh <tag name>`.
+6. Check that the "Release Tangerine Preview" action passed. It publishes tangerine-preview to npm with the tag `rc`. It needs the repository secret `PREVIEW_NPM_SECRET`.
 7. Cancel the Build Docs action!
 
 ## Release a stable version 

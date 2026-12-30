@@ -227,7 +227,7 @@ export class GroupService {
     await createGroupDatabase(groupId, '-conflict-revs')
     // Add group to groups database.
     const created = new Date().toJSON()
-    const adminRole = { role: 'Admin', permissions: groupPermissionsFor(siteModuleIds()).filter(permission => permission !== 'can_manage_group_roles' && permission !== 'can_access_dashboard') };
+    const adminRole = { role: 'Admin', permissions: groupPermissionsFor(siteModuleIds()).filter(permission => permission !== 'can_manage_group_roles') };
     const memberRole = { role: 'Member', permissions: ['can_access_author', 'can_access_forms', 'can_access_data', 'can_access_download_csv'] };
     // Every group created from this release onward is an improved-sync group (see
     // NEW_GROUP_IMPROVED_SYNC). Stamped before the put so the group doc is never briefly legacy.

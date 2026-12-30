@@ -419,7 +419,8 @@ async function rebuildMysqlDb(tablenameSuffix) {
       host: 'mysql',
       port: 3306,
       user: 'root',
-      password: `${process.env.T_MYSQL_PASSWORD}`
+      password: `${process.env.T_MYSQL_PASSWORD}`,
+      allowPublicKeyRetrieval: true
     }
   });
 

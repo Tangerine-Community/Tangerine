@@ -99,7 +99,6 @@ export class AppComponent implements OnInit {
   get headerText(): string {
     return this.header.text;
   }
-  showBottomNav = false;
   pendingSyncCount = 0;
   currentUrl = '';
   // Autonomous background sync (configured in Settings). Form responses default on, media off.
@@ -317,7 +316,6 @@ export class AppComponent implements OnInit {
           .then(() => this.runAutoSync());
       }
       this.username = this.userService.getCurrentUser();
-      this.updateBottomNavVisibility();
       this.updatePendingSyncCount();
       if (window['username'] === 'admin') {
         this.isAdmin = true;
@@ -333,13 +331,11 @@ export class AppComponent implements OnInit {
       this.cancelAutoSync();
       this.isAdmin = false;
       this.username = '';
-      this.updateBottomNavVisibility();
       // Release the previous user's change feed so the next login attaches to its own DB.
       this.teachApiService.stopEvalLog();
     });
     // Track route changes to decide where the bottom nav is shown and which item is active.
     this.currentUrl = this.router.url;
-    this.updateBottomNavVisibility();
     this.updatePendingSyncCount();
     this.router.events.subscribe(event => {
       if (event instanceof NavigationStart) {
@@ -352,7 +348,6 @@ export class AppComponent implements OnInit {
         this.header.navigationEnded();
         const wasInForm = this.currentUrl.startsWith('/tangy-forms');
         this.onRouteChanged(event.urlAfterRedirects);
-        this.updateBottomNavVisibility();
         // D67a — the user just LEFT a form (i.e. saved/exited the current result). This is the safe
         // moment to surface a pending forced password change without interrupting data entry.
         if (wasInForm && !this.isInForm()) {
@@ -570,9 +565,10 @@ export class AppComponent implements OnInit {
     try { this.window.T.navOverrides[key](); } catch (e) { /* custom handler error — swallow */ }
   }
 
-  updateBottomNavVisibility() {
+  /** The Home / Sync / Reports bar: logged in, not in kiosk mode, and not on a page that hides it. */
+  get showBottomNav(): boolean {
     const hidden = this.bottomNavHiddenPrefixes.some(prefix => this.currentUrl.startsWith(prefix));
-    this.showBottomNav = this.isLoggedIn && !this.kioskModeEnabled && !hidden;
+    return this.isLoggedIn && !this.kioskModeEnabled && !hidden;
   }
 
   // Count of form responses waiting to be uploaded, shown as a badge on the Sync nav item.

@@ -718,6 +718,7 @@
   "Recording": "Сабт",
   "Unable to access the microphone": "Ба микрофон дастрасӣ имконнопазир аст",
   "The recording failed. Please record again.": "Сабт муваффақ нашуд. Лутфан дубора сабт кунед.",
+  "The recording cannot be played on this device.": "Сабтро дар ин дастгоҳ пахш кардан мумкин нест.",
   "capture": "гирифтан",
   "Saving...": "Нигоҳ дошта мешавад...",
   "Record": "Сабт кардан",

@@ -36,33 +36,39 @@ export class FormRecordsComponent implements OnInit {
   }
 
   get pendingCount(): number {
-    return this.records.filter(r => r.pending).length;
+    return this.inPeriod.filter(r => r.pending).length;
   }
   get completeCount(): number {
-    return this.records.filter(r => !r.pending).length;
+    return this.inPeriod.filter(r => !r.pending).length;
+  }
+
+  // Records in the selected time window: the counts and the lists both read these.
+  private get inPeriod(): any[] {
+    const cutoff = Date.now() - this.rangeDays * 86400000;
+    return this.records.filter(r => r.date && r.date >= cutoff);
   }
 
   // Records matching the active status segment and the selected time window.
   get filtered(): any[] {
-    const cutoff = Date.now() - this.rangeDays * 86400000;
-    return this.records
-      .filter(r => this.status === 'pending' ? r.pending : !r.pending)
-      .filter(r => r.date && r.date >= cutoff);
+    return this.inPeriod.filter(r => this.status === 'pending' ? r.pending : !r.pending);
   }
 
-  // Filtered records bucketed by location label, "No location" pushed to the end.
+  // Filtered records grouped by place, "No location" at the end. Places that share a name also show the level above.
   get groups(): { location: string, records: any[] }[] {
-    const byLocation: { [k: string]: any[] } = {};
+    const byPlace = new Map<string, any[]>();
     this.filtered.forEach(r => {
-      const key = r.locationLabel || this.NO_LOCATION;
-      (byLocation[key] = byLocation[key] || []).push(r);
+      if (!byPlace.has(r.locationKey)) { byPlace.set(r.locationKey, []); }
+      byPlace.get(r.locationKey).push(r);
     });
-    return Object.keys(byLocation)
-      .sort((a, b) => {
-        if (a === this.NO_LOCATION) { return 1; }
-        if (b === this.NO_LOCATION) { return -1; }
-        return a.localeCompare(b);
+    const groups = Array.from(byPlace.values());
+    const shared = (label: string) => groups.filter(records => records[0].locationLabel === label).length > 1;
+    return groups
+      .map(records => {
+        const { locationKey, locationLabel, parentLabel } = records[0];
+        const location = !locationKey ? this.NO_LOCATION
+          : parentLabel && shared(locationLabel) ? `${locationLabel} (${parentLabel})` : locationLabel;
+        return { location, records };
       })
-      .map(location => ({ location, records: byLocation[location] }));
+      .sort((a, b) => Number(!a.records[0].locationKey) - Number(!b.records[0].locationKey) || a.location.localeCompare(b.location));
   }
 }

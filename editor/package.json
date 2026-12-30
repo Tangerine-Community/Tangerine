@@ -48,8 +48,8 @@
     "rangen": "^1.0.0",
     "redux": "^4.2.1",
     "rxjs": "~7.8.0",
-    "tangy-form": "^4.53.0",
-    "tangy-form-editor": "^7.25.0",
+    "tangy-form": "^4.54.0",
+    "tangy-form-editor": "^7.26.0",
     "tslib": "^2.3.0",
     "ua-parser-js": "^0.7.24",
     "underscore": "^1.13.8",
@@ -79,7 +79,13 @@
     "glob@^13.0.0": "^14.0.6",
     "minimatch@^9.0.0": "^11.0.10",
     "minimatch@^10.0.0": "^11.0.10",
-    "tar@^7.0.0": "^8.0.0"
+    "tar@^7.0.0": "^8.0.0",
+    "domutils": "^4.1.2",
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "semver@7.7.2": "^7.8.6",
+    "glob@^10.0.0": "^14.0.6",
+    "glob@^11.0.0": "^14.0.6"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "~20.3.0",

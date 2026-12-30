@@ -53,3 +53,18 @@ describe('a folder whose group was deleted (its database holds no views)', () =>
     expect((await backfillLegacyTokensOnGroups({ groupIds: ['group-broken'] })).failed).toBe(1)
   })
 })
+
+test('a group that times out is tried again after the others, and counted once', async () => {
+  const { backfillLegacyTokens } = require('../routes/device-credential-issue.js')
+  backfillLegacyTokens.mockClear()
+  backfillLegacyTokens.mockRejectedValueOnce(Object.assign(new Error('slow'), { name: 'timeout', status: 500 }))
+  jest.useFakeTimers()
+  try {
+    const running = backfillLegacyTokensOnGroups({ groupIds: ['group-a', 'group-b'] })
+    await jest.advanceTimersByTimeAsync(60000)
+    expect(backfillLegacyTokens.mock.calls).toEqual([['group-a'], ['group-b'], ['group-a']])
+    expect(await running).toEqual({ groups: 2, migrated: 2, failed: 0 })
+  } finally {
+    jest.useRealTimers()
+  }
+})

@@ -50,6 +50,9 @@
   .cards-row {
     flex-direction: column;
   }
+  .cards-row > .card {
+    flex: none;
+  }
 }
 
 /* Preset buttons paint in the app's orange (theme accent) even where the accent theme doesn't

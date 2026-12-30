@@ -87,7 +87,7 @@ read only.
 ## Find your forms
 
 **Incomplete Forms** and **Complete Forms** open the same screen, with one tab for each. The number on a tab
-is how many forms it holds.
+is how many forms it lists for the 30, 60 or 90 days you chose.
 
 - **Complete** lists the forms you submitted.
 - **Pending** lists the forms you started and did not submit. The percentage shows how far you are.

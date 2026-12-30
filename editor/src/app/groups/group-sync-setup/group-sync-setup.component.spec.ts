@@ -1,3 +1,5 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
 import { GroupSyncSetupComponent, codeCsvText } from './group-sync-setup.component'
 
 /**
@@ -683,3 +685,65 @@ describe('codeCsvText — the registration-codes CSV', () => {
     expect(csv).toBe('name,place,claimValue,code\r\n"Amina Juma","School 1","-12","0042"')
   })
 })
+
+const TWO_CARDS = `<div class="cards-row">
+  <mat-card class="card" style="display:flex; flex-direction:column"><div style="height:120px"></div></mat-card>
+  <mat-card class="card" style="display:flex; flex-direction:column"><div style="height:200px"></div></mat-card>
+</div>`
+
+/** Two cards of known content height, laid out by the Sync Setup stylesheet. */
+@Component({
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<div class="sync-setup">${TWO_CARDS}</div>`,
+  styleUrls: ['./group-sync-setup.component.css']
+})
+class SyncSetupCardsComponent {}
+
+/** The same two cards, laid out by the per-user Sync scope stylesheet. */
+@Component({
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<div class="sync-scope">${TWO_CARDS}</div>`,
+  styleUrls: ['../group-user-sync-scope/group-user-sync-scope.component.css']
+})
+class SyncScopeCardsComponent {}
+
+for (const [screen, host] of [['Sync Setup', SyncSetupCardsComponent], ['Sync scope', SyncScopeCardsComponent]] as const) {
+  describe(`${screen} — card layout`, () => {
+    const frame = window.frameElement as HTMLElement
+    let originalWidth = ''
+    let fixture: any
+
+    beforeEach(() => { originalWidth = frame.style.width })
+    afterEach(() => {
+      fixture?.destroy()
+      frame.style.width = originalWidth
+    })
+
+    /** Renders the cards in a window of the given width and returns their boxes. */
+    function cardBoxesAt(width: number): DOMRect[] {
+      frame.style.width = `${width}px`
+      expect(window.innerWidth).toBe(width)
+      fixture = TestBed.createComponent<any>(host)
+      fixture.detectChanges()
+      return Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.card')).map(card => card.getBoundingClientRect())
+    }
+
+    it('stacks both cards at full height in a narrow window', () => {
+      const [first, second] = cardBoxesAt(700)
+
+      expect(first.height).toBeGreaterThanOrEqual(120)
+      expect(second.height).toBeGreaterThanOrEqual(200)
+      expect(second.top).toBeGreaterThanOrEqual(first.bottom)
+    })
+
+    it('keeps the cards side by side, equal width, in a wide window', () => {
+      const [first, second] = cardBoxesAt(1200)
+
+      expect(first.height).toBeGreaterThanOrEqual(120)
+      expect(second.top).toBe(first.top)
+      expect(second.width).toBeCloseTo(first.width, 0)
+    })
+  })
+}

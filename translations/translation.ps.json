@@ -718,6 +718,7 @@
   "Recording": "ثبتول",
   "Unable to access the microphone": "مایکروفون ته لاسرسی ناشونی دی",
   "The recording failed. Please record again.": "ثبتول ناکام شو. مهرباني وکړئ بیا ثبت کړئ.",
+  "The recording cannot be played on this device.": "ثبت په دې وسیله کې نشي غږول کېدای.",
   "capture": "نیول",
   "Saving...": "خوندي کیږي...",
   "Record": "ثبتول",

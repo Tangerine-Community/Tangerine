@@ -56,12 +56,13 @@ beforeEach(() => { calls.length = 0; appConfig = {}; process.env.T_PROTOCOL = 'h
 
 describe('online survey release values reaching sed (#13)', () => {
   // Titles are free text; a real one has a slash (see online-survey-release-routing.spec.js).
-  it.each([['Survey'], ['Baseline Survey 2026'], ['Évaluation_élèves-v1.2'], ['Internal/External Behaviors'], ["Teacher's check (term 1)"]])('releases app name %s', async (appName) => {
+  it.each([['Survey'], ['Baseline Survey 2026'], ['Évaluation_élèves-v1.2'], ['Internal/External Behaviors'], ["Teacher's check (term 1)"], ['Form # 2'], [SED_BREAKOUT]])('releases app name %s', async (appName) => {
     const res = await survey({ appName })
     expect(res.body.statusCode).toBe(200)
     expect(ran('release-online-survey-app')).toHaveLength(1)
+    expect(ran('release-online-survey-app')[0].args[3]).toBe(appName)
   })
-  it.each([[SED_BREAKOUT], ['a\\b'], ['Tom & Jerry'], ['say "hi"'], ['<name>'], ['line\nbreak'], ['']])('refuses app name %j before any script runs', async (appName) => {
+  it.each([['a\\b'], ['Tom & Jerry'], ['say "hi"'], ['<name>'], ['line\nbreak'], ['']])('refuses app name %j before any script runs', async (appName) => {
     const res = await survey({ appName })
     expect(res.body.statusCode).toBe(400)
     expect(calls).toEqual([])
@@ -99,6 +100,7 @@ describe('APK release values reaching sed (#13)', () => {
     [{ packageName: `org.rti.${SED_BREAKOUT}` }],
     [{ packageName: 'tangerine' }],
     [{ appName: SED_BREAKOUT }],
+    [{ appName: 'Form # 2' }],
   ])('refuses app-config %j before any script runs', async (cfg) => {
     appConfig = cfg
     const res = await apk()

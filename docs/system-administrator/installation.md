@@ -370,6 +370,8 @@ Take a moment to explore the info command inside your tangerine container. Some 
 
 **import-archives** – imports all archives from the archive folder. Files exported from a tablet can be placed in this folder to be imported into a particular group. See [Import the files on the server](../data-collector/backups.md#import-the-files-on-the-server).
 
+**move-photos-to-files** – moves photos that older versions saved inside responses to files in the group’s `client-uploads` folder. Without `--apply` it only counts them. Back up the database and `data/groups` first. The steps are in the v3.50.4 part of `CHANGELOG.md`
+
 Other scripts used for maintenance testing and update are available from the info command.
 
 # Backup Strategies

@@ -718,6 +718,7 @@
   "Recording": "Đang ghi âm",
   "Unable to access the microphone": "Không thể truy cập micrô",
   "The recording failed. Please record again.": "Ghi âm không thành công. Vui lòng ghi âm lại.",
+  "The recording cannot be played on this device.": "Không thể phát bản ghi âm trên thiết bị này.",
   "capture": "ghi lại",
   "Saving...": "Đang lưu...",
   "Record": "Ghi âm",

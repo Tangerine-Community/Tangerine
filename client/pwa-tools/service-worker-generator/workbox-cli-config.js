@@ -6,6 +6,8 @@ module.exports = {
   ],
   "swDest": ".pwa-temporary/sw.js",
   "skipWaiting": true,
+  "inlineWorkboxRuntime": true,
+  "sourcemap": false,
   "globIgnores": [
     "../workbox-cli-config.js",
     "release-uuid.txt"

@@ -718,6 +718,7 @@
   "Recording": "جارٍ التسجيل",
   "Unable to access the microphone": "تعذّر الوصول إلى الميكروفون",
   "The recording failed. Please record again.": "فشل التسجيل. يُرجى التسجيل مرة أخرى.",
+  "The recording cannot be played on this device.": "لا يمكن تشغيل التسجيل على هذا الجهاز.",
   "capture": "التقاط",
   "Saving...": "جارٍ الحفظ...",
   "Record": "تسجيل",

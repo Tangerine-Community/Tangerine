@@ -11,7 +11,7 @@
   "dependencies": {
     "@polymer/polymer": "^3.4.1",
     "happy-dom": "^21.0.4",
-    "tangy-form": "^4.24.0"
+    "tangy-form": "^4.54.0"
   },
   "type": "module",
   "overrides": {

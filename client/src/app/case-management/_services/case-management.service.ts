@@ -1,6 +1,7 @@
 import { FormInfo } from 'src/app/tangy-forms/classes/form-info.class';
 import { unlistedFormIds } from 'src/app/tangy-forms/form-listing';
 import { recordSyncState } from './record-sync-state';
+import { isMainLocationList, locationListName, recordLocation, RecordLocation } from '../form-records/record-location';
 
 
 import { Injectable } from '@angular/core';
@@ -104,30 +105,14 @@ export class CaseManagementService {
   // component handles range filtering, status segmenting and optional grouping by location.
   async getFormRecords() {
     const userDb = await this.userService.getUserDatabase();
-    const res = await this.appConfigService.getLocationList();
-    const locationList = (res && (res as any).locations) ? (res as any).locations : null;
-    // Flatten the location tree to an id->label map ONCE, rather than walking the
-    // whole tree (findById) per record — that recursive lookup is the main CPU cost
-    // when a tablet has many responses.
-    const locationLabelById = buildLocationLabelMap(locationList, {});
     const formList = await this.getFormList();
     const titleById = {};
     formList.forEach(form => titleById[form.id] = form.title);
     const unlisted = unlistedFormIds(formList);
 
-    const resolveLocation = (doc) => {
-      let inputs = [];
-      (doc.items || []).forEach(item => inputs = [...inputs, ...(item.inputs || [])]);
-      const loc = inputs.find(input => input && input.tagName === 'TANGY-LOCATION');
-      if (loc && Array.isArray(loc.value) && loc.value.length) {
-        const id = loc.value[loc.value.length - 1].value;
-        return { id, label: locationLabelById[id] || id };
-      }
-      return { id: '', label: '' };
-    };
-
     const completedRows = (await userDb.query('tangy-form/responsesCompleted', { include_docs: true })).rows;
     const pendingRows = (await userDb.query('tangy-form/responsesUnLockedAndNotUploaded', { include_docs: true })).rows;
+    const resolveLocation = await this.locationResolver([...completedRows, ...pendingRows].map(row => row.doc).filter(doc => doc));
 
     const records = [];
     completedRows
@@ -144,8 +129,9 @@ export class CaseManagementService {
           pending: false,
           date: modifiedOn || doc.uploadDatetime || 0,
           syncedOn: sync.syncedOn,
-          locationId: location.id,
+          locationKey: location.key,
           locationLabel: location.label,
+          parentLabel: location.parentLabel,
           progress: 100
         });
       });
@@ -162,26 +148,43 @@ export class CaseManagementService {
           pending: true,
           date: doc.tangerineModifiedOn || doc.lastModified || doc.startUnixtime || 0,
           syncedOn: sync.syncedOn,
-          locationId: location.id,
+          locationKey: location.key,
           locationLabel: location.label,
+          parentLabel: location.parentLabel,
           progress: this.computeProgress(doc)
         });
       });
     return records.sort((a, b) => (b.date || 0) - (a.date || 0));
   }
 
-  // Progress for an in-progress draft = position of the current (open) section among
-  // the visible, enabled sections (skip-logic disabled/hidden sections are excluded).
-  // Single-section forms have no meaningful section ratio, so fall back to filled inputs.
+  /**
+   * Loads each location list the responses are linked to, once.
+   * @returns a function that gives the place a response is about
+   */
+  private async locationResolver(docs: any[]): Promise<(doc: any) => RecordLocation> {
+    const lists = {};
+    await Promise.all(Array.from(new Set(docs.map(locationListName))).map(async name => {
+      const list = await (isMainLocationList(name)
+        ? this.appConfigService.getLocationList()
+        : this.http.get(`./assets/locations/${encodeURIComponent(name)}`).toPromise()).catch(() => null);
+      let labelById;
+      lists[name] = { list, labelById: () => labelById = labelById || buildLocationLabelMap(list && list.locations, {}) };
+    }));
+    return doc => {
+      const { list, labelById } = lists[locationListName(doc)];
+      return recordLocation(doc, list, labelById);
+    };
+  }
+
+  /**
+   * How far an unfinished response is: the share of sections in use before the open one, or of answered
+   * questions when there is one section. Only a finished response is 100%.
+   */
   computeProgress(doc): number {
-    const sections = (doc.items || []).filter(item => item && !item.disabled && !item.hidden);
-    const total = sections.length;
-    if (total > 1) {
-      let index = sections.findIndex(item => item.open);
-      if (index < 0) {
-        index = doc.complete ? total - 1 : 0;
-      }
-      return Math.round(((index + 1) / total) * 100);
+    const sections = (doc.items || []).filter(item => item && !item.disabled);
+    if (sections.length > 1) {
+      const index = Math.max(0, sections.findIndex(item => item.open));
+      return Math.round((index / sections.length) * 100);
     }
     // Fallback: share of visible inputs that have a value.
     let totalInputs = 0;
@@ -197,7 +200,7 @@ export class CaseManagementService {
         if (hasValue) { filled++; }
       });
     });
-    return totalInputs > 0 ? Math.round((filled / totalInputs) * 100) : 0;
+    return totalInputs > 0 ? Math.min(99, Math.round((filled / totalInputs) * 100)) : 0;
   }
   async getVisitsByYearMonthLocationId(locationId?: string, include_docs?: boolean) {
     const options = { key: locationId, include_docs };

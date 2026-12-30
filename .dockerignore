@@ -45,5 +45,15 @@ net1.txt
 assess-grid.png
 git_diff.txt
 .claude
+CLAUDE.md
 scratchpad
 server/csv_datasets
+.playwright-mcp
+.serena
+.superpowers
+build.log
+start.log
+**/.secrets
+**/config.env
+**/certs
+**/tanerine-env-vars.sh

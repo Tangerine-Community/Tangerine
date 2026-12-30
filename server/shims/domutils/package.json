@@ -1,0 +1,11 @@
+{
+  "name": "domutils",
+  "version": "4.1.2",
+  "description": "domutils 4 with the node type checks that cheerio-select 2 and css-select 5 read from domutils 3.",
+  "main": "index.js",
+  "license": "BSD-2-Clause",
+  "dependencies": {
+    "domhandler": "^5.0.3",
+    "domutils-4": "npm:domutils@^4.1.2"
+  }
+}
