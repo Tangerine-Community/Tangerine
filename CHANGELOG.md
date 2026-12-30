@@ -164,6 +164,8 @@ __What changed__
 - **Spreadsheet Templates:** an export has the `_id` column only when the template includes it. **All data** exports are unchanged. #3253
 - **Online surveys:** a form with `#` in its title can be published. #3738
 - **Image questions:** a section that holds an image question with no picture opens in the editor again.
+- **Minimum video length:** video questions have a **Minimum Duration (seconds)** setting, and a shorter recording is refused. New questions start at 5 seconds. Existing questions have no minimum until you set one.
+- **Duplicate question names:** the warning shows as soon as a form opens and goes away once the names are fixed. Names that differ only in upper and lower case, such as `age` and `Age`, count as duplicates: the MySQL export keeps only the last answer. You can still save the form. #3279
 - **Sync Setup:** a **?** beside **Registration** shows who can upload and download in Closed and Open groups. #3902
 - **Narrow windows:** the cards on Sync Setup and Sync scope no longer disappear below 900 px.
 - **Languages:** three labels now show in the chosen language (Case Settings, location list editor).
