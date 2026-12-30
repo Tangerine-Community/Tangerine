@@ -51,7 +51,7 @@
     "tangy-form": "^4.54.0",
     "tangy-form-editor": "^7.26.0",
     "tslib": "^2.3.0",
-    "ua-parser-js": "^0.7.24",
+    "ua-parser-js": "^0.7.42",
     "underscore": "^1.13.8",
     "uuid": "^11.1.1",
     "workbox-cli": "^7.3.0",
