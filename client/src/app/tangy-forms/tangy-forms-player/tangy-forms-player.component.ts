@@ -102,14 +102,20 @@ export class TangyFormsPlayerComponent implements OnInit {
     if (this.mediaFileWrites.get(filename) === last) this.mediaFileWrites.delete(filename)
   }
 
-  // APK: a Cordova FileWriter on a file in the group's media folder; its length is the size on disk.
-  private async mediaFileWriter(filename: string): Promise<any> {
+  // APK: the group's media folder; opens it when ngOnInit has not done so yet.
+  private async mediaFolder(): Promise<any> {
     if (!this.mediaFilesDirEntry) {
       this.mediaFilesDirEntry = await new Promise((resolve, reject) =>
         this.window.resolveLocalFileSystemURL(this.mediaFilesDir, resolve, reject))
     }
+    return this.mediaFilesDirEntry
+  }
+
+  // APK: a Cordova FileWriter on a file in the group's media folder; its length is the size on disk.
+  private async mediaFileWriter(filename: string): Promise<any> {
+    const folder = await this.mediaFolder()
     const fileEntry: any = await new Promise((resolve, reject) =>
-      this.mediaFilesDirEntry.getFile(filename, {create: true, exclusive: false}, resolve, reject))
+      folder.getFile(filename, {create: true, exclusive: false}, resolve, reject))
     return new Promise((resolve, reject) => fileEntry.createWriter(resolve, reject))
   }
 
@@ -149,8 +155,9 @@ export class TangyFormsPlayerComponent implements OnInit {
     try {
       if (!this.window.isCordovaApp) return await this.mediaQueueService.getBlob(filename)
       await (this.mediaFileWrites.get(filename) || Promise.resolve())
+      const folder = await this.mediaFolder()
       const fileEntry: any = await new Promise((resolve, reject) =>
-        this.mediaFilesDirEntry.getFile(filename, {create: false}, resolve, reject))
+        folder.getFile(filename, {create: false}, resolve, reject))
       const file: any = await new Promise((resolve, reject) => fileEntry.file(resolve, reject))
       const data: ArrayBuffer = await new Promise((resolve, reject) => {
         const zoned: any = new FileReader()

@@ -61,6 +61,13 @@ describe('TangyFormsPlayerComponent: a saved recording is given back to its ques
     expect(blob.type).toBe('audio/webm');
   });
 
+  it('tablet: also when the question asks before the media folder is open', async () => {
+    const folder = folderWith({ 'audio1_r1.weba': new Blob(['sound']) });
+    const resolveLocalFileSystemURL = (url: string, found: any, failed: any) => url === 'media/' ? found(folder) : failed({ code: 1 });
+    const blob = await request(await openForm({ window: { isCordovaApp: true, resolveLocalFileSystemURL }, mediaFilesDir: 'media/' }));
+    expect(blob && await blob.text()).toBe('sound');
+  });
+
   it('tablet: nothing when the file was already uploaded', async () => {
     const mediaFilesDirEntry = folderWith({});
     expect(await request(await openForm({ window: { isCordovaApp: true }, mediaFilesDirEntry }))).toBeNull();
